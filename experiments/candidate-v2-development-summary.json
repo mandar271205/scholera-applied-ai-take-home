@@ -1,0 +1,252 @@
+{
+  "candidateVersion": "V2",
+  "candidateCommit": "3b132e99d8182acaf095ad12b1341c80ecd61a5c",
+  "v1AnalysisCommit": "4dae8f9",
+  "v1Commit": "e07b076edb51a4f4291f9bdf1438f02ac7f4eb50",
+  "baselineAnalysisCommit": "d138746",
+  "infrastructureCommit": "dd3c29b",
+  "starterCommit": "0a148876625ab6fd93685a0464af34648cbd79ac",
+  "precommitChecks": {
+    "testsPassed": 180,
+    "testFiles": 8,
+    "typecheck": "passed",
+    "stagedDiffCheck": "passed",
+    "prepareSplit": "passed"
+  },
+  "policy": {
+    "maxAttempts": 2,
+    "attemptTimeoutMs": 20000,
+    "totalDeadlineMs": 45000,
+    "defaultRetryDelayMs": 500,
+    "minRetryBudgetMs": 1000,
+    "sdkMaxRetries": 0,
+    "applicationRetriesMax": 1
+  },
+  "runs": {
+    "v0Baseline": {
+      "directory": "results/2026-12-03T16-51-26-135Z-eacfb978-1b63-4994-b3c8-05e9107db91a",
+      "gitCommit": "0a148876625ab6fd93685a0464af34648cbd79ac",
+      "gitDirty": true,
+      "startedAt": "2026-12-03T16:51:26.140Z",
+      "completedAt": "2026-12-03T16:58:32.488Z",
+      "artifactSha256": {
+        "run.json": "c1e536d5dc0f68632dc7c9b348a55c53fec1bec8ca56c7270c5444ca9ddb2950",
+        "results.jsonl": "86b288410a6900545f6e73aff2bfc4ad42f1b691c8308d147e969e2bbb7fe444",
+        "dev-diagnostics.jsonl": "87d7ef181d59f81e475e3602cdfed6fafea2efa84e99c7562e7463a838c5ab06",
+        "summary.json": "c07d554b821d5d43c4028e44f4803784919f540dc71b876611291b2e99f3d1ed"
+      }
+    },
+    "v1Candidate": {
+      "directory": "results/2026-12-03T19-09-47-801Z-bf05142c-d5e5-44a3-a81a-015ec7890c66",
+      "gitCommit": "e07b076edb51a4f4291f9bdf1438f02ac7f4eb50",
+      "gitDirty": false,
+      "startedAt": "2026-12-03T19:09:47.805Z",
+      "completedAt": "2026-12-03T19:11:48.426Z",
+      "artifactSha256": {
+        "run.json": "cd4540cbec3d22d916514558f646c7fa6ca2664c8b26cbf685573bd18acf8227",
+        "results.jsonl": "750baf0f1738ebc52ae4f697029041a7bceb837f051ccfe986d8e89b911448d0",
+        "dev-diagnostics.jsonl": "44402edc6ae44894940c1cfc0202968c35a7dfa395031de5a4e032d17185ec55",
+        "summary.json": "baea38e86560cb084ee76a9b3a24a1c025c6d17072f88ec1dc77c3effdc9d47e"
+      }
+    },
+    "v1PanelPass1": {
+      "directory": "results/2026-12-03T19-28-46-120Z-2a25936a-72d8-4571-b926-85ded5affeb0",
+      "artifactSha256": {
+        "run.json": "a0b3af2271618c0f4c56742b009ef5ac950f5a3dbb2f9a1677a256573783a684",
+        "results.jsonl": "feb04e3def961bd5d56fdf1f78fdbb04eccd97502747b5e7551881b6196a6170",
+        "dev-diagnostics.jsonl": "27f80928488e502a0718c3ed519422ecf966320843b4bede59f596e5d58427cf",
+        "summary.json": "1c949f07bd11755a0135dec03124876908e56939e77286ce26fc01804431827e"
+      }
+    },
+    "v1PanelPass2": {
+      "directory": "results/2026-12-03T19-29-17-083Z-ad36ff51-0774-4370-861f-f767b4964491",
+      "artifactSha256": {
+        "run.json": "5233afc42679398b316cda0ba985def2efed0da59f0406ffcaa4e1c9eccaba10",
+        "results.jsonl": "4db509a9f72f2fd78eae392f5030920752afd8ef551ce34f20ff0a7502dd34a2",
+        "dev-diagnostics.jsonl": "9a90b5863542a0d0f0d5405b675a55100a371d40556210a49d21dcc01416abff",
+        "summary.json": "a2b0e60b911d39f204f2ef31f0ce4674515fabbf7191942a9db6638454a83464"
+      }
+    },
+    "v2Candidate": {
+      "directory": "results/2026-12-03T19-36-11-998Z-722fa937-5a93-4391-a7f0-88544a1b4e93",
+      "gitCommit": "3b132e99d8182acaf095ad12b1341c80ecd61a5c",
+      "gitDirty": false,
+      "startedAt": "2026-12-03T19:36:12.003Z",
+      "completedAt": "2026-12-03T19:37:59.521Z",
+      "artifactSha256": {
+        "run.json": "ad2a07964158a1ac517ef196344f9549dcd4d2fa17ecc89db7a50c7f6445b22d",
+        "results.jsonl": "e68e67b94025aee01ac40701cd135fbcc73693c35bcb8b358259e8e15fe720eb",
+        "dev-diagnostics.jsonl": "3cd79f0588e25d71bff8d38dec33934f0341439f7e7e01af1ebd8e74d56ba524",
+        "summary.json": "ae697c8d17d40b6cb66cb37b5ce91587c74a66740a8fe24dfe8021031c8bb577"
+      }
+    },
+    "v2PanelPass2": {
+      "directory": "results/2026-12-03T19-38-02-149Z-93bb6e4c-13c4-4622-a5f4-a90cce2220ed",
+      "artifactSha256": {
+        "run.json": "de14f0da70330f37150081e4f70088f021423c7a4d3af018b6014da000d69a2c",
+        "results.jsonl": "2f1cb89dd1b378b0162ecd5b4d7a5281bc4d1df8d19da5f03f624005040a92e4",
+        "dev-diagnostics.jsonl": "4270fefec9e49410241d21d8a6f2936201b977547de368b6e2e9df7a9b33d81d",
+        "summary.json": "b77f204fc41de1bf4fca96d0a9ed4864c97da7a84331c67186bfbf8aa55c1894"
+      }
+    }
+  },
+  "comparison30Dev": {
+    "v0Baseline": {
+      "selected": 30,
+      "valid": 30,
+      "exactAgreement": 0.5666666666666667,
+      "withinOneAgreement": 0.9333333333333333,
+      "qwk": 0.8219584569732938,
+      "mae": 0.5333333333333333,
+      "rmse": 0.8944271909999159,
+      "severeErrors": 0.06666666666666667,
+      "overgrading": 0.36666666666666664,
+      "undergrading": 0.06666666666666667,
+      "bias": 0.4,
+      "coverage": 1,
+      "invalidOutput": 0,
+      "apiFailure": 0,
+      "meanLatencyMs": 14208.802473333335,
+      "p50LatencyMs": 9665.858099999954,
+      "p95LatencyMs": 41122.375900000014,
+      "inputTokens": 3506,
+      "outputTokens": 2269,
+      "cachedInputTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 5775,
+      "totalEstimatedUsd": 0.0067243,
+      "averageEstimatedUsd": 0.00022414333333333335
+    },
+    "v1Candidate": {
+      "selected": 30,
+      "valid": 30,
+      "exactAgreement": 0.9666666666666667,
+      "withinOneAgreement": 0.9666666666666667,
+      "qwk": 0.9192100538599641,
+      "mae": 0.1,
+      "rmse": 0.5477225575051661,
+      "severeErrors": 0.03333333333333333,
+      "overgrading": 0.03333333333333333,
+      "undergrading": 0,
+      "bias": 0.1,
+      "coverage": 1,
+      "invalidOutput": 0,
+      "apiFailure": 0,
+      "meanLatencyMs": 4018.666510000002,
+      "p50LatencyMs": 3823.7955999999976,
+      "p95LatencyMs": 7701.7355000000025,
+      "inputTokens": 19921,
+      "outputTokens": 4319,
+      "cachedInputTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 24240,
+      "totalEstimatedUsd": 0.0167738,
+      "averageEstimatedUsd": 0.0005591266666666666
+    },
+    "v2Candidate": {
+      "selected": 30,
+      "valid": 25,
+      "exactAgreement": 0.8,
+      "conditionalExactAgreementOverValid": 0.96,
+      "withinOneAgreement": 0.8,
+      "qwk": 0.9044585987261147,
+      "mae": 0.12,
+      "rmse": 0.6,
+      "severeErrors": 0.04,
+      "overgrading": 0.04,
+      "undergrading": 0,
+      "bias": 0.12,
+      "coverage": 0.8333333333333334,
+      "invalidOutput": 0,
+      "apiFailure": 0.16666666666666666,
+      "meanLatencyMs": 3581.705696666666,
+      "p50LatencyMs": 2968.649999999994,
+      "p95LatencyMs": 7263.0172,
+      "inputTokens": 16561,
+      "outputTokens": 3605,
+      "cachedInputTokens": 0,
+      "reasoningTokens": 0,
+      "totalTokens": 20166,
+      "knownCount": 23,
+      "unknownCount": 7,
+      "partialUsageCount": 2,
+      "unavailableUsageCount": 5,
+      "knownEstimatedUsd": 0.012857500000000001,
+      "observedEstimatedUsd": 0.013980800000000002,
+      "totalEstimatedUsd": null,
+      "averageEstimatedUsd": null,
+      "sdkCallsTotal": 32,
+      "applicationRetriesTotal": 2,
+      "recoveredByRetryCount": 2
+    }
+  },
+  "v2PerQuestion": {
+    "q1": { "selected": 10, "valid": 8, "exact": 0.8, "qwk": 1, "bias": 0, "apiFailures": ["a42", "a47"] },
+    "q2": { "selected": 10, "valid": 9, "exact": 0.9, "qwk": 1, "bias": 0, "apiFailures": ["a52"] },
+    "q3": { "selected": 10, "valid": 8, "exact": 0.7, "qwk": 0.7831325301204819, "bias": 0.375, "apiFailures": ["a39", "a43"] }
+  },
+  "pairedTransitionsV1VsV2": {
+    "v1IncorrectToV2Correct": [],
+    "v1CorrectToV2IncorrectOrFailed": [
+      { "id": "a39", "questionId": "q3", "professorScore": 4, "v1Score": 4, "v2Score": null, "v2Status": "api_failure", "httpStatus": 429 },
+      { "id": "a42", "questionId": "q1", "professorScore": 1, "v1Score": 1, "v2Score": null, "v2Status": "api_failure", "httpStatus": 429 },
+      { "id": "a43", "questionId": "q3", "professorScore": 2, "v1Score": 2, "v2Score": null, "v2Status": "api_failure", "httpStatus": 429 },
+      { "id": "a47", "questionId": "q1", "professorScore": 4, "v1Score": 4, "v2Score": null, "v2Status": "api_failure", "httpStatus": 429 },
+      { "id": "a52", "questionId": "q2", "professorScore": 3, "v1Score": 3, "v2Score": null, "v2Status": "api_failure", "httpStatus": 429 }
+    ],
+    "correctInBoth": [
+      "a01", "a05", "a07", "a09", "a12", "a13", "a15", "a16", "a18", "a20", "a22", "a23",
+      "a24", "a25", "a27", "a32", "a33", "a35", "a36", "a37", "a40", "a46", "a53", "a55"
+    ],
+    "incorrectInBoth": ["a08"]
+  },
+  "v2LiveReliabilityEvents": {
+    "retriedAndRecovered": [
+      { "id": "a18", "questionId": "q2", "attempt1Status": 503, "attempt2Score": 4, "professorScore": 4, "usageCompleteness": "partial", "totalLatencyMs": 2894 },
+      { "id": "a23", "questionId": "q2", "attempt1Status": 503, "attempt2Score": 4, "professorScore": 4, "usageCompleteness": "partial", "totalLatencyMs": 2274 }
+    ],
+    "failedWithoutRetry": [
+      { "id": "a39", "questionId": "q3", "httpStatus": 429, "category": "rate_limit_or_quota", "retryableClassified": false, "latencyMs": 162 },
+      { "id": "a42", "questionId": "q1", "httpStatus": 429, "category": "rate_limit_or_quota", "retryableClassified": false, "latencyMs": 127 },
+      { "id": "a43", "questionId": "q3", "httpStatus": 429, "category": "rate_limit_or_quota", "retryableClassified": false, "latencyMs": 162 },
+      { "id": "a47", "questionId": "q1", "httpStatus": 429, "category": "rate_limit_or_quota", "retryableClassified": false, "latencyMs": 164 },
+      { "id": "a52", "questionId": "q2", "httpStatus": 429, "category": "rate_limit_or_quota", "retryableClassified": false, "latencyMs": 259 }
+    ],
+    "rootCauseNote": "Subsequent items a53, a55 and all 6 v2PanelPass2 calls succeeded immediately afterward, indicating the 5 429s were temporary per-minute (RPM) rate limits misclassified as non-retryable by isHardQuotaExhausted() matching Gemini's generic 'exceeded your current quota' RPM wording while sdkMaxRetries=0 disabled SDK exponential backoff."
+  },
+  "repeatabilityPanel": {
+    "panelIds": ["a05", "a09", "a12", "a15", "a16", "a25"],
+    "v1TwoPasses": {
+      "exactPass1": 6,
+      "exactPass2": 6,
+      "scoreFlips": 0,
+      "maxScoreDiff": 0,
+      "invalidOutputs": 0,
+      "apiFailures": 0,
+      "pass1MeanLatencyMs": 4677.72,
+      "pass1P95LatencyMs": 8334.55,
+      "pass1TotalTokens": 4884,
+      "pass1EstimatedUsd": 0.0034826,
+      "pass2MeanLatencyMs": 6835.49,
+      "pass2P95LatencyMs": 12194.29,
+      "pass2TotalTokens": 4910,
+      "pass2EstimatedUsd": 0.0035476
+    },
+    "v2TwoPasses": {
+      "exactPass1FromDevRun": 6,
+      "exactPass2": 6,
+      "scoreFlips": 0,
+      "maxScoreDiff": 0,
+      "invalidOutputs": 0,
+      "apiFailures": 0,
+      "pass1MeanLatencyMs": 3842.17,
+      "pass1P95LatencyMs": 7263.02,
+      "pass1TotalTokens": 4899,
+      "pass1EstimatedUsd": 0.0035201,
+      "pass2MeanLatencyMs": 5445.55,
+      "pass2P95LatencyMs": 10879.07,
+      "pass2TotalTokens": 4874,
+      "pass2EstimatedUsd": 0.0034576
+    }
+  }
+}
