@@ -1,3 +1,5 @@
+import { classifyGoogle429Quota } from "./candidate-reliability";
+
 export type SafeError = { category:string; httpStatus:number|null };
 export function classifyGradingError(caught: unknown, depth = 0): SafeError {
   // Read only allowlisted metadata; never inspect message, headers or response body.
@@ -11,7 +13,10 @@ export function classifyGradingError(caught: unknown, depth = 0): SafeError {
   const causeCode = (caught as { cause?: { code?: unknown } } | null)?.cause?.code;
   const effectiveCode = value?.code ?? causeCode;
   if (httpStatus === 401 || httpStatus === 403 || value?.name === 'AI_LoadAPIKeyError') category = 'authentication_or_permission';
-  else if (httpStatus === 429) category = 'rate_limit_or_quota';
+  else if (httpStatus === 429) {
+    const quotaKind = classifyGoogle429Quota(caught);
+    category = (quotaKind === 'zero_quota' || quotaKind === 'daily_quota_exhausted') ? 'quota_exhausted' : 'rate_limit_or_quota';
+  }
   else if (httpStatus === 400 || httpStatus === 404 || httpStatus === 422 || value?.name === 'AI_NoSuchModelError' || value?.name === 'AI_InvalidArgumentError') category = 'model_unavailable_or_invalid_configuration';
   else if (httpStatus === 408 || httpStatus === 504 || value?.name === 'TimeoutError' || effectiveCode === 'ETIMEDOUT' || effectiveCode === 'UND_ERR_CONNECT_TIMEOUT') category = 'timeout';
   else if (httpStatus !== null && httpStatus >= 500) category = 'transient_provider_or_server';

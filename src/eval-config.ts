@@ -1,6 +1,6 @@
 import { parseArgs } from "node:util";
 import { validatePricing, type Pricing } from "./telemetry";
-import type { Subset } from "./evaluation";
+import type { PacingConfig, Subset } from "./evaluation";
 import { CANDIDATE_V2_SETTINGS } from "./candidate-policy";
 
 export const BASELINE_MODEL = 'google:gemini-3.5-flash-lite';
@@ -8,7 +8,7 @@ export type Mode = 'baseline' | 'candidate';
 export function evaluationGenerationSettings(mode: Mode) {
   return {
     execution: 'sequential',
-    generation: mode === 'baseline' ? 'original options; SDK defaults unchanged' : 'Candidate V2 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment',
+    generation: mode === 'baseline' ? 'original options; SDK defaults unchanged' : 'Candidate V2.1 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment',
     applicationRetries: mode === 'baseline' ? 0 : CANDIDATE_V2_SETTINGS.applicationRetriesMax,
     candidate: mode === 'candidate' ? CANDIDATE_V2_SETTINGS : null,
   };
@@ -17,6 +17,7 @@ export function parseEvaluationArgs(args: string[]) {
   const { values } = parseArgs({ args, allowPositionals: false, options: {
     mode: { type:'string', default:'baseline' }, subset: { type:'string', default:'development' },
     model: { type:'string' }, pricing: { type:'string' }, panel: { type:'string' },
+    'pacing-ms': { type:'string' }, 'rpm-limit': { type:'string' },
     'allow-holdout': { type:'boolean', default:false },
     'allow-model-comparison': { type:'boolean', default:false },
     'prepare-split': { type:'boolean', default:false },
@@ -25,8 +26,41 @@ export function parseEvaluationArgs(args: string[]) {
   if (!['development','holdout','all'].includes(values.subset!)) throw new Error('Subset must be development, holdout or all');
   if (values.subset !== 'development' && !values['allow-holdout']) throw new Error('Holdout or all requires --allow-holdout');
   if (values.panel !== undefined && values.subset !== 'development') throw new Error('Repeatability panel is restricted to development subset');
+  if (values['pacing-ms'] !== undefined && values['rpm-limit'] !== undefined) throw new Error('Provide either --pacing-ms or --rpm-limit, not both');
+  let pacingMs: number | undefined;
+  if (values['pacing-ms'] !== undefined) {
+    const parsed = Number(values['pacing-ms']);
+    if (!Number.isFinite(parsed) || parsed < 0) throw new Error('--pacing-ms must be a nonnegative finite number');
+    pacingMs = parsed;
+  }
+  let rpmLimit: number | undefined;
+  if (values['rpm-limit'] !== undefined) {
+    const parsed = Number(values['rpm-limit']);
+    if (!Number.isFinite(parsed) || parsed <= 0) throw new Error('--rpm-limit must be a positive finite number');
+    rpmLimit = parsed;
+  }
   return { mode:values.mode as Mode, subset:values.subset as Subset, model:values.model, pricing:values.pricing, panel:values.panel,
+    pacingMs, rpmLimit,
     allowHoldout:values['allow-holdout']!, allowModelComparison:values['allow-model-comparison']!, prepareSplit:values['prepare-split']! };
+}
+export function resolveEvaluationPacing(options: Pick<EvaluationArgs, 'pacingMs' | 'rpmLimit'>): PacingConfig {
+  if (options.pacingMs !== undefined) {
+    return {
+      minIntervalMs: options.pacingMs,
+      source: 'cli-pacing-ms',
+      configuredRpmLimit: null,
+      note: 'Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts',
+    };
+  }
+  if (options.rpmLimit !== undefined) {
+    return {
+      minIntervalMs: Math.ceil(60_000 / options.rpmLimit),
+      source: 'cli-rpm-limit',
+      configuredRpmLimit: options.rpmLimit,
+      note: 'Derived ceil(60000 / configuredRpmLimit) from caller-supplied account RPM limit',
+    };
+  }
+  return { minIntervalMs: 0, source: 'none', configuredRpmLimit: null, note: 'No evaluation pacing configured' };
 }
 export type PanelManifest = { version?: string; subset?: string; splitFingerprint?: string; answerIds: string[] };
 export function parseEvaluationPanel(text: string, developmentIds: string[], expectedSplitFingerprint?: string): { answerIds: string[]; version: string | null } {

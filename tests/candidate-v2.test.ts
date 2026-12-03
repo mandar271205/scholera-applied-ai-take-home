@@ -62,6 +62,8 @@ const fastPolicy: ReliabilityPolicy = {
   attemptTimeoutMs: 60,
   totalDeadlineMs: 180,
   defaultRetryDelayMs: 5,
+  rateLimitBackoffMinMs: 10,
+  rateLimitBackoffMaxMs: 20,
   minRetryBudgetMs: 15,
 };
 
@@ -313,6 +315,8 @@ describe("Candidate V2 bounded reliability & fault injection (real AI SDK + Goog
       attemptTimeoutMs: 20_000,
       totalDeadlineMs: 45_000,
       defaultRetryDelayMs: 500,
+      rateLimitBackoffMinMs: 2_000,
+      rateLimitBackoffMaxMs: 5_000,
       minRetryBudgetMs: 1_000,
     });
     expect(() => parseEvaluationArgs(["--subset", "holdout", "--allow-holdout", "--panel", "experiments/repeatability-panel.json"])).toThrow("development");

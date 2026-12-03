@@ -6,6 +6,8 @@ export type ReliabilityPolicy = {
   attemptTimeoutMs: number;
   totalDeadlineMs: number;
   defaultRetryDelayMs: number;
+  rateLimitBackoffMinMs: number;
+  rateLimitBackoffMaxMs: number;
   minRetryBudgetMs: number;
 };
 
@@ -14,6 +16,8 @@ export const CANDIDATE_V2_POLICY: ReliabilityPolicy = {
   attemptTimeoutMs: 20_000,
   totalDeadlineMs: 45_000,
   defaultRetryDelayMs: 500,
+  rateLimitBackoffMinMs: 2_000,
+  rateLimitBackoffMaxMs: 5_000,
   minRetryBudgetMs: 1_000,
 };
 
@@ -25,11 +29,14 @@ export class CandidateTimeoutError extends Error {
   }
 }
 
+export type BackoffSource = "none" | "retry_after" | "retry_info" | "rate_limit_jitter" | "transient_default";
+
 export type RetryDecision = {
   retryable: boolean;
   reason: string;
   httpStatus: number | null;
   retryAfterMs: number | null;
+  retryDelaySource: "retry_after" | "retry_info" | null;
 };
 
 const NETWORK_ERROR_CODES = new Set([
@@ -73,39 +80,88 @@ export function parseRetryAfterMs(headers?: Record<string, string>, nowMs = Date
   return null;
 }
 
-function isHardQuotaExhausted(caught: unknown): boolean {
-  const err = caught as { data?: unknown; message?: unknown } | null;
-  const data = err?.data as { error?: { status?: unknown; message?: unknown; details?: unknown } } | undefined;
+function parseGoogleRetryDelayValue(retryDelay: unknown): number | null {
+  if (typeof retryDelay === "string") {
+    const trimmed = retryDelay.trim();
+    const msMatch = trimmed.match(/^(\d+(?:\.\d+)?)ms$/i);
+    if (msMatch) {
+      const val = Number(msMatch[1]);
+      return Number.isFinite(val) && val >= 0 ? Math.ceil(val) : null;
+    }
+    const secMatch = trimmed.match(/^(\d+(?:\.\d+)?)s$/i);
+    if (secMatch) {
+      const val = Number(secMatch[1]);
+      return Number.isFinite(val) && val >= 0 ? Math.ceil(val * 1_000) : null;
+    }
+  } else if (retryDelay && typeof retryDelay === "object" && !Array.isArray(retryDelay)) {
+    const obj = retryDelay as { seconds?: unknown; nanos?: unknown };
+    const seconds = typeof obj.seconds === "number" ? obj.seconds : typeof obj.seconds === "string" ? Number(obj.seconds) : 0;
+    const nanos = typeof obj.nanos === "number" ? obj.nanos : 0;
+    if (Number.isFinite(seconds) && Number.isFinite(nanos) && seconds >= 0 && nanos >= 0) {
+      return Math.ceil(seconds * 1_000 + nanos / 1_000_000);
+    }
+  }
+  return null;
+}
+
+export function parseRetryInfoMs(caught: unknown): number | null {
+  const err = caught as { data?: unknown } | null;
+  const data = err?.data as { error?: { details?: unknown } } | undefined;
   const details = Array.isArray(data?.error?.details) ? data.error.details : [];
   for (const detail of details) {
+    const d = detail as { "@type"?: unknown; retryDelay?: unknown } | null;
+    if (typeof d?.["@type"] === "string" && d["@type"].includes("RetryInfo")) {
+      const ms = parseGoogleRetryDelayValue(d.retryDelay);
+      if (ms !== null) return ms;
+    }
+  }
+  return null;
+}
+
+type QuotaClassification = "transient_rate_limit" | "zero_quota" | "daily_quota_exhausted" | "ambiguous_rate_limit";
+
+export function classifyGoogle429Quota(caught: unknown): QuotaClassification {
+  const err = caught as { data?: unknown } | null;
+  const data = err?.data as { error?: { details?: unknown } } | undefined;
+  const details = Array.isArray(data?.error?.details) ? data.error.details : [];
+
+  let sawPerMinute = false;
+  let sawDaily = false;
+  let sawZero = false;
+
+  for (const detail of details) {
     const d = detail as { "@type"?: unknown; violations?: unknown } | null;
-    if (typeof d?.["@type"] === "string" && d["@type"].includes("QuotaFailure")) {
-      const violations = Array.isArray(d.violations) ? d.violations : [];
-      if (violations.length > 0) {
-        const hasZeroLimitOrDaily = violations.some((v) => {
-          const item = v as { quotaId?: unknown; quotaValue?: unknown; description?: unknown } | null;
-          const qid = typeof item?.quotaId === "string" ? item.quotaId.toLowerCase() : "";
-          const desc = typeof item?.description === "string" ? item.description.toLowerCase() : "";
-          return qid.includes("perday") || qid.includes("daily") || desc.includes("limit: 0") || item?.quotaValue === "0";
-        });
-        if (hasZeroLimitOrDaily) return true;
+    if (typeof d?.["@type"] !== "string" || !d["@type"].includes("QuotaFailure")) continue;
+    const violations = Array.isArray(d.violations) ? d.violations : [];
+    for (const v of violations) {
+      const item = v as { quotaId?: unknown; quotaMetric?: unknown; description?: unknown; quotaValue?: unknown } | null;
+      const qid = typeof item?.quotaId === "string" ? item.quotaId.toLowerCase() : "";
+      const metric = typeof item?.quotaMetric === "string" ? item.quotaMetric.toLowerCase() : "";
+      const desc = typeof item?.description === "string" ? item.description.toLowerCase() : "";
+      const combined = `${qid} ${metric} ${desc}`;
+
+      const isZeroValue =
+        item?.quotaValue === "0" ||
+        item?.quotaValue === 0 ||
+        /\blimit\s*[:=]\s*0\b/.test(desc);
+      if (isZeroValue) sawZero = true;
+
+      if (combined.includes("perminute") || combined.includes("per_minute") || /\b(rpm|tpm)\b/.test(combined)) {
+        sawPerMinute = true;
+      } else if (combined.includes("perday") || combined.includes("per_day") || combined.includes("daily") || /\b(rpd|tpd)\b/.test(combined)) {
+        sawDaily = true;
       }
     }
   }
-  // Inspect provider/error text strictly for local retry gating; never persist messages.
-  const msg = typeof data?.error?.message === "string"
-    ? data.error.message
-    : typeof err?.message === "string"
-      ? err.message
-      : "";
-  const lower = msg.toLowerCase();
-  return (
-    lower.includes("exceeded your current quota") ||
-    lower.includes("check your plan and billing") ||
-    lower.includes("insufficient_quota") ||
-    lower.includes("limit: 0") ||
-    lower.includes("hard quota")
-  );
+
+  // Zero available quota is never transiently recoverable.
+  if (sawZero) return "zero_quota";
+  // Explicit daily quota exhaustion without a per-minute violation is non-retryable.
+  if (sawDaily && !sawPerMinute) return "daily_quota_exhausted";
+  if (sawPerMinute) return "transient_rate_limit";
+  // Generic wording like "exceeded your current quota" without explicit permanent
+  // QuotaFailure evidence is treated as ambiguous and allowed one bounded retry.
+  return "ambiguous_rate_limit";
 }
 
 export function classifyRetryEligibility(caught: unknown, nowMs = Date.now(), depth = 0): RetryDecision {
@@ -122,39 +178,62 @@ export function classifyRetryEligibility(caught: unknown, nowMs = Date.now(), de
   } | null;
 
   const status = typeof value?.statusCode === "number" && Number.isInteger(value.statusCode) ? value.statusCode : null;
-  const retryAfterMs = parseRetryAfterMs(value?.responseHeaders, nowMs);
+  const headerDelay = parseRetryAfterMs(value?.responseHeaders, nowMs);
+  const infoDelay = parseRetryInfoMs(caught);
+  const retryAfterMs = headerDelay !== null ? headerDelay : infoDelay;
+  const retryDelaySource = headerDelay !== null ? "retry_after" : infoDelay !== null ? "retry_info" : null;
 
   if (status === 401 || status === 403 || value?.name === "AI_LoadAPIKeyError") {
-    return { retryable: false, reason: "authentication_or_permission", httpStatus: status, retryAfterMs };
+    return { retryable: false, reason: "authentication_or_permission", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   if (status === 400 || status === 404 || status === 422 || value?.name === "AI_NoSuchModelError" || value?.name === "AI_InvalidArgumentError") {
-    return { retryable: false, reason: "invalid_configuration_or_model", httpStatus: status, retryAfterMs };
+    return { retryable: false, reason: "invalid_configuration_or_model", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   if (status === 429) {
-    if (isHardQuotaExhausted(caught) || (APICallError.isInstance(caught) && caught.isRetryable === false)) {
-      return { retryable: false, reason: "quota_exhausted", httpStatus: 429, retryAfterMs };
+    const quotaKind = classifyGoogle429Quota(caught);
+    if (quotaKind === "zero_quota" || quotaKind === "daily_quota_exhausted") {
+      return { retryable: false, reason: quotaKind, httpStatus: 429, retryAfterMs, retryDelaySource };
     }
-    return { retryable: true, reason: "rate_limit", httpStatus: 429, retryAfterMs };
+    if (APICallError.isInstance(caught) && caught.isRetryable === false && quotaKind !== "transient_rate_limit") {
+      return { retryable: false, reason: "non_retryable_rate_limit", httpStatus: 429, retryAfterMs, retryDelaySource };
+    }
+    return { retryable: true, reason: quotaKind, httpStatus: 429, retryAfterMs, retryDelaySource };
   }
   if (status === 408 || value?.name === "TimeoutError" || value?.code === "ETIMEDOUT" || value?.code === "UND_ERR_CONNECT_TIMEOUT") {
-    return { retryable: true, reason: "timeout", httpStatus: status, retryAfterMs };
+    return { retryable: true, reason: "timeout", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   if (status !== null && status >= 500 && status <= 599) {
     const retryable = APICallError.isInstance(caught) ? caught.isRetryable !== false : true;
-    return { retryable, reason: retryable ? "transient_server" : "non_retryable_server", httpStatus: status, retryAfterMs };
+    return { retryable, reason: retryable ? "transient_server" : "non_retryable_server", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   const causeCode = (value?.cause as { code?: unknown } | undefined)?.code;
   const code = typeof value?.code === "string" ? value.code : typeof causeCode === "string" ? causeCode : null;
   if (code !== null && NETWORK_ERROR_CODES.has(code)) {
-    return { retryable: true, reason: "transient_network", httpStatus: status, retryAfterMs };
+    return { retryable: true, reason: "transient_network", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   if (value?.name === "TypeError") {
-    return { retryable: true, reason: "transient_network", httpStatus: status, retryAfterMs };
+    return { retryable: true, reason: "transient_network", httpStatus: status, retryAfterMs, retryDelaySource };
   }
   if (APICallError.isInstance(caught) && caught.isRetryable === true && status === null) {
-    return { retryable: true, reason: "transient_api_error", httpStatus: null, retryAfterMs };
+    return { retryable: true, reason: "transient_api_error", httpStatus: null, retryAfterMs, retryDelaySource };
   }
-  return { retryable: false, reason: "non_retryable_failure", httpStatus: status, retryAfterMs };
+  return { retryable: false, reason: "non_retryable_failure", httpStatus: status, retryAfterMs, retryDelaySource };
+}
+
+export function selectRetryBackoff(
+  decision: RetryDecision,
+  policy: ReliabilityPolicy,
+  random: () => number = Math.random,
+): { waitMs: number; source: BackoffSource } {
+  if (decision.retryAfterMs !== null) {
+    return { waitMs: decision.retryAfterMs, source: decision.retryDelaySource ?? "retry_after" };
+  }
+  if (decision.httpStatus === 429) {
+    const span = Math.max(0, policy.rateLimitBackoffMaxMs - policy.rateLimitBackoffMinMs);
+    const jitter = Math.floor(Math.min(0.999999, Math.max(0, random())) * (span + 1));
+    return { waitMs: policy.rateLimitBackoffMinMs + jitter, source: "rate_limit_jitter" };
+  }
+  return { waitMs: policy.defaultRetryDelayMs, source: "transient_default" };
 }
 
 export const isSafetyRefusal = (finishReason?: string | null) => finishReason === "content-filter";
@@ -169,6 +248,9 @@ export function toAttemptRecord(params: {
   latencyMs: number;
   retryAfterMs: number | null;
   retryable: boolean;
+  reason?: string | null;
+  backoffMs?: number;
+  backoffSource?: BackoffSource;
 }): AttemptRecord {
   const u = usageFields(params.usage);
   return {
@@ -181,15 +263,20 @@ export function toAttemptRecord(params: {
     latencyMs: params.latencyMs,
     retryAfterMs: params.retryAfterMs,
     retryable: params.retryable,
+    reason: params.reason ?? null,
+    backoffMs: params.backoffMs ?? 0,
+    backoffSource: params.backoffSource ?? "none",
   };
 }
 
-export async function sleepWithDeadline(ms: number, now: () => number, deadlineAt: number): Promise<void> {
-  if (ms <= 0) return;
+export async function sleepWithDeadline(ms: number, now: () => number, deadlineAt: number): Promise<number> {
+  if (ms <= 0) return 0;
   const remaining = deadlineAt - now();
   const bounded = Math.min(ms, Math.max(0, remaining));
-  if (bounded <= 0) return;
+  if (bounded <= 0) return 0;
+  const start = performance.now();
   await new Promise<void>((resolve) => setTimeout(resolve, bounded));
+  return performance.now() - start;
 }
 
 export function attemptUsageFromError(caught: unknown): {

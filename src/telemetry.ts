@@ -24,6 +24,9 @@ export type AttemptRecord = {
   latencyMs: number;
   retryAfterMs: number | null;
   retryable: boolean;
+  reason?: string | null;
+  backoffMs?: number;
+  backoffSource?: string;
 };
 
 export type UsageCompleteness = "complete" | "partial" | "unavailable";
@@ -37,6 +40,7 @@ export type Telemetry = {
   attemptOutcomes: AttemptRecord[] | null;
   recoveredByRetry: boolean | null;
   usageCompleteness: UsageCompleteness | null;
+  retryLatencyMs: number | null;
 };
 const context = new AsyncLocalStorage<Telemetry>();
 export const emptyTelemetry = (): Telemetry => ({
@@ -44,6 +48,7 @@ export const emptyTelemetry = (): Telemetry => ({
   reasoningTokens:null, totalTokens:null, finishReason:null, responseModel:null,
   sdkCalls:0, completedSteps:null, requestCount:null, retryCount:null,
   applicationRetries:null, attemptOutcomes:null, recoveredByRetry:null, usageCompleteness:null,
+  retryLatencyMs:null,
 });
 export function captureTelemetry<T>(work: () => Promise<T>, telemetry: Telemetry): Promise<T> { return context.run(telemetry, work); }
 export function usageFields(usage?: LanguageModelUsage) {
@@ -105,6 +110,9 @@ export function finalizeCandidateTelemetry(attempts: AttemptRecord[], completedS
         ? "partial"
         : "unavailable";
   const last = attempts.at(-1);
+  const retryLatencyMs = attempts.length > 1
+    ? attempts.slice(0, -1).reduce((s, a) => s + a.latencyMs + (a.backoffMs ?? 0), 0)
+    : 0;
   Object.assign(telemetry, {
     inputTokens: sumOptional(attempts.map((a) => a.inputTokens)),
     outputTokens: sumOptional(attempts.map((a) => a.outputTokens)),
@@ -119,6 +127,7 @@ export function finalizeCandidateTelemetry(attempts: AttemptRecord[], completedS
     attemptOutcomes: attempts,
     recoveredByRetry: attempts.length > 1 && last?.outcome === "valid",
     usageCompleteness,
+    retryLatencyMs,
   });
 }
 export type Pricing = { model: string; source: string; date: string; inputUsdPerMillion: number; outputUsdPerMillion: number; cachedInputUsdPerMillion?: number };

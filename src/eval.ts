@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { prepareSplit, hash } from "./split";
 import { runEvaluation, selectAnswers } from "./evaluation";
-import { BASELINE_MODEL, parseEvaluationArgs, parseEvaluationPanel, resolveEvaluationModel, parseEvaluationPricing, evaluationGenerationSettings } from "./eval-config";
+import { BASELINE_MODEL, parseEvaluationArgs, parseEvaluationPanel, resolveEvaluationModel, resolveEvaluationPacing, parseEvaluationPricing, evaluationGenerationSettings } from "./eval-config";
 
 async function main() {
   process.chdir(fileURLToPath(new URL("../",import.meta.url)));
@@ -18,6 +18,7 @@ async function main() {
   const { model }=modelSelection;
   const pricing=parseEvaluationPricing(options.pricing ? readFileSync(options.pricing,'utf8') : undefined,model);
   const panel=options.panel ? parseEvaluationPanel(readFileSync(options.panel,'utf8'),manifest.developmentIds,splitFingerprint) : undefined;
+  const pacing=resolveEvaluationPacing(options);
   // getModel reads MODEL at invocation; never fall back to its obsolete default.
   process.env.MODEL=model;
   const git=(...args:string[])=>execFileSync('git',args,{encoding:'utf8'}).trim();
@@ -38,7 +39,7 @@ async function main() {
     const panelSet = new Set(panel.answerIds);
     selected = selected.filter(a => panelSet.has(a.id));
   }
-  const result=await runEvaluation({answers:selected,questions,grade:grader.gradeAnswer,model,subset:options.subset,outputRoot:'results',provenance,pricing});
+  const result=await runEvaluation({answers:selected,questions,grade:grader.gradeAnswer,model,subset:options.subset,outputRoot:'results',provenance,pricing,pacing});
   console.log(`Saved ${selected.length} results and summary to ${result.directory}`);
 }
 main().catch(error=>{

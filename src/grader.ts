@@ -11,6 +11,7 @@ import {
   attemptUsageFromError,
   classifyRetryEligibility,
   isSafetyRefusal,
+  selectRetryBackoff,
   sleepWithDeadline,
   toAttemptRecord,
   type ReliabilityPolicy,
@@ -26,6 +27,7 @@ export async function gradeAnswerWithPolicy(
   answer: string,
   policy: ReliabilityPolicy = CANDIDATE_V2_POLICY,
   now: () => number = () => Date.now(),
+  random: () => number = Math.random,
 ): Promise<GradeResult> {
   const messages = candidateMessages(question, answer, resolveRubric(question));
   const attempts: AttemptRecord[] = [];
@@ -85,7 +87,9 @@ export async function gradeAnswerWithPolicy(
 
       const effectiveError = timedOut ? new CandidateTimeoutError("Candidate grading attempt timed out") : caught;
       const decision = classifyRetryEligibility(effectiveError, now());
-      attempts.push(toAttemptRecord({
+      const backoff = selectRetryBackoff(decision, policy, random);
+      const willRetry = decision.retryable && canRetry(backoff.waitMs);
+      const attemptRecord = toAttemptRecord({
         attempt,
         outcome: decision.reason === "timeout" ? "timeout" : "api_error",
         httpStatus: decision.httpStatus,
@@ -95,14 +99,17 @@ export async function gradeAnswerWithPolicy(
         latencyMs,
         retryAfterMs: decision.retryAfterMs,
         retryable: decision.retryable,
-      }));
+        reason: decision.reason,
+        backoffMs: 0,
+        backoffSource: willRetry ? backoff.source : "none",
+      });
+      attempts.push(attemptRecord);
 
-      const waitMs = decision.retryAfterMs ?? policy.defaultRetryDelayMs;
-      if (!decision.retryable || !canRetry(waitMs)) {
+      if (!willRetry) {
         finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
         throw effectiveError;
       }
-      await sleepWithDeadline(waitMs, now, deadlineAt);
+      attemptRecord.backoffMs = await sleepWithDeadline(backoff.waitMs, now, deadlineAt);
       continue;
     } finally {
       clearTimeout(timer);

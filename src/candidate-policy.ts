@@ -2,7 +2,7 @@ import type { Question } from "./data";
 import type { ResolvedRubric } from "./rubric";
 
 export const CANDIDATE_V2_SETTINGS = {
-  version: "candidate-v2",
+  version: "candidate-v2.1",
   policyVersion: "semantic-rubric-v1",
   schemaVersion: "assessment-v1",
   rubricResolution: "module-relative official rubric; normalized question-text match; summary fallback",
@@ -13,9 +13,11 @@ export const CANDIDATE_V2_SETTINGS = {
   attemptTimeoutMs: 20_000,
   totalDeadlineMs: 45_000,
   defaultRetryDelayMs: 500,
+  rateLimitBackoffRangeMs: "2000-5000 jittered when provider delay absent",
   minRetryBudgetMs: 1_000,
   sdkMaxRetries: 0,
   applicationRetriesMax: 1,
+  quotaClassification: "explicit QuotaFailure daily/zero-limit treated as permanent; generic 429 wording treated as ambiguous transient rate limit with at most 1 retry",
   retryPolicy: "at most one bounded retry for eligible transient 429/5xx/network/timeout or non-refusal invalid structured output within remaining deadline",
   blankAnswerPolicy: "same model call and applicable rubric; no deterministic shortcut",
   otherGenerationSettings: "SDK/provider sampling, thinking and token-limit defaults unchanged; SDK retries disabled (maxRetries=0) in favor of bounded application control",

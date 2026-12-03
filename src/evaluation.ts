@@ -16,30 +16,54 @@ export function selectAnswers(answers: StudentAnswer[], manifest: SplitManifest,
   const byId = new Map(answers.map(a=>[a.id,a]));
   return [...ids].sort().map(id=> { const a=byId.get(id); if (!a) throw new Error("Split contains unknown answer ID"); return a; });
 }
+export type PacingConfig = {
+  minIntervalMs: number;
+  source: string;
+  configuredRpmLimit: number | null;
+  note: string;
+};
 export type RunOptions = {
   answers: StudentAnswer[]; questions: Question[];
   grade: (question: Question, answer: string) => Promise<GradeResult>;
   model: string; subset: Subset; outputRoot: string; provenance: Record<string, unknown>; pricing?: Pricing;
+  pacing?: PacingConfig;
 };
 export async function runEvaluation(options: RunOptions) {
   if (!['development','holdout','all'].includes(options.subset)) throw new Error('Explicit valid subset required for diagnostic policy');
   if (options.pricing && options.pricing.model !== options.model) throw new Error('Pricing model differs from selected model');
+  const pacingConfig: PacingConfig = options.pacing ?? { minIntervalMs: 0, source: 'none', configuredRpmLimit: null, note: 'No evaluation pacing configured' };
   const diagnosticsEnabled = options.subset === 'development';
   const runId = `${new Date().toISOString().replace(/[:.]/g,'-')}-${randomUUID()}`;
   mkdirSync(options.outputRoot,{recursive:true});
   const directory=join(options.outputRoot,runId);
   mkdirSync(directory);
   const save=(name:string,value:unknown)=>writeFileSync(join(directory,name),JSON.stringify(value,null,2)+'\n',{flag:'wx'});
-  save('run.json',{...options.provenance,runId,startedAt:new Date().toISOString(),model:options.model,subset:options.subset,diagnosticsEnabled,pricing:options.pricing ?? null,selectedCount:options.answers.length});
+  save('run.json',{...options.provenance,runId,startedAt:new Date().toISOString(),model:options.model,subset:options.subset,diagnosticsEnabled,pacing:pacingConfig,pricing:options.pricing ?? null,selectedCount:options.answers.length});
   writeFileSync(join(directory,'results.jsonl'),'',{flag:'wx'});
   const diagnosticsPath = join(directory,'dev-diagnostics.jsonl');
   if (diagnosticsEnabled) writeFileSync(diagnosticsPath,'',{flag:'wx'});
-  const records: (Outcome & { id:string; latencyMs:number; telemetry:ReturnType<typeof emptyTelemetry>; estimatedUsd:number|null; observedEstimatedUsd:number|null; error:SafeError|null })[]=[];
+  const records: (Outcome & { id:string; latencyMs:number; pacingDelayMs:number; telemetry:ReturnType<typeof emptyTelemetry>; estimatedUsd:number|null; observedEstimatedUsd:number|null; error:SafeError|null })[]=[];
+  const batchStart = performance.now();
+  let previousCallStart: number | null = null;
+  let totalPacingDelayMs = 0;
+  let pacedCallCount = 0;
   for (const answer of options.answers) {
     const question=options.questions.find(q=>q.id===answer.questionId);
     if (!question) throw new Error("Selected answer has unknown question reference");
+    let pacingDelayMs = 0;
+    if (pacingConfig.minIntervalMs > 0 && previousCallStart !== null) {
+      const waitMs = pacingConfig.minIntervalMs - (performance.now() - previousCallStart);
+      if (waitMs > 0) {
+        const paceStart = performance.now();
+        await new Promise<void>(resolve => setTimeout(resolve, waitMs));
+        pacingDelayMs = performance.now() - paceStart;
+        totalPacingDelayMs += pacingDelayMs;
+        pacedCallCount++;
+      }
+    }
     const telemetry=emptyTelemetry();
     const start=performance.now();
+    previousCallStart = start;
     let score:number|null=null, status:Outcome['status']='api_failure';
     let error: SafeError|null=null;
     let raw:string|null=null;
@@ -60,7 +84,7 @@ export async function runEvaluation(options: RunOptions) {
       : seenModels.every(m => normalizeModel(m) === normalizeModel(options.model));
     const estimatedUsd = status==='api_failure' || responseModelMatches===false ? null : estimateCost(telemetry,options.model,options.pricing);
     const observedEstimatedUsd = responseModelMatches===false ? null : estimateObservedCost(telemetry,options.model,options.pricing);
-    const row={id:answer.id,questionId:answer.questionId,professorScore:answer.professorScore,score,status,latencyMs:performance.now()-start,telemetry,responseModelMatches,estimatedUsd,observedEstimatedUsd,error};
+    const row={id:answer.id,questionId:answer.questionId,professorScore:answer.professorScore,score,status,latencyMs:performance.now()-start,pacingDelayMs,telemetry,responseModelMatches,estimatedUsd,observedEstimatedUsd,error};
     // Clean quantitative artifact never contains answer text or raw replies.
     appendFileSync(join(directory,'results.jsonl'),JSON.stringify(row)+'\n');
     if (diagnosticsEnabled) {
@@ -78,9 +102,22 @@ export async function runEvaluation(options: RunOptions) {
   const sdkCallsTotal=records.reduce((sum,r)=>sum+r.telemetry.sdkCalls,0);
   const applicationRetriesTotal=records.reduce((sum,r)=>sum+(r.telemetry.applicationRetries ?? 0),0);
   const recoveredByRetryCount=records.filter(r=>r.telemetry.recoveredByRetry===true).length;
+  const totalBatchWallClockMs = performance.now() - batchStart;
+  const totalGradingLatencyMs = records.reduce((sum, r) => sum + r.latencyMs, 0);
+  const totalRetryLatencyMs = records.reduce((sum, r) => sum + (r.telemetry.retryLatencyMs ?? 0), 0);
   const summary={
     ...summarizeMetrics(records),
     latency:latencySummary(records.map(r=>r.latencyMs)),
+    pacing:{
+      ...pacingConfig,
+      totalPacingDelayMs,
+      pacedCallCount,
+      totalGradingLatencyMs,
+      totalRetryLatencyMs,
+      totalBatchWallClockMs,
+      effectiveThroughputGradesPerSec: totalBatchWallClockMs > 0 && records.length > 0 ? records.length / (totalBatchWallClockMs / 1000) : null,
+      effectiveThroughputGradesPerMin: totalBatchWallClockMs > 0 && records.length > 0 ? records.length / (totalBatchWallClockMs / 60000) : null,
+    },
     cost:{
       knownCount:known.length,
       unknownCount:records.length-known.length,
