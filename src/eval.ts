@@ -31,7 +31,8 @@ async function main() {
     modelSelection,allowModelComparison:options.allowModelComparison,pricingFile:options.pricing ?? null,
     datasetFingerprint:manifest.datasetFingerprint,splitFingerprint,seed:manifest.seed,splitAlgorithm:manifest.algorithm,
     node:process.version,npm:process.env.npm_config_user_agent ?? null,
-    configuration:evaluationGenerationSettings(options.mode),
+    configuration:evaluationGenerationSettings(options.mode, options.variant),
+    candidateVariant:options.variant ?? null,
     modelSubstitution:{from:'google:gemini-2.5-flash-lite',to:BASELINE_MODEL,reason:'User-reported HTTP 404 for new users; provider-recommended substitution; user-reported smoke test passed',verification:'User Phase 0 update; not independently queried in Phase 1A/2A/1C'},
   };
   let selected=selectAnswers(answers,manifest,options.subset,options.allowHoldout);
@@ -39,7 +40,10 @@ async function main() {
     const panelSet = new Set(panel.answerIds);
     selected = selected.filter(a => panelSet.has(a.id));
   }
-  const result=await runEvaluation({answers:selected,questions,grade:grader.gradeAnswer,model,subset:options.subset,outputRoot:'results',provenance,pricing,pacing});
+  const gradeFn = options.mode === 'candidate' && options.variant !== undefined
+    ? (q: Parameters<typeof grader.gradeAnswer>[0], a: string) => grader.gradeAnswerWithProfile(q, a, options.variant)
+    : grader.gradeAnswer;
+  const result=await runEvaluation({answers:selected,questions,grade:gradeFn,model,subset:options.subset,outputRoot:'results',provenance,pricing,pacing});
   console.log(`Saved ${selected.length} results and summary to ${result.directory}`);
 }
 main().catch(error=>{

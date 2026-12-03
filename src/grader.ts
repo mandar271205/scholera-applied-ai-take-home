@@ -3,7 +3,13 @@ import { trackedGenerateText, finalizeCandidateTelemetry, type AttemptRecord } f
 import { getModel } from "./model";
 import type { Question } from "./data";
 import { resolveRubric } from "./rubric";
-import { candidateMessages } from "./candidate-policy";
+import {
+  CANDIDATE_PROFILES,
+  DEFAULT_CANDIDATE_PROFILE_NAME,
+  candidateMessages,
+  resolveCandidateProfile,
+  type CandidateGenerationProfile,
+} from "./candidate-policy";
 import { assessmentOutput, isAssessment } from "./assessment";
 import {
   CANDIDATE_V2_POLICY,
@@ -28,8 +34,9 @@ export async function gradeAnswerWithPolicy(
   policy: ReliabilityPolicy = CANDIDATE_V2_POLICY,
   now: () => number = () => Date.now(),
   random: () => number = Math.random,
+  profile: CandidateGenerationProfile = CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME],
 ): Promise<GradeResult> {
-  const messages = candidateMessages(question, answer, resolveRubric(question));
+  const messages = candidateMessages(question, answer, resolveRubric(question), profile.policyMode);
   const attempts: AttemptRecord[] = [];
   let completedStepsTotal = 0;
   let anyStepsSeen = false;
@@ -62,6 +69,11 @@ export async function gradeAnswerWithPolicy(
         output: assessmentOutput,
         maxRetries: 0,
         abortSignal: controller.signal,
+        ...(profile.temperature !== undefined ? { temperature: profile.temperature } : {}),
+        ...(profile.maxOutputTokens !== undefined ? { maxOutputTokens: profile.maxOutputTokens } : {}),
+        ...(profile.thinkingLevel !== undefined
+          ? { providerOptions: { google: { thinkingConfig: { thinkingLevel: profile.thinkingLevel } } } }
+          : {}),
       });
     } catch (caught) {
       clearTimeout(timer);
@@ -88,7 +100,7 @@ export async function gradeAnswerWithPolicy(
       const effectiveError = timedOut ? new CandidateTimeoutError("Candidate grading attempt timed out") : caught;
       const decision = classifyRetryEligibility(effectiveError, now());
       const backoff = selectRetryBackoff(decision, policy, random);
-      const willRetry = decision.retryable && canRetry(backoff.waitMs);
+      const willRetry = attempt < policy.maxAttempts && decision.retryable && canRetry(backoff.waitMs);
       const attemptRecord = toAttemptRecord({
         attempt,
         outcome: decision.reason === "timeout" ? "timeout" : "api_error",
@@ -199,6 +211,21 @@ export async function gradeAnswerWithPolicy(
 
   finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
   throw new CandidateTimeoutError("Candidate grading attempt budget exhausted");
+}
+
+export async function gradeAnswerWithProfile(
+  question: Question,
+  answer: string,
+  profileName?: string,
+): Promise<GradeResult> {
+  return gradeAnswerWithPolicy(
+    question,
+    answer,
+    CANDIDATE_V2_POLICY,
+    () => Date.now(),
+    Math.random,
+    resolveCandidateProfile(profileName),
+  );
 }
 
 // We run this exact function on answers you haven't seen.

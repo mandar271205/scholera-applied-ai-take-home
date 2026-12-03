@@ -1,22 +1,47 @@
 import { parseArgs } from "node:util";
 import { validatePricing, type Pricing } from "./telemetry";
 import type { PacingConfig, Subset } from "./evaluation";
-import { CANDIDATE_V2_SETTINGS } from "./candidate-policy";
+import { CANDIDATE_V2_SETTINGS, resolveCandidateProfile } from "./candidate-policy";
 
 export const BASELINE_MODEL = 'google:gemini-3.5-flash-lite';
 export type Mode = 'baseline' | 'candidate';
-export function evaluationGenerationSettings(mode: Mode) {
+export function evaluationGenerationSettings(mode: Mode, variant?: string) {
+  if (mode === 'baseline') {
+    return {
+      execution: 'sequential',
+      generation: 'original options; SDK defaults unchanged',
+      applicationRetries: 0,
+      candidate: null,
+    };
+  }
+  const profile = resolveCandidateProfile(variant);
+  if (variant === undefined && profile.name === 'v2.1') {
+    return {
+      execution: 'sequential',
+      generation: 'Candidate V2.1 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment',
+      applicationRetries: CANDIDATE_V2_SETTINGS.applicationRetriesMax,
+      candidate: CANDIDATE_V2_SETTINGS,
+    };
+  }
   return {
     execution: 'sequential',
-    generation: mode === 'baseline' ? 'original options; SDK defaults unchanged' : 'Candidate V2.1 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment',
-    applicationRetries: mode === 'baseline' ? 0 : CANDIDATE_V2_SETTINGS.applicationRetriesMax,
-    candidate: mode === 'candidate' ? CANDIDATE_V2_SETTINGS : null,
+    generation: `${profile.description} with Candidate V2.1 bounded-reliability wrapper, full applicable rubric, and schema-constrained assessment`,
+    applicationRetries: CANDIDATE_V2_SETTINGS.applicationRetriesMax,
+    candidate: {
+      ...CANDIDATE_V2_SETTINGS,
+      version: profile.version,
+      profile: profile.name,
+      policyMode: profile.policyMode,
+      temperature: profile.temperature ?? null,
+      maxOutputTokens: profile.maxOutputTokens ?? null,
+      thinkingLevel: profile.thinkingLevel ?? null,
+    },
   };
 }
 export function parseEvaluationArgs(args: string[]) {
   const { values } = parseArgs({ args, allowPositionals: false, options: {
     mode: { type:'string', default:'baseline' }, subset: { type:'string', default:'development' },
-    model: { type:'string' }, pricing: { type:'string' }, panel: { type:'string' },
+    model: { type:'string' }, pricing: { type:'string' }, panel: { type:'string' }, variant: { type:'string' },
     'pacing-ms': { type:'string' }, 'rpm-limit': { type:'string' },
     'allow-holdout': { type:'boolean', default:false },
     'allow-model-comparison': { type:'boolean', default:false },
@@ -26,6 +51,8 @@ export function parseEvaluationArgs(args: string[]) {
   if (!['development','holdout','all'].includes(values.subset!)) throw new Error('Subset must be development, holdout or all');
   if (values.subset !== 'development' && !values['allow-holdout']) throw new Error('Holdout or all requires --allow-holdout');
   if (values.panel !== undefined && values.subset !== 'development') throw new Error('Repeatability panel is restricted to development subset');
+  if (values.variant !== undefined && values.mode !== 'candidate') throw new Error('--variant is only supported in candidate mode');
+  if (values.variant !== undefined) resolveCandidateProfile(values.variant);
   if (values['pacing-ms'] !== undefined && values['rpm-limit'] !== undefined) throw new Error('Provide either --pacing-ms or --rpm-limit, not both');
   let pacingMs: number | undefined;
   if (values['pacing-ms'] !== undefined) {
@@ -39,7 +66,7 @@ export function parseEvaluationArgs(args: string[]) {
     if (!Number.isFinite(parsed) || parsed <= 0) throw new Error('--rpm-limit must be a positive finite number');
     rpmLimit = parsed;
   }
-  return { mode:values.mode as Mode, subset:values.subset as Subset, model:values.model, pricing:values.pricing, panel:values.panel,
+  return { mode:values.mode as Mode, subset:values.subset as Subset, model:values.model, pricing:values.pricing, panel:values.panel, variant:values.variant,
     pacingMs, rpmLimit,
     allowHoldout:values['allow-holdout']!, allowModelComparison:values['allow-model-comparison']!, prepareSplit:values['prepare-split']! };
 }
