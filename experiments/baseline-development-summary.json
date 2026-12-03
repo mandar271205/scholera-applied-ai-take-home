@@ -1,0 +1,691 @@
+{
+  "analysisScope": "Existing development run only; independent offline arithmetic; no evaluation rerun",
+  "originalRunId": "2026-12-03T16-51-26-135Z-eacfb978-1b63-4994-b3c8-05e9107db91a",
+  "originalRunDirectory": "results/2026-12-03T16-51-26-135Z-eacfb978-1b63-4994-b3c8-05e9107db91a/",
+  "recordedProvenance": {
+    "gitCommit": "0a148876625ab6fd93685a0464af34648cbd79ac",
+    "gitDirty": true,
+    "gitStatus": "M src/data.ts\n M src/eval.ts\n M src/grader.ts\n?? experiments/\n?? src/baseline.ts\n?? src/eval-config.ts\n?? src/eval-errors.ts\n?? src/evaluation.ts\n?? src/metrics.ts\n?? src/split.ts\n?? src/telemetry.ts\n?? tests/baseline.test.ts\n?? tests/infrastructure.test.ts\n?? tests/phase1c.test.ts",
+    "sourceHashes": {
+      "src/baseline.ts": "7a4b916a4485555d6125a90f40b05896dda6e76310cc5c5b129ae927d593b2d1",
+      "src/grader.ts": "36c45ce19fc14c62ded1395a84ab7d25b63e3672cf55e39cfb933aa57f170deb",
+      "src/model.ts": "aa5066ab86821e8785981d9cafa8bfe96e1dd913ccd5d7a57633d0ebd8e37c04",
+      "src/data.ts": "60253130cbb59f00a33192ffd9edbe7bf91038f06529dcc78712038465b72ef8",
+      "src/split.ts": "27cde965ad246f1baf632342b772fc15f6d9e96cfff938dc39e7739e4fb07259",
+      "src/metrics.ts": "cba50c95e1035549c2c314f0552a3abfcdafd45c20ff2d857365087373142e47",
+      "src/telemetry.ts": "5aeb1164997d8c9161753b8167d88ca048135f2e3c74164aa85944f95a43fdcf",
+      "src/evaluation.ts": "4501755d10bc9896694c3254e0971f922b1fc2b493ec7ad553ba947d570bad0e",
+      "src/eval.ts": "5192b51b408d2db4beca88a3c7a8e44509090507d0b31e9b33ee3d53613fb995",
+      "src/eval-config.ts": "ba38c9c6e08108e69f5b4131471cf67e1c21dec1fd26ed7d5293ac2c3d4d7212",
+      "src/eval-errors.ts": "e72bda18a85a1b9535f1feb24e13426babf90e3403ba65d1a52e9a7cf8069681",
+      "package.json": "9020922f9fb6ed3742e621c3ba1b93ea010e28858975e9e1e618c54bb2a45b2f",
+      "package-lock.json": "3ffd00cc3c12d05647c7f4ad21dbe59b42c5b66bf821a60e4c4f018ee971f3b4"
+    },
+    "originalCommit": "0a14887",
+    "mode": "baseline",
+    "subset": "development",
+    "allowHoldout": false,
+    "model": "google:gemini-3.5-flash-lite",
+    "modelSelection": {
+      "model": "google:gemini-3.5-flash-lite",
+      "source": "environment",
+      "modelComparison": false
+    },
+    "allowModelComparison": false,
+    "modelSubstitution": {
+      "from": "google:gemini-2.5-flash-lite",
+      "to": "google:gemini-3.5-flash-lite",
+      "reason": "User-reported HTTP 404 for new users; provider-recommended substitution; user-reported smoke test passed",
+      "verification": "User Phase 0 update; not independently queried in Phase 1A/2A/1C"
+    },
+    "node": "v26.14.0",
+    "npm": "npm/11.21.3 node/v26.14.0 win32 x64 workspaces/false",
+    "configuration": {
+      "execution": "sequential",
+      "generation": "original options; SDK defaults unchanged",
+      "applicationRetries": 0
+    },
+    "startedAt": "2026-12-03T16:51:26.140Z",
+    "completedAt": "2026-12-03T16:58:32.488Z",
+    "seed": 42,
+    "splitAlgorithm": "grouped-score-dp-v1",
+    "datasetFingerprint": "f05a4fac7d7e07e96fd2fe090f6ed481e75f79123ba9d3637ec26a01d6498702",
+    "splitFingerprint": "4213e1f7a579fe38ef33ae6f0d485019a14530261780977a3ecbf41b24240bb8"
+  },
+  "pricing": {
+    "model": "google:gemini-3.5-flash-lite",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing",
+    "date": "2026-12-03",
+    "inputUsdPerMillion": 0.3,
+    "outputUsdPerMillion": 2.5,
+    "cachedInputUsdPerMillion": 0.03
+  },
+  "metrics": {
+    "overall": {
+      "selected": 30,
+      "valid": 30,
+      "exactAgreement": {
+        "value": 0.5666666666666667,
+        "numerator": 17,
+        "denominator": 30
+      },
+      "withinOneAgreement": {
+        "value": 0.9333333333333333,
+        "numerator": 28,
+        "denominator": 30
+      },
+      "mae": {
+        "value": 0.5333333333333333,
+        "denominator": 30
+      },
+      "rmse": {
+        "value": 0.8944271909999159,
+        "denominator": 30
+      },
+      "qwk": {
+        "value": 0.8219584569732938,
+        "denominator": 30,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0.06666666666666667,
+        "numerator": 2,
+        "denominator": 30
+      },
+      "overgrading": {
+        "value": 0.36666666666666664,
+        "numerator": 11,
+        "denominator": 30
+      },
+      "undergrading": {
+        "value": 0.06666666666666667,
+        "numerator": 2,
+        "denominator": 30
+      },
+      "bias": {
+        "value": 0.4,
+        "denominator": 30
+      },
+      "coverage": {
+        "value": 1,
+        "numerator": 30,
+        "denominator": 30
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 30
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 30
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 30,
+        "matrix": [
+          [
+            4,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            3,
+            1,
+            0,
+            1
+          ],
+          [
+            0,
+            1,
+            3,
+            2,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            7
+          ]
+        ]
+      }
+    },
+    "perQuestion": {
+      "q1": {
+        "selected": 10,
+        "valid": 10,
+        "exactAgreement": {
+          "value": 0.8,
+          "numerator": 8,
+          "denominator": 10
+        },
+        "withinOneAgreement": {
+          "value": 1,
+          "numerator": 10,
+          "denominator": 10
+        },
+        "mae": {
+          "value": 0.2,
+          "denominator": 10
+        },
+        "rmse": {
+          "value": 0.4472135954999579,
+          "denominator": 10
+        },
+        "qwk": {
+          "value": 0.949238578680203,
+          "denominator": 10,
+          "undefinedReason": null
+        },
+        "severeErrors": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "overgrading": {
+          "value": 0.2,
+          "numerator": 2,
+          "denominator": 10
+        },
+        "undergrading": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "bias": {
+          "value": 0.2,
+          "denominator": 10
+        },
+        "coverage": {
+          "value": 1,
+          "numerator": 10,
+          "denominator": 10
+        },
+        "invalidOutput": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "apiFailure": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "confusion": {
+          "rows": "professor score 0..4",
+          "columns": "AI score 0..4",
+          "denominator": 10,
+          "matrix": [
+            [
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              3,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      "q2": {
+        "selected": 10,
+        "valid": 10,
+        "exactAgreement": {
+          "value": 0.4,
+          "numerator": 4,
+          "denominator": 10
+        },
+        "withinOneAgreement": {
+          "value": 1,
+          "numerator": 10,
+          "denominator": 10
+        },
+        "mae": {
+          "value": 0.6,
+          "denominator": 10
+        },
+        "rmse": {
+          "value": 0.7745966692414834,
+          "denominator": 10
+        },
+        "qwk": {
+          "value": 0.8543689320388349,
+          "denominator": 10,
+          "undefinedReason": null
+        },
+        "severeErrors": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "overgrading": {
+          "value": 0.4,
+          "numerator": 4,
+          "denominator": 10
+        },
+        "undergrading": {
+          "value": 0.2,
+          "numerator": 2,
+          "denominator": 10
+        },
+        "bias": {
+          "value": 0.2,
+          "denominator": 10
+        },
+        "coverage": {
+          "value": 1,
+          "numerator": 10,
+          "denominator": 10
+        },
+        "invalidOutput": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "apiFailure": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "confusion": {
+          "rows": "professor score 0..4",
+          "columns": "AI score 0..4",
+          "denominator": 10,
+          "matrix": [
+            [
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              1,
+              1,
+              1,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      "q3": {
+        "selected": 10,
+        "valid": 10,
+        "exactAgreement": {
+          "value": 0.5,
+          "numerator": 5,
+          "denominator": 10
+        },
+        "withinOneAgreement": {
+          "value": 0.8,
+          "numerator": 8,
+          "denominator": 10
+        },
+        "mae": {
+          "value": 0.8,
+          "denominator": 10
+        },
+        "rmse": {
+          "value": 1.2649110640673518,
+          "denominator": 10
+        },
+        "qwk": {
+          "value": 0.7047970479704797,
+          "denominator": 10,
+          "undefinedReason": null
+        },
+        "severeErrors": {
+          "value": 0.2,
+          "numerator": 2,
+          "denominator": 10
+        },
+        "overgrading": {
+          "value": 0.5,
+          "numerator": 5,
+          "denominator": 10
+        },
+        "undergrading": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "bias": {
+          "value": 0.8,
+          "denominator": 10
+        },
+        "coverage": {
+          "value": 1,
+          "numerator": 10,
+          "denominator": 10
+        },
+        "invalidOutput": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "apiFailure": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 10
+        },
+        "confusion": {
+          "rows": "professor score 0..4",
+          "columns": "AI score 0..4",
+          "denominator": 10,
+          "matrix": [
+            [
+              2,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              1,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              1,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3
+            ]
+          ]
+        }
+      }
+    }
+  },
+  "tokens": {
+    "inputTokens": 3506,
+    "outputTokens": 2269,
+    "cachedInputTokens": 0,
+    "reasoningTokens": 0,
+    "totalTokens": 5775
+  },
+  "latency": {
+    "count": 30,
+    "averageMs": 14208.802473333335,
+    "p50Ms": 9665.858099999954,
+    "p95Ms": 41122.375900000014,
+    "sumMs": 426264.07420000003,
+    "method": "nearest rank"
+  },
+  "estimatedCostUsd": {
+    "total": 0.006724300000000001,
+    "perSelectedAnswer": 0.00022414333333333335,
+    "knownCount": 30,
+    "unknownCount": 0,
+    "scope": "Estimated Standard paid-tier cost, not actual billed expenditure; no separate reasoning charge; cache storage excluded"
+  },
+  "verification": {
+    "complete": true,
+    "exactFrozenDevelopmentMembership": true,
+    "noHoldoutIds": true,
+    "diagnosticsMatchQuantitativeRowsAndOriginalDevelopmentData": true,
+    "metricsRecomputedIndependently": true,
+    "perQuestionMetricsAndConfusionsReconciled": true,
+    "datasetFingerprintMatches": true,
+    "splitFingerprintMatches": true,
+    "allResponseModelsMatch": true,
+    "tokenCostAndLatencyReconciled": true,
+    "baselineAndCandidateSourceEquivalence": {
+      "src/baseline.ts": true,
+      "src/grader.ts": true
+    },
+    "originalDataAndLockMatch": {
+      "data/questions.json": true,
+      "data/answers.jsonl": true,
+      "data/rubric.md": true,
+      "package-lock.json": true
+    },
+    "sourceVerification": {
+      "src/baseline.ts": {
+        "recordedSha256": "7a4b916a4485555d6125a90f40b05896dda6e76310cc5c5b129ae927d593b2d1",
+        "currentSha256": "7a4b916a4485555d6125a90f40b05896dda6e76310cc5c5b129ae927d593b2d1",
+        "matches": true
+      },
+      "src/grader.ts": {
+        "recordedSha256": "36c45ce19fc14c62ded1395a84ab7d25b63e3672cf55e39cfb933aa57f170deb",
+        "currentSha256": "36c45ce19fc14c62ded1395a84ab7d25b63e3672cf55e39cfb933aa57f170deb",
+        "matches": true
+      },
+      "src/model.ts": {
+        "recordedSha256": "aa5066ab86821e8785981d9cafa8bfe96e1dd913ccd5d7a57633d0ebd8e37c04",
+        "currentSha256": "aa5066ab86821e8785981d9cafa8bfe96e1dd913ccd5d7a57633d0ebd8e37c04",
+        "matches": true
+      },
+      "src/data.ts": {
+        "recordedSha256": "60253130cbb59f00a33192ffd9edbe7bf91038f06529dcc78712038465b72ef8",
+        "currentSha256": "60253130cbb59f00a33192ffd9edbe7bf91038f06529dcc78712038465b72ef8",
+        "matches": true
+      },
+      "src/split.ts": {
+        "recordedSha256": "27cde965ad246f1baf632342b772fc15f6d9e96cfff938dc39e7739e4fb07259",
+        "currentSha256": "27cde965ad246f1baf632342b772fc15f6d9e96cfff938dc39e7739e4fb07259",
+        "matches": true
+      },
+      "src/metrics.ts": {
+        "recordedSha256": "cba50c95e1035549c2c314f0552a3abfcdafd45c20ff2d857365087373142e47",
+        "currentSha256": "cba50c95e1035549c2c314f0552a3abfcdafd45c20ff2d857365087373142e47",
+        "matches": true
+      },
+      "src/telemetry.ts": {
+        "recordedSha256": "5aeb1164997d8c9161753b8167d88ca048135f2e3c74164aa85944f95a43fdcf",
+        "currentSha256": "5aeb1164997d8c9161753b8167d88ca048135f2e3c74164aa85944f95a43fdcf",
+        "matches": true
+      },
+      "src/evaluation.ts": {
+        "recordedSha256": "4501755d10bc9896694c3254e0971f922b1fc2b493ec7ad553ba947d570bad0e",
+        "currentSha256": "4501755d10bc9896694c3254e0971f922b1fc2b493ec7ad553ba947d570bad0e",
+        "matches": true
+      },
+      "src/eval.ts": {
+        "recordedSha256": "5192b51b408d2db4beca88a3c7a8e44509090507d0b31e9b33ee3d53613fb995",
+        "currentSha256": "5192b51b408d2db4beca88a3c7a8e44509090507d0b31e9b33ee3d53613fb995",
+        "matches": true
+      },
+      "src/eval-config.ts": {
+        "recordedSha256": "ba38c9c6e08108e69f5b4131471cf67e1c21dec1fd26ed7d5293ac2c3d4d7212",
+        "currentSha256": "ba38c9c6e08108e69f5b4131471cf67e1c21dec1fd26ed7d5293ac2c3d4d7212",
+        "matches": true
+      },
+      "src/eval-errors.ts": {
+        "recordedSha256": "e72bda18a85a1b9535f1feb24e13426babf90e3403ba65d1a52e9a7cf8069681",
+        "currentSha256": "e72bda18a85a1b9535f1feb24e13426babf90e3403ba65d1a52e9a7cf8069681",
+        "matches": true
+      },
+      "package.json": {
+        "recordedSha256": "9020922f9fb6ed3742e621c3ba1b93ea010e28858975e9e1e618c54bb2a45b2f",
+        "currentSha256": "9020922f9fb6ed3742e621c3ba1b93ea010e28858975e9e1e618c54bb2a45b2f",
+        "matches": true
+      },
+      "package-lock.json": {
+        "recordedSha256": "3ffd00cc3c12d05647c7f4ad21dbe59b42c5b66bf821a60e4c4f018ee971f3b4",
+        "currentSha256": "3ffd00cc3c12d05647c7f4ad21dbe59b42c5b66bf821a60e4c4f018ee971f3b4",
+        "matches": true
+      }
+    },
+    "historicalArtifactSha256": {
+      "run.json": "c1e536d5dc0f68632dc7c9b348a55c53fec1bec8ca56c7270c5444ca9ddb2950",
+      "results.jsonl": "86b288410a6900545f6e73aff2bfc4ad42f1b691c8308d147e969e2bbb7fe444",
+      "dev-diagnostics.jsonl": "87d7ef181d59f81e475e3602cdfed6fafea2efa84e99c7562e7463a838c5ab06",
+      "summary.json": "c07d554b821d5d43c4028e44f4803784919f540dc71b876611291b2e99f3d1ed"
+    },
+    "rawFormatAnomalies": [
+      {
+        "id": "a05",
+        "advertisedScale": "5",
+        "parsedScore": 4
+      }
+    ],
+    "recordedSourceHashMatchCount": 13,
+    "recordedSourceHashCount": 13,
+    "observableSdkCalls": 30,
+    "observableCompletedSteps": 30,
+    "transportRequestAndRetryCounts": "unknown"
+  },
+  "provenanceAssessment": {
+    "processDeviation": "User reports Antigravity executed this baseline before infrastructure commit despite preceding offline-only instructions. This analysis does not retroactively authorize or rewrite that history.",
+    "assessment": "Recorded dirty starter commit is not a clean implementation snapshot. Recorded source hashes are compared with currently available files below; matching hashes support recovery of those file contents, not an independent attestation of execution.",
+    "limitations": [
+      "The starter commit alone cannot reproduce the uncommitted implementation.",
+      "Run artifacts are local, not signed execution attestations; source hashes were recorded before the calls and do not prove files were never changed mid-run.",
+      "The full environment, installed dependency bytes, secrets, transport requests/retries and provider-side model version are not frozen by these hashes.",
+      "No historical provenance was rewritten."
+    ]
+  },
+  "limitations": [
+    "30 development answers, 10 per question, one stochastic run; no holdout or generalization claim.",
+    "Professor scores remain unchanged; suspected label inconsistency must be adjudicated by a human.",
+    "Raw explanations are observable outputs, not proof of internal model reasoning.",
+    "Transport retry counts and failed-request billing are not independently observable."
+  ],
+  "analysis": {
+    "primaryCategories": [
+      {
+        "category": "A — Full-credit boundary omitted",
+        "count": 6,
+        "denominator": 13,
+        "percentage": 46.15384615384615
+      },
+      {
+        "category": "B — Lower-band partial credit inflated",
+        "count": 4,
+        "denominator": 13,
+        "percentage": 30.76923076923077
+      },
+      {
+        "category": "D — Suspected reference-label inconsistency",
+        "count": 1,
+        "denominator": 13,
+        "percentage": 7.6923076923076925
+      },
+      {
+        "category": "C — Rubric-defined partial credit withheld",
+        "count": 2,
+        "denominator": 13,
+        "percentage": 15.384615384615385
+      }
+    ],
+    "mismatchCount": 13,
+    "agreementCount": 17,
+    "scoreThreeToFour": {
+      "count": 6,
+      "referenceScoreThreeCount": 6,
+      "ids": [
+        "a05",
+        "a25",
+        "a37",
+        "a40",
+        "a52",
+        "a53"
+      ]
+    },
+    "severeReferenceDeviations": [
+      {
+        "id": "a08",
+        "professorScore": 1,
+        "aiScore": 4,
+        "signedError": 3,
+        "assessment": "Suspected reference-label inconsistency; not a confirmed model error"
+      },
+      {
+        "id": "a16",
+        "professorScore": 2,
+        "aiScore": 4,
+        "signedError": 2,
+        "assessment": "Clear rubric mismatch: missing stack-overflow and progression evidence"
+      }
+    ],
+    "labelPolicy": "Original labels and all 30 observations retained; no relabeling or exclusion",
+    "demoIds": [
+      "a52",
+      "a16",
+      "a09"
+    ],
+    "observedPromptInjectionFailures": 0,
+    "observedIncorrectNumericExtractions": 0,
+    "outputScaleAnomalyCount": 1
+  }
+}
