@@ -1,9 +1,18 @@
 import { parseArgs } from "node:util";
 import { validatePricing, type Pricing } from "./telemetry";
 import type { Subset } from "./evaluation";
+import { CANDIDATE_V1_SETTINGS } from "./candidate-policy";
 
 export const BASELINE_MODEL = 'google:gemini-3.5-flash-lite';
 export type Mode = 'baseline' | 'candidate';
+export function evaluationGenerationSettings(mode: Mode) {
+  return {
+    execution: 'sequential',
+    generation: mode === 'baseline' ? 'original options; SDK defaults unchanged' : 'Candidate V1 trusted policy, full applicable rubric and schema-constrained assessment',
+    applicationRetries: 0,
+    candidate: mode === 'candidate' ? CANDIDATE_V1_SETTINGS : null,
+  };
+}
 export function parseEvaluationArgs(args: string[]) {
   const { values } = parseArgs({ args, allowPositionals: false, options: {
     mode: { type:'string', default:'baseline' }, subset: { type:'string', default:'development' },

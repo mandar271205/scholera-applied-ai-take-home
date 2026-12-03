@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { prepareSplit, hash } from "./split";
 import { runEvaluation, selectAnswers } from "./evaluation";
-import { BASELINE_MODEL, parseEvaluationArgs, resolveEvaluationModel, parseEvaluationPricing } from "./eval-config";
+import { BASELINE_MODEL, parseEvaluationArgs, resolveEvaluationModel, parseEvaluationPricing, evaluationGenerationSettings } from "./eval-config";
 
 async function main() {
   process.chdir(fileURLToPath(new URL("../",import.meta.url)));
@@ -20,7 +20,7 @@ async function main() {
   // getModel reads MODEL at invocation; never fall back to its obsolete default.
   process.env.MODEL=model;
   const git=(...args:string[])=>execFileSync('git',args,{encoding:'utf8'}).trim();
-  const sourceFiles=['src/baseline.ts','src/grader.ts','src/model.ts','src/data.ts','src/split.ts','src/metrics.ts','src/telemetry.ts','src/evaluation.ts','src/eval.ts','src/eval-config.ts','src/eval-errors.ts','package.json','package-lock.json'];
+  const sourceFiles=['src/baseline.ts','src/grader.ts','src/rubric.ts','src/candidate-policy.ts','src/assessment.ts','src/model.ts','src/data.ts','src/split.ts','src/metrics.ts','src/telemetry.ts','src/evaluation.ts','src/eval.ts','src/eval-config.ts','src/eval-errors.ts','package.json','package-lock.json'];
   const provenance={
     gitCommit:git('rev-parse','HEAD'),gitDirty:git('status','--porcelain').length>0,gitStatus:git('status','--porcelain'),
     sourceHashes:Object.fromEntries(sourceFiles.map(path=>[path,hash(readFileSync(path))])),
@@ -28,7 +28,7 @@ async function main() {
     modelSelection,allowModelComparison:options.allowModelComparison,pricingFile:options.pricing ?? null,
     datasetFingerprint:manifest.datasetFingerprint,splitFingerprint,seed:manifest.seed,splitAlgorithm:manifest.algorithm,
     node:process.version,npm:process.env.npm_config_user_agent ?? null,
-    configuration:{execution:'sequential',generation:'original options; SDK defaults unchanged',applicationRetries:0},
+    configuration:evaluationGenerationSettings(options.mode),
     modelSubstitution:{from:'google:gemini-2.5-flash-lite',to:BASELINE_MODEL,reason:'User-reported HTTP 404 for new users; provider-recommended substitution; user-reported smoke test passed',verification:'User Phase 0 update; not independently queried in Phase 1A/2A/1C'},
   };
   const selected=selectAnswers(answers,manifest,options.subset,options.allowHoldout);

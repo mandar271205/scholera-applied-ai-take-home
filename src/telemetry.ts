@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { generateText, type LanguageModelUsage } from "ai";
+import { generateText, type LanguageModelUsage, type NoObjectGeneratedError } from "ai";
 
 export type Telemetry = {
   inputTokens: number | null; outputTokens: number | null; cachedInputTokens: number | null;
@@ -26,6 +26,17 @@ export async function trackedGenerateText(options: Parameters<typeof generateTex
     completedSteps:result.steps?.length ?? null,
   });
   return result;
+}
+
+// Candidate-only: preserve usage from SDK structured validation failures. This
+// records the one existing attempt; it neither invokes a model nor adds tokens
+// to a successful result. Baseline's call/exception behavior is unchanged.
+export function recordStructuredOutputFailure(error: NoObjectGeneratedError) {
+  const telemetry = context.getStore();
+  if (telemetry) Object.assign(telemetry, usageFields(error.usage), {
+    finishReason: error.finishReason ?? null,
+    responseModel: error.response?.modelId ?? null,
+  });
 }
 export type Pricing = { model: string; source: string; date: string; inputUsdPerMillion: number; outputUsdPerMillion: number; cachedInputUsdPerMillion?: number };
 export function validatePricing(value: unknown): Pricing {

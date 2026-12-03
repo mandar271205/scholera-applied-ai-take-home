@@ -1,15 +1,21 @@
 # Phase 1A / Phase 2A experiment protocol, corrected in Phase 1C
 
-No live evaluation results are claimed in this phase. Do not inspect holdout text
-or tune on holdout outcomes. The candidate currently preserves baseline behavior.
+This document records the evaluation protocol introduced in the infrastructure
+phases. The existing baseline was analyzed in Phase 3; see baseline-error-analysis.md.
+Candidate V1 now intentionally differs from baseline; see candidate-v1-design.md.
+Do not inspect holdout text or tune on holdout outcomes. Candidate V1 has not yet
+been evaluated live.
 
 ## Baseline and model
 
 `src/baseline.ts` preserves `src/grader.ts` from commit `0a14887`, except for
 the instrumentation import. Its prompt, parser (including known weaknesses),
-model factory and generation options are unchanged. `src/grader.ts` has the same
-instrumentation-only change. Tests compare source with that commit and exercise
-both paths with identical mocked replies. No dependencies or lockfile changed.
+model factory and generation options are unchanged. Tests compare baseline source
+and behavior with that commit. `src/grader.ts` now implements Candidate V1 with a
+full applicable rubric, trusted grading policy and schema-constrained output;
+separate contract, validation and offline provider tests cover it. Baseline and
+candidate are no longer required to produce identical decisions. No dependencies
+or lockfile changed.
 
 Official baseline and initial candidate use `google:gemini-3.5-flash-lite` through
 the existing local MODEL configuration. The user reports that the starter model,
@@ -210,8 +216,9 @@ unknown. USD estimates are distinct from free-tier expenditure or billed charges
 
 ## Scope and review
 
-No prompt, parser or grading improvements are included. No live evaluations,
-holdout-text inspection, commits or pushes were performed in this phase. The
+The infrastructure phases introduced no prompt, parser or grading improvements.
+Candidate V1's later P1 changes are documented in candidate-v1-design.md; its
+implementation made no live calls, holdout-text inspection, commits or pushes. The
 Node >=20 declaration conflicts with locked dependency engine requirements.
 Only Node **26.14.0** / npm **11.21.3** has been verified here; other runtimes
 have not been tested. Exact locked Node engine declarations include:
