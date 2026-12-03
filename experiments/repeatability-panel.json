@@ -1,0 +1,31 @@
+{
+  "version": "repeatability-panel-v1",
+  "subset": "development",
+  "datasetFingerprint": "f05a4fac7d7e07e96fd2fe090f6ed481e75f79123ba9d3637ec26a01d6498702",
+  "splitFingerprint": "4213e1f7a579fe38ef33ae6f0d485019a14530261780977a3ecbf41b24240bb8",
+  "selectionRule": {
+    "description": "Deterministic stratified selection within frozen development subset: two answers per question from distinct non-zero professorScore bands covering bands 1..4 across the panel, taking the lexicographically smallest answer ID in each target (questionId, professorScore) cell without using V1 outcomes.",
+    "targetBandsByQuestion": {
+      "q1": [1, 3],
+      "q2": [2, 3],
+      "q3": [2, 4]
+    }
+  },
+  "answerIds": [
+    "a05",
+    "a09",
+    "a12",
+    "a15",
+    "a16",
+    "a25"
+  ],
+  "items": [
+    { "id": "a15", "questionId": "q1", "professorScore": 1, "boundaryFocus": "Q1 band 1 misconception vs band 2 partial credit" },
+    { "id": "a25", "questionId": "q1", "professorScore": 3, "boundaryFocus": "Q1 band 3 vs band 4 collision-cause/worst-case boundary" },
+    { "id": "a09", "questionId": "q2", "professorScore": 2, "boundaryFocus": "Q2 band 2 vague dynamic-size reason vs band 1/3" },
+    { "id": "a05", "questionId": "q2", "professorScore": 3, "boundaryFocus": "Q2 band 3 vs band 4 missing random-access downside boundary" },
+    { "id": "a16", "questionId": "q3", "professorScore": 2, "boundaryFocus": "Q3 band 2 partial credit vs band 3/4 unstated overflow/progress" },
+    { "id": "a12", "questionId": "q3", "professorScore": 4, "boundaryFocus": "Q3 band 4 full credit with explicit progress toward base case" }
+  ],
+  "limitation": "Six development answers (two per question) provide an operational consistency probe only, not statistical power or holdout generalization evidence."
+}

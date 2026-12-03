@@ -71,13 +71,13 @@ describe("installed SDK and Google adapter: offline structured integration", () 
     expect(request.tools).toBeUndefined();
     expect(telemetry).toMatchObject({ sdkCalls: 1, inputTokens: 100, outputTokens: 25, reasoningTokens: 5, cachedInputTokens: 10, totalTokens: 125, completedSteps: 1, finishReason: "stop", responseModel: "gemini-3.5-flash-lite" });
   });
-  it.each(["Score: 4/5", JSON.stringify({ ...assessment, score: "3" })])("retains telemetry on real SDK parsing/schema rejection: %s", async text => {
+  it.each(["Score: 4/5", JSON.stringify({ ...assessment, score: "3" })])("retains aggregated telemetry across bounded retry on real SDK parsing/schema rejection: %s", async text => {
     const transport = offlineGoogle(text), telemetry = emptyTelemetry();
     expect(await captureTelemetry(() => gradeAnswer(question, "Synthetic answer"), telemetry)).toEqual({ score: null, raw: text });
-    expect(transport).toHaveBeenCalledTimes(1);
-    expect(telemetry).toMatchObject({ sdkCalls: 1, inputTokens: 100, outputTokens: 25, reasoningTokens: 5, totalTokens: 125, finishReason: "stop" });
+    expect(transport).toHaveBeenCalledTimes(2);
+    expect(telemetry).toMatchObject({ sdkCalls: 2, applicationRetries: 1, recoveredByRetry: false, inputTokens: 200, outputTokens: 50, reasoningTokens: 10, cachedInputTokens: 20, totalTokens: 250, finishReason: "stop" });
   });
-  it("classifies malformed generated output as invalid, not an API failure, in the evaluator", async () => {
+  it("classifies repeated malformed generated output as invalid, not an API failure, in the evaluator", async () => {
     const transport = offlineGoogle('{"score":3');
     const result = await runEvaluation({
       questions: [question], answers: [{ id: "synthetic-only", questionId: "q2", answer: "Synthetic response", professorScore: 3 }],
@@ -86,9 +86,10 @@ describe("installed SDK and Google adapter: offline structured integration", () 
     });
     expect(result.summary.overall.invalidOutput.numerator).toBe(1);
     expect(result.summary.overall.apiFailure.numerator).toBe(0);
+    expect(result.summary.reliability).toEqual({ sdkCallsTotal: 2, applicationRetriesTotal: 1, recoveredByRetryCount: 0 });
     const diagnostic = JSON.parse(readFileSync(join(result.directory, "dev-diagnostics.jsonl"), "utf8"));
     expect(diagnostic).toMatchObject({ score: null, raw: '{"score":3', status: "invalid", signedError: null });
-    expect(transport).toHaveBeenCalledTimes(1);
+    expect(transport).toHaveBeenCalledTimes(2);
   });
   it("handles a filtered response without output as null and preserves usage", async () => {
     const transport = offlineGoogle("", "SAFETY"), telemetry = emptyTelemetry();

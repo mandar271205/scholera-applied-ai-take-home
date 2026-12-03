@@ -4,7 +4,7 @@ vi.mock("../src/model", () => ({ getModel: () => "offline-mock" }));
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, type LanguageModelUsage } from "ai";
 import { gradeAnswer, type GradeResult } from "../src/grader";
 import { assessmentOutput, isAssessment, type Assessment } from "../src/assessment";
-import { candidateMessages, CANDIDATE_V1_SETTINGS } from "../src/candidate-policy";
+import { candidateMessages, CANDIDATE_V2_SETTINGS } from "../src/candidate-policy";
 import { resolveRubric } from "../src/rubric";
 import { captureTelemetry, emptyTelemetry } from "../src/telemetry";
 import { evaluationGenerationSettings } from "../src/eval-config";
@@ -25,13 +25,15 @@ describe("Candidate V1 public contract and validation", () => {
     expect(await compatible(question, "Synthetic evidence.")).toEqual({ score, raw: text });
     expect(generateText).toHaveBeenCalledTimes(1);
     const options = vi.mocked(generateText).mock.calls[0][0];
-    expect(Object.keys(options).sort()).toEqual(["messages", "model", "output", "system"]);
+    expect(Object.keys(options).sort()).toEqual(["abortSignal", "maxRetries", "messages", "model", "output", "system"]);
+    expect(options.maxRetries).toBe(0);
+    expect(options.abortSignal).toBeInstanceOf(AbortSignal);
     expect(options.output).toBe(assessmentOutput);
   });
   it.each([-1, 4.5, 5, 10, NaN, Infinity, "3", null, undefined])("rejects invalid score %s without clamping or digit extraction", async score => {
     resolve({ output: { ...assessment(), score }, text: "There are 4 concepts and 2 omissions." });
     expect(await gradeAnswer(question, "Synthetic input")).toEqual({ score: null, raw: "There are 4 concepts and 2 omissions." });
-    expect(generateText).toHaveBeenCalledTimes(1);
+    expect(generateText).toHaveBeenCalledTimes(2);
   });
   it.each([
     {}, null, [], { score: 3 }, { ...assessment(), demonstratedConcepts: "concept" },
@@ -53,26 +55,27 @@ describe("Candidate V1 public contract and validation", () => {
   it("accepts empty evidence lists but requires a meaningful explanation", () => {
     expect(isAssessment({ score: 0, demonstratedConcepts: [], missingCriteria: [], explanation: "No assessable content." })).toBe(true);
   });
-  it("preserves API rejections as exceptions without retries or zero scores", async () => {
-    const error = Object.assign(new Error("synthetic provider exception"), { statusCode: 429 });
+  it("preserves permanent API rejections as exceptions without retries or zero scores", async () => {
+    const error = Object.assign(new Error("synthetic provider exception"), { statusCode: 403 });
     vi.mocked(generateText).mockRejectedValue(error);
     await expect(gradeAnswer(question, "Synthetic input")).rejects.toBe(error);
     expect(generateText).toHaveBeenCalledTimes(1);
   });
-  it("turns SDK validation errors into null scores and retains usage once, without exception bodies", async () => {
+  it("turns repeated SDK validation errors into null scores and aggregates usage without exception bodies", async () => {
     const error = new NoObjectGeneratedError({ text: '{"score":"3"}', response, usage, finishReason: "stop", cause: new Error("DO_NOT_PERSIST_EXCEPTION") });
     vi.mocked(generateText).mockRejectedValue(error);
     const telemetry = emptyTelemetry();
     const result = await captureTelemetry(() => gradeAnswer(question, "Synthetic input"), telemetry);
     expect(result).toEqual({ score: null, raw: '{"score":"3"}' });
     expect(JSON.stringify(result)).not.toContain("DO_NOT_PERSIST_EXCEPTION");
-    expect(telemetry).toMatchObject({ sdkCalls: 1, inputTokens: 10, outputTokens: 5, totalTokens: 15, reasoningTokens: 2, finishReason: "stop", responseModel: response.modelId, requestCount: null, retryCount: null });
+    expect(telemetry).toMatchObject({ sdkCalls: 2, applicationRetries: 1, recoveredByRetry: false, usageCompleteness: "complete", inputTokens: 20, outputTokens: 10, totalTokens: 30, reasoningTokens: 4, finishReason: "stop", responseModel: response.modelId, requestCount: null, retryCount: null });
   });
-  it("retains successful-call telemetry if the SDK has no final structured output", async () => {
+  it("retains successful-call telemetry if the SDK refuses via content-filter without retrying", async () => {
     resolve({ text: "", usage, response, finishReason: "content-filter", get output() { throw new NoOutputGeneratedError(); } });
     const telemetry = emptyTelemetry();
     expect((await captureTelemetry(() => gradeAnswer(question, "Synthetic input"), telemetry)).score).toBeNull();
-    expect(telemetry).toMatchObject({ sdkCalls: 1, totalTokens: 15, finishReason: "content-filter" });
+    expect(generateText).toHaveBeenCalledTimes(1);
+    expect(telemetry).toMatchObject({ sdkCalls: 1, applicationRetries: 0, recoveredByRetry: false, totalTokens: 15, finishReason: "content-filter" });
   });
   it.each(["", " \t\r\n"])("uses the same rubric/model path for a blank answer", async answer => {
     resolve({ output: { score: 0, demonstratedConcepts: [], missingCriteria: ["Any substantive response"], explanation: "Blank answer." } });
@@ -103,7 +106,7 @@ describe("trusted messages and independently authored adversarial fixtures", () 
     expect(built.system).toContain("summary-only fallback");
   });
   it("documents the candidate changes separately from baseline settings", () => {
-    expect(evaluationGenerationSettings("candidate").candidate).toEqual(CANDIDATE_V1_SETTINGS);
+    expect(evaluationGenerationSettings("candidate").candidate).toEqual(CANDIDATE_V2_SETTINGS);
     expect(evaluationGenerationSettings("baseline")).toMatchObject({ generation: "original options; SDK defaults unchanged", applicationRetries: 0, candidate: null });
   });
 });

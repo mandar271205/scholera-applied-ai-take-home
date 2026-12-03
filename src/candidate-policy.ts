@@ -1,18 +1,24 @@
 import type { Question } from "./data";
 import type { ResolvedRubric } from "./rubric";
 
-export const CANDIDATE_V1_SETTINGS = {
-  version: "candidate-v1",
+export const CANDIDATE_V2_SETTINGS = {
+  version: "candidate-v2",
   policyVersion: "semantic-rubric-v1",
   schemaVersion: "assessment-v1",
   rubricResolution: "module-relative official rubric; normalized question-text match; summary fallback",
   instructionHierarchy: "trusted system policy/question/rubric; JSON-encoded studentAnswer in user message",
   output: "generateText with Output.object and validated JSON Schema",
   rawRepresentation: "model text when available; serialized validated assessment if text absent; safe marker if no output",
-  sdkCallsPerAttempt: 1,
-  applicationRetries: 0,
+  maxAttempts: 2,
+  attemptTimeoutMs: 20_000,
+  totalDeadlineMs: 45_000,
+  defaultRetryDelayMs: 500,
+  minRetryBudgetMs: 1_000,
+  sdkMaxRetries: 0,
+  applicationRetriesMax: 1,
+  retryPolicy: "at most one bounded retry for eligible transient 429/5xx/network/timeout or non-refusal invalid structured output within remaining deadline",
   blankAnswerPolicy: "same model call and applicable rubric; no deterministic shortcut",
-  otherGenerationSettings: "SDK/provider defaults unchanged; no sampling, thinking, token-limit or timeout overrides",
+  otherGenerationSettings: "SDK/provider sampling, thinking and token-limit defaults unchanged; SDK retries disabled (maxRetries=0) in favor of bounded application control",
 } as const;
 
 export const GRADING_POLICY = `You grade a student's answer against the trusted question and rubric below, on an integer scale from 0 through 4.

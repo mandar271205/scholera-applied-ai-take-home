@@ -8,10 +8,13 @@ export function classifyGradingError(caught: unknown, depth = 0): SafeError {
   // do not serialize its errors array or infer a transport retry count from it.
   if (httpStatus === null && value?.name === 'AI_RetryError' && depth < 3 && value.lastError !== undefined) return classifyGradingError(value.lastError, depth + 1);
   let category = 'grading_call_failed';
+  const causeCode = (caught as { cause?: { code?: unknown } } | null)?.cause?.code;
+  const effectiveCode = value?.code ?? causeCode;
   if (httpStatus === 401 || httpStatus === 403 || value?.name === 'AI_LoadAPIKeyError') category = 'authentication_or_permission';
   else if (httpStatus === 429) category = 'rate_limit_or_quota';
   else if (httpStatus === 400 || httpStatus === 404 || httpStatus === 422 || value?.name === 'AI_NoSuchModelError' || value?.name === 'AI_InvalidArgumentError') category = 'model_unavailable_or_invalid_configuration';
-  else if (httpStatus === 408 || httpStatus === 504 || value?.name === 'TimeoutError' || value?.code === 'ETIMEDOUT' || value?.code === 'UND_ERR_CONNECT_TIMEOUT') category = 'timeout';
+  else if (httpStatus === 408 || httpStatus === 504 || value?.name === 'TimeoutError' || effectiveCode === 'ETIMEDOUT' || effectiveCode === 'UND_ERR_CONNECT_TIMEOUT') category = 'timeout';
   else if (httpStatus !== null && httpStatus >= 500) category = 'transient_provider_or_server';
+  else if (typeof effectiveCode === 'string' && ['ECONNRESET','ECONNREFUSED','ENOTFOUND','EAI_AGAIN','EPIPE','UND_ERR_SOCKET'].includes(effectiveCode)) category = 'transient_network';
   return { category, httpStatus };
 }

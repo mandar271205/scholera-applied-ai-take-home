@@ -5,7 +5,7 @@ import type { Question, StudentAnswer } from "./data";
 import type { GradeResult } from "./grader";
 import type { SplitManifest } from "./split";
 import { isScore, summarizeMetrics, type Outcome } from "./metrics";
-import { captureTelemetry, emptyTelemetry, estimateCost, latencySummary, type Pricing } from "./telemetry";
+import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, latencySummary, type Pricing } from "./telemetry";
 import { classifyGradingError, type SafeError } from "./eval-errors";
 
 export type Subset = "development" | "holdout" | "all";
@@ -34,7 +34,7 @@ export async function runEvaluation(options: RunOptions) {
   writeFileSync(join(directory,'results.jsonl'),'',{flag:'wx'});
   const diagnosticsPath = join(directory,'dev-diagnostics.jsonl');
   if (diagnosticsEnabled) writeFileSync(diagnosticsPath,'',{flag:'wx'});
-  const records: (Outcome & { id:string; latencyMs:number; telemetry:ReturnType<typeof emptyTelemetry>; estimatedUsd:number|null; error:SafeError|null })[]=[];
+  const records: (Outcome & { id:string; latencyMs:number; telemetry:ReturnType<typeof emptyTelemetry>; estimatedUsd:number|null; observedEstimatedUsd:number|null; error:SafeError|null })[]=[];
   for (const answer of options.answers) {
     const question=options.questions.find(q=>q.id===answer.questionId);
     if (!question) throw new Error("Selected answer has unknown question reference");
@@ -51,8 +51,16 @@ export async function runEvaluation(options: RunOptions) {
     } catch (caught) {
       error=classifyGradingError(caught);
     }
-    const responseModelMatches = telemetry.responseModel === null ? null : telemetry.responseModel.replace(/^google:/,'') === options.model.replace(/^google:/,'');
-    const row={id:answer.id,questionId:answer.questionId,professorScore:answer.professorScore,score,status,latencyMs:performance.now()-start,telemetry,responseModelMatches,estimatedUsd:status==='api_failure' || responseModelMatches===false ? null:estimateCost(telemetry,options.model,options.pricing),error};
+    const normalizeModel = (m: string) => m.replace(/^google:/,'');
+    const seenModels = telemetry.attemptOutcomes
+      ? telemetry.attemptOutcomes.map(a => a.responseModel).filter((m): m is string => m !== null)
+      : telemetry.responseModel !== null ? [telemetry.responseModel] : [];
+    const responseModelMatches = seenModels.length === 0
+      ? null
+      : seenModels.every(m => normalizeModel(m) === normalizeModel(options.model));
+    const estimatedUsd = status==='api_failure' || responseModelMatches===false ? null : estimateCost(telemetry,options.model,options.pricing);
+    const observedEstimatedUsd = responseModelMatches===false ? null : estimateObservedCost(telemetry,options.model,options.pricing);
+    const row={id:answer.id,questionId:answer.questionId,professorScore:answer.professorScore,score,status,latencyMs:performance.now()-start,telemetry,responseModelMatches,estimatedUsd,observedEstimatedUsd,error};
     // Clean quantitative artifact never contains answer text or raw replies.
     appendFileSync(join(directory,'results.jsonl'),JSON.stringify(row)+'\n');
     if (diagnosticsEnabled) {
@@ -63,7 +71,33 @@ export async function runEvaluation(options: RunOptions) {
   }
   const known=records.filter(r=>r.estimatedUsd!==null);
   const knownTotal=known.reduce((sum,r)=>sum+r.estimatedUsd!,0);
-  const summary={...summarizeMetrics(records),latency:latencySummary(records.map(r=>r.latencyMs)),cost:{knownCount:known.length,unknownCount:records.length-known.length,knownEstimatedUsd:known.length?knownTotal:null,totalEstimatedUsd:records.length && known.length===records.length?knownTotal:null,averageEstimatedUsd:records.length && known.length===records.length?knownTotal/records.length:null},completedAt:new Date().toISOString()};
+  const observed=records.filter(r=>r.observedEstimatedUsd!==null);
+  const observedTotal=observed.reduce((sum,r)=>sum+r.observedEstimatedUsd!,0);
+  const partialUsageCount=records.filter(r=>r.telemetry.usageCompleteness==='partial').length;
+  const unavailableUsageCount=records.filter(r=>r.telemetry.usageCompleteness==='unavailable').length;
+  const sdkCallsTotal=records.reduce((sum,r)=>sum+r.telemetry.sdkCalls,0);
+  const applicationRetriesTotal=records.reduce((sum,r)=>sum+(r.telemetry.applicationRetries ?? 0),0);
+  const recoveredByRetryCount=records.filter(r=>r.telemetry.recoveredByRetry===true).length;
+  const summary={
+    ...summarizeMetrics(records),
+    latency:latencySummary(records.map(r=>r.latencyMs)),
+    cost:{
+      knownCount:known.length,
+      unknownCount:records.length-known.length,
+      partialUsageCount,
+      unavailableUsageCount,
+      knownEstimatedUsd:known.length?knownTotal:null,
+      observedEstimatedUsd:observed.length?observedTotal:null,
+      totalEstimatedUsd:records.length && known.length===records.length?knownTotal:null,
+      averageEstimatedUsd:records.length && known.length===records.length?knownTotal/records.length:null,
+    },
+    reliability:{
+      sdkCallsTotal,
+      applicationRetriesTotal,
+      recoveredByRetryCount,
+    },
+    completedAt:new Date().toISOString(),
+  };
   save('summary.json',summary);
   return {directory,summary};
 }
