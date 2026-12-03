@@ -1,4 +1,4 @@
-import { generateText } from "ai";
+import { trackedGenerateText as generateText } from "./telemetry";
 import { getModel } from "./model";
 import type { Question } from "./data";
 

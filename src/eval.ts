@@ -1,20 +1,41 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { loadAnswers, loadQuestions } from "./data";
-import { gradeAnswer } from "./grader";
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { prepareSplit, hash } from "./split";
+import { runEvaluation, selectAnswers } from "./evaluation";
+import { BASELINE_MODEL, parseEvaluationArgs, resolveEvaluationModel, parseEvaluationPricing } from "./eval-config";
 
-// Grades every answer once and saves the results.
-// Measuring how good the grader is, is up to you.
-const questions = loadQuestions();
-const answers = loadAnswers();
-
-const results = [];
-for (const a of answers) {
-  const question = questions.find((q) => q.id === a.questionId)!;
-  const result = await gradeAnswer(question, a.answer);
-  results.push({ id: a.id, professorScore: a.professorScore, aiScore: result.score, raw: result.raw });
-  process.stdout.write(".");
+async function main() {
+  process.chdir(fileURLToPath(new URL("../",import.meta.url)));
+  const options = parseEvaluationArgs(process.argv.slice(2));
+  const {questions,answers,manifest,splitFingerprint}=prepareSplit();
+  if (options.prepareSplit) {
+    console.log(JSON.stringify({datasetFingerprint:manifest.datasetFingerprint,splitFingerprint,development:manifest.developmentIds.length,holdout:manifest.holdoutIds.length,distributions:manifest.distributions},null,2));
+    return;
+  }
+  const grader=await import(options.mode==='baseline'?'./baseline':'./grader');
+  const modelSelection=resolveEvaluationModel(options,process.env.MODEL);
+  const { model }=modelSelection;
+  const pricing=parseEvaluationPricing(options.pricing ? readFileSync(options.pricing,'utf8') : undefined,model);
+  // getModel reads MODEL at invocation; never fall back to its obsolete default.
+  process.env.MODEL=model;
+  const git=(...args:string[])=>execFileSync('git',args,{encoding:'utf8'}).trim();
+  const sourceFiles=['src/baseline.ts','src/grader.ts','src/model.ts','src/data.ts','src/split.ts','src/metrics.ts','src/telemetry.ts','src/evaluation.ts','src/eval.ts','src/eval-config.ts','src/eval-errors.ts','package.json','package-lock.json'];
+  const provenance={
+    gitCommit:git('rev-parse','HEAD'),gitDirty:git('status','--porcelain').length>0,gitStatus:git('status','--porcelain'),
+    sourceHashes:Object.fromEntries(sourceFiles.map(path=>[path,hash(readFileSync(path))])),
+    originalCommit:'0a14887',mode:options.mode,subset:options.subset,allowHoldout:options.allowHoldout,
+    modelSelection,allowModelComparison:options.allowModelComparison,pricingFile:options.pricing ?? null,
+    datasetFingerprint:manifest.datasetFingerprint,splitFingerprint,seed:manifest.seed,splitAlgorithm:manifest.algorithm,
+    node:process.version,npm:process.env.npm_config_user_agent ?? null,
+    configuration:{execution:'sequential',generation:'original options; SDK defaults unchanged',applicationRetries:0},
+    modelSubstitution:{from:'google:gemini-2.5-flash-lite',to:BASELINE_MODEL,reason:'User-reported HTTP 404 for new users; provider-recommended substitution; user-reported smoke test passed',verification:'User Phase 0 update; not independently queried in Phase 1A/2A/1C'},
+  };
+  const selected=selectAnswers(answers,manifest,options.subset,options.allowHoldout);
+  const result=await runEvaluation({answers:selected,questions,grade:grader.gradeAnswer,model,subset:options.subset,outputRoot:'results',provenance,pricing});
+  console.log(`Saved ${selected.length} results and summary to ${result.directory}`);
 }
-
-mkdirSync("results", { recursive: true });
-writeFileSync("results/latest.json", JSON.stringify(results, null, 2));
-console.log(`\nGraded ${results.length} answers. Saved to results/latest.json`);
+main().catch(error=>{
+  console.error(error instanceof Error ? error.message : 'Evaluation failed');
+  process.exitCode=1;
+});
