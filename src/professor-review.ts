@@ -2,24 +2,30 @@ import type { Assessment } from "./assessment";
 import type { SafeError } from "./eval-errors";
 import type { Question } from "./data";
 import type { ResolvedRubric } from "./rubric";
-import type { GradingJobRecord, GradingJobRunner, JobTelemetrySummary } from "./grading-job";
-import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
+import type { AnyReviewReason, GradingJobRecord, GradingJobRunner, GradingProfile, JobTelemetrySummary } from "./grading-job";
+import type { VNextVerifierStatus } from "./vnext-grader";
+import type { VNext2Assessment } from "./vnext2-assessment";
+import type { EvidenceSpanCheckResult } from "./vnext2-fairness";
 
 export type InspectionView = {
   jobId: string;
   submissionId: string;
   revision: string;
   state: GradingJobRecord["state"];
+  profile: GradingProfile;
   authMode: "local-prototype-unauthenticated";
   question: Question;
   answer: string;
   rubric: ResolvedRubric;
   provisionalScore: number | null;
   provisionalAssessment: Assessment | null;
-  reviewReasons: VNextReviewReason[];
+  vnext2Assessment: VNext2Assessment | null;
+  evidenceCheck: EvidenceSpanCheckResult | null;
+  reviewReasons: AnyReviewReason[];
   reviewRecommended: boolean;
   verifierStatus: VNextVerifierStatus;
   verifierAssessment: Assessment | null;
+  vnext2VerifierAssessment: VNext2Assessment | null;
   verifierScore: number | null;
   lastError: SafeError | null;
   approvedScore: number | null;
@@ -68,16 +74,20 @@ export class ProfessorReviewService {
       submissionId: job.submissionId,
       revision: job.revision,
       state: job.state,
+      profile: job.profile ?? "vnext",
       authMode: this.authMode,
       question: job.questionSnapshot,
       answer: job.answerSnapshot,
       rubric: job.resolvedRubric,
       provisionalScore: job.provisionalScore,
       provisionalAssessment: job.provisionalAssessment,
+      vnext2Assessment: job.vnext2Assessment ?? null,
+      evidenceCheck: job.evidenceCheck ?? null,
       reviewReasons: job.reviewReasons,
       reviewRecommended: job.reviewRecommended,
       verifierStatus: job.verifierStatus,
       verifierAssessment: job.verifierAssessment,
+      vnext2VerifierAssessment: job.vnext2VerifierAssessment ?? null,
       verifierScore: job.verifierScore,
       lastError: job.lastError,
       approvedScore: job.approvedScore,

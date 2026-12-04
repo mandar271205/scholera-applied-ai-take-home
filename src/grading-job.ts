@@ -11,6 +11,14 @@ import { resolveRubric, type ResolvedRubric } from "./rubric";
 import { hash } from "./split";
 import { estimateCost, estimateObservedCost, type Pricing, type Telemetry, type UsageCompleteness } from "./telemetry";
 import { evaluateAnswerVNext, type VNextReviewReason, type VNextVerifierStatus } from "./vnext-grader";
+import type { VNext2Assessment } from "./vnext2-assessment";
+import type { EvidenceSpanCheckResult, VNext2ReviewReason } from "./vnext2-fairness";
+import { evaluateAnswerVNext2, toLegacyAssessmentSummary } from "./vnext2-grader";
+import { CANDIDATE_VNEXT2_POLICY, resolveModelReliabilityPolicy } from "./vnext2-policy";
+import { resolveRubricVNext2, type ResolvedVNext2Rubric } from "./vnext2-rubric";
+
+export type GradingProfile = "vnext" | "vnext2";
+export type AnyReviewReason = VNextReviewReason | VNext2ReviewReason;
 
 export type JobState =
   | "pending"
@@ -49,16 +57,18 @@ export type JobTelemetrySummary = {
   submissionId: string;
   revision: string;
   model: string;
-  profile: "vnext";
+  profile: GradingProfile;
   rubricSource: ResolvedRubric["source"];
   rubricReason: ResolvedRubric["reason"];
   requestCount: number;
   primaryRetries: number;
   deferredWaves: number;
   verifierCalls: number;
-  reviewReasons: VNextReviewReason[];
+  reviewReasons: AnyReviewReason[];
   verifierStatus: VNextVerifierStatus;
   totalElapsedMs: number;
+  gradingElapsedMs?: number;
+  persistenceMs?: number;
   activeGradingMs: number;
   retryCooldownMs: number;
   inputTokens: number | null;
@@ -79,11 +89,13 @@ export type GradingJobRecord = {
   revision: string;
   inputFingerprint: string;
   state: JobState;
+  profile?: GradingProfile;
   questionSnapshot: Question;
   answerSnapshot: string;
-  resolvedRubric: ResolvedRubric;
+  resolvedRubric: ResolvedRubric | ResolvedVNext2Rubric;
   trustedCustomRubric?: string | CustomRubricConfig;
   model: string;
+  attemptTimeoutMs?: number;
   createdAt: string;
   updatedAt: string;
   wavesAttempted: number;
@@ -96,13 +108,18 @@ export type GradingJobRecord = {
   activeGradingMs: number;
   retryCooldownMs: number;
   totalElapsedMs: number;
+  gradingElapsedMs?: number;
+  persistenceMs?: number;
   provisionalAssessment: Assessment | null;
+  vnext2Assessment?: VNext2Assessment | null;
+  evidenceCheck?: EvidenceSpanCheckResult | null;
   provisionalScore: number | null;
   provisionalRaw: string | null;
   verifierAssessment: Assessment | null;
+  vnext2VerifierAssessment?: VNext2Assessment | null;
   verifierScore: number | null;
   verifierStatus: VNextVerifierStatus;
-  reviewReasons: VNextReviewReason[];
+  reviewReasons: AnyReviewReason[];
   reviewRecommended: boolean;
   failureHistory: JobFailureRecord[];
   lastError: SafeError | null;
@@ -131,9 +148,11 @@ export class JobConflictError extends Error {
 }
 
 export type GradingJobRunnerConfig = {
+  profile?: GradingProfile;
   maxWaves?: number;
   maxTotalRequests?: number;
   maxElapsedMs?: number;
+  attemptTimeoutMs?: number;
   waveCooldownsMs?: [number, number];
   minIntervalMs?: number;
   verification?: boolean;
@@ -257,9 +276,11 @@ export class GradingJobRunner {
   private readonly cancelControllers = new Map<string, AbortController>();
   private readonly waveTelemetry = new Map<string, Telemetry[]>();
 
+  private readonly profile: GradingProfile;
   private readonly maxWaves: number;
   private readonly maxTotalRequests: number;
   private readonly maxElapsedMs: number;
+  private readonly attemptTimeoutMs?: number;
   private readonly waveCooldownsMs: [number, number];
   private readonly minIntervalMs: number;
   private readonly verification: boolean;
@@ -274,9 +295,11 @@ export class GradingJobRunner {
   private pacingQueue: Promise<void> = Promise.resolve();
 
   constructor(config: GradingJobRunnerConfig = {}) {
+    this.profile = config.profile ?? "vnext";
     this.maxWaves = config.maxWaves ?? DEFAULT_MAX_WAVES;
     this.maxTotalRequests = config.maxTotalRequests ?? DEFAULT_MAX_TOTAL_REQUESTS;
     this.maxElapsedMs = config.maxElapsedMs ?? DEFAULT_MAX_ELAPSED_MS;
+    this.attemptTimeoutMs = config.attemptTimeoutMs;
     this.waveCooldownsMs = config.waveCooldownsMs ?? DEFAULT_COOLDOWNS_MS;
     this.minIntervalMs = config.minIntervalMs ?? 0;
     this.verification = config.verification ?? true;
@@ -307,9 +330,11 @@ export class GradingJobRunner {
     this.persist();
   }
 
-  private persist(): void {
+  private persist(onDuration?: (ms: number) => void): void {
     if (!this.storePath) return;
+    const t0 = performance.now();
     atomicWriteFileSync(this.storePath, JSON.stringify([...this.jobs.values()], null, 2) + "\n");
+    onDuration?.(performance.now() - t0);
   }
 
   private computeFingerprint(input: SubmitJobInput, rubric: ResolvedRubric): string {
@@ -317,6 +342,7 @@ export class GradingJobRunner {
       JSON.stringify({
         submissionId: input.submissionId,
         revision: input.revision ?? "r1",
+        profile: this.profile,
         questionId: input.question.id,
         questionText: input.question.text,
         rubricSummary: input.question.rubricSummary,
@@ -334,7 +360,10 @@ export class GradingJobRunner {
     }
     const questionSnapshot = cloneSnapshot(input.question);
     const trustedCustomSnapshot = input.trustedCustomRubric !== undefined ? cloneSnapshot(input.trustedCustomRubric) : undefined;
-    const resolvedRubric = resolveRubric(questionSnapshot, undefined, trustedCustomSnapshot);
+    const resolvedRubric =
+      this.profile === "vnext2"
+        ? resolveRubricVNext2(questionSnapshot, undefined, trustedCustomSnapshot)
+        : resolveRubric(questionSnapshot, undefined, trustedCustomSnapshot);
     const inputFingerprint = this.computeFingerprint(input, resolvedRubric);
 
     const existingId = this.submissionIndex.get(input.submissionId);
@@ -353,11 +382,13 @@ export class GradingJobRunner {
       revision: input.revision ?? "r1",
       inputFingerprint,
       state: "pending",
+      profile: this.profile,
       questionSnapshot,
       answerSnapshot: input.answer,
       resolvedRubric,
       ...(trustedCustomSnapshot !== undefined ? { trustedCustomRubric: trustedCustomSnapshot } : {}),
       model: this.model,
+      ...(this.attemptTimeoutMs !== undefined ? { attemptTimeoutMs: this.attemptTimeoutMs } : {}),
       createdAt,
       updatedAt: createdAt,
       wavesAttempted: 0,
@@ -373,10 +404,15 @@ export class GradingJobRunner {
       activeGradingMs: 0,
       retryCooldownMs: 0,
       totalElapsedMs: 0,
+      gradingElapsedMs: 0,
+      persistenceMs: 0,
       provisionalAssessment: null,
+      vnext2Assessment: null,
+      evidenceCheck: null,
       provisionalScore: null,
       provisionalRaw: null,
       verifierAssessment: null,
+      vnext2VerifierAssessment: null,
       verifierScore: null,
       verifierStatus: this.verification ? "not_triggered" : "disabled",
       reviewReasons: [],
@@ -476,6 +512,17 @@ export class GradingJobRunner {
     const jobDeadlineAt = jobStart + job.maxElapsedMs;
     const telemetries = this.waveTelemetry.get(job.jobId) ?? [];
     this.waveTelemetry.set(job.jobId, telemetries);
+    let persistenceMs = job.persistenceMs ?? 0;
+    const persistTimed = () => this.persist((ms) => {
+      persistenceMs += ms;
+    });
+    const effectiveProfile: GradingProfile = job.profile ?? this.profile;
+    const effectiveAttemptTimeoutMs = job.attemptTimeoutMs ?? this.attemptTimeoutMs;
+    const effectiveReliabilityPolicy = resolveModelReliabilityPolicy(
+      job.model,
+      effectiveProfile === "vnext2" ? CANDIDATE_VNEXT2_POLICY : CANDIDATE_VNEXT_POLICY,
+      effectiveAttemptTimeoutMs,
+    );
 
     try {
       while (job.wavesAttempted < job.maxWaves && job.requestsUsed < job.maxTotalRequests) {
@@ -484,7 +531,7 @@ export class GradingJobRunner {
           break;
         }
         const remainingJobMs = jobDeadlineAt - this.now();
-        if (remainingJobMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
+        if (remainingJobMs < effectiveReliabilityPolicy.minRetryBudgetMs) {
           job.lastError = { category: "timeout", httpStatus: null };
           job.state = "failed";
           break;
@@ -506,7 +553,7 @@ export class GradingJobRunner {
           break;
         }
         const postPacingRemainingMs = jobDeadlineAt - this.now();
-        if (postPacingRemainingMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
+        if (postPacingRemainingMs < effectiveReliabilityPolicy.minRetryBudgetMs) {
           job.lastError = { category: "timeout", httpStatus: null };
           job.state = "failed";
           break;
@@ -515,64 +562,121 @@ export class GradingJobRunner {
         job.wavesAttempted += 1;
         job.state = "grading";
         job.updatedAt = new Date(this.now()).toISOString();
-        this.persist();
+        persistTimed();
 
         const waveStart = this.now();
         const waveRequestsBefore = job.requestsUsed;
         const remainingRequestBudget = job.maxTotalRequests - waveRequestsBefore;
-        const waveDeadlineAt = Math.min(jobDeadlineAt, waveStart + CANDIDATE_VNEXT_POLICY.totalDeadlineMs);
+        const waveDeadlineAt = Math.min(jobDeadlineAt, waveStart + effectiveReliabilityPolicy.totalDeadlineMs);
         let waveSucceeded = false;
         let capturedPrimary: Telemetry | null = null;
         let waveInvokedCalls = 0;
 
         try {
-          const details = await evaluateAnswerVNext(job.questionSnapshot, job.answerSnapshot, {
-            verification: this.verification,
-            verifierAllowed: job.verifierCallsTotal === 0,
-            rubric: job.resolvedRubric,
-            trustedCustomRubric: job.trustedCustomRubric,
-            now: this.now,
-            random: this.random,
-            sharedDeadlineAt: waveDeadlineAt,
-            remainingRequestBudget,
-            externalSignal: controller.signal,
-            modelOverride: this.modelOverride,
-            onAttemptStart: () => {
-              waveInvokedCalls += 1;
-              job.requestsUsed = Math.min(job.maxTotalRequests, waveRequestsBefore + waveInvokedCalls);
-              job.updatedAt = new Date(this.now()).toISOString();
-              this.persist();
-              this.onAttemptStart?.(job.jobId);
-            },
-            onPrimaryTelemetry: (t) => {
-              capturedPrimary = t;
-            },
-          });
-          job.activeGradingMs += this.now() - waveStart;
+          const onAttemptStart = () => {
+            waveInvokedCalls += 1;
+            job.requestsUsed = Math.min(job.maxTotalRequests, waveRequestsBefore + waveInvokedCalls);
+            job.updatedAt = new Date(this.now()).toISOString();
+            persistTimed();
+            this.onAttemptStart?.(job.jobId);
+          };
 
-          const waveSdkCalls = details.primaryTelemetry.sdkCalls + (details.verifierTelemetry?.sdkCalls ?? 0);
-          job.requestsUsed = Math.min(
-            job.maxTotalRequests,
-            waveRequestsBefore + Math.max(waveInvokedCalls, waveSdkCalls),
-          );
-          job.primaryRetriesTotal += details.primaryTelemetry.applicationRetries ?? 0;
-          job.verifierCallsTotal += details.verifierTelemetry?.sdkCalls ?? 0;
-          telemetries.push(details.primaryTelemetry);
-          if (details.verifierTelemetry) telemetries.push(details.verifierTelemetry);
-          job.telemetryHistory = [...telemetries];
-          job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);
+          if (effectiveProfile === "vnext2") {
+            const v2Rubric =
+              "metadata" in job.resolvedRubric
+                ? (job.resolvedRubric as ResolvedVNext2Rubric)
+                : resolveRubricVNext2(job.questionSnapshot, undefined, job.trustedCustomRubric);
+            const details = await evaluateAnswerVNext2(job.questionSnapshot, job.answerSnapshot, {
+              verification: this.verification,
+              verifierAllowed: job.verifierCallsTotal === 0,
+              rubric: v2Rubric,
+              trustedCustomRubric: job.trustedCustomRubric,
+              now: this.now,
+              random: this.random,
+              sharedDeadlineAt: waveDeadlineAt,
+              remainingRequestBudget,
+              modelName: job.model,
+              attemptTimeoutMs: effectiveAttemptTimeoutMs,
+              externalSignal: controller.signal,
+              modelOverride: this.modelOverride,
+              onAttemptStart,
+              onPrimaryTelemetry: (t) => {
+                capturedPrimary = t;
+              },
+            });
+            job.activeGradingMs += this.now() - waveStart;
 
-          job.provisionalAssessment = details.assessment;
-          job.provisionalScore = details.provisionalResult.score;
-          job.provisionalRaw = details.provisionalResult.raw;
-          job.verifierAssessment = details.verifierAssessment;
-          job.verifierScore = details.verifierScore;
-          job.verifierStatus = details.verifierStatus;
-          job.reviewReasons = details.reviewReasons;
-          job.reviewRecommended = details.reviewRecommended;
-          job.lastError = null;
-          job.state = "awaiting_review";
-          waveSucceeded = true;
+            const waveSdkCalls = details.primaryTelemetry.sdkCalls + (details.verifierTelemetry?.sdkCalls ?? 0);
+            job.requestsUsed = Math.min(
+              job.maxTotalRequests,
+              waveRequestsBefore + Math.max(waveInvokedCalls, waveSdkCalls),
+            );
+            job.primaryRetriesTotal += details.primaryTelemetry.applicationRetries ?? 0;
+            job.verifierCallsTotal += details.verifierTelemetry?.sdkCalls ?? 0;
+            telemetries.push(details.primaryTelemetry);
+            if (details.verifierTelemetry) telemetries.push(details.verifierTelemetry);
+            job.telemetryHistory = [...telemetries];
+            job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);
+
+            job.vnext2Assessment = details.assessment;
+            job.evidenceCheck = details.evidenceCheck;
+            job.provisionalAssessment = details.assessment ? toLegacyAssessmentSummary(details.assessment) : null;
+            job.provisionalScore = details.provisionalResult.score;
+            job.provisionalRaw = details.provisionalResult.raw;
+            job.vnext2VerifierAssessment = details.verifierAssessment;
+            job.verifierAssessment = details.verifierAssessment
+              ? toLegacyAssessmentSummary(details.verifierAssessment)
+              : null;
+            job.verifierScore = details.verifierScore;
+            job.verifierStatus = details.verifierStatus;
+            job.reviewReasons = details.reviewReasons;
+            job.reviewRecommended = details.reviewRecommended;
+            job.lastError = null;
+            job.state = "awaiting_review";
+            waveSucceeded = true;
+          } else {
+            const details = await evaluateAnswerVNext(job.questionSnapshot, job.answerSnapshot, {
+              verification: this.verification,
+              verifierAllowed: job.verifierCallsTotal === 0,
+              rubric: job.resolvedRubric,
+              trustedCustomRubric: job.trustedCustomRubric,
+              now: this.now,
+              random: this.random,
+              sharedDeadlineAt: waveDeadlineAt,
+              remainingRequestBudget,
+              externalSignal: controller.signal,
+              modelOverride: this.modelOverride,
+              onAttemptStart,
+              onPrimaryTelemetry: (t) => {
+                capturedPrimary = t;
+              },
+            });
+            job.activeGradingMs += this.now() - waveStart;
+
+            const waveSdkCalls = details.primaryTelemetry.sdkCalls + (details.verifierTelemetry?.sdkCalls ?? 0);
+            job.requestsUsed = Math.min(
+              job.maxTotalRequests,
+              waveRequestsBefore + Math.max(waveInvokedCalls, waveSdkCalls),
+            );
+            job.primaryRetriesTotal += details.primaryTelemetry.applicationRetries ?? 0;
+            job.verifierCallsTotal += details.verifierTelemetry?.sdkCalls ?? 0;
+            telemetries.push(details.primaryTelemetry);
+            if (details.verifierTelemetry) telemetries.push(details.verifierTelemetry);
+            job.telemetryHistory = [...telemetries];
+            job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);
+
+            job.provisionalAssessment = details.assessment;
+            job.provisionalScore = details.provisionalResult.score;
+            job.provisionalRaw = details.provisionalResult.raw;
+            job.verifierAssessment = details.verifierAssessment;
+            job.verifierScore = details.verifierScore;
+            job.verifierStatus = details.verifierStatus;
+            job.reviewReasons = details.reviewReasons;
+            job.reviewRecommended = details.reviewRecommended;
+            job.lastError = null;
+            job.state = "awaiting_review";
+            waveSucceeded = true;
+          }
         } catch (caught) {
           job.activeGradingMs += this.now() - waveStart;
           const observedPrimary = capturedPrimary as Telemetry | null;
@@ -597,7 +701,7 @@ export class GradingJobRunner {
             const remainingBudgetNow = job.maxTotalRequests - waveRequestsBefore;
             const waveAttemptsEstimated = Math.max(
               waveInvokedCalls,
-              decision.retryable ? Math.min(CANDIDATE_VNEXT_POLICY.maxAttempts, remainingBudgetNow) : 1,
+              decision.retryable ? Math.min(effectiveReliabilityPolicy.maxAttempts, remainingBudgetNow) : 1,
             );
             job.requestsUsed = Math.min(job.maxTotalRequests, waveRequestsBefore + waveAttemptsEstimated);
             job.primaryRetriesTotal += Math.max(0, waveAttemptsEstimated - 1);
@@ -624,14 +728,14 @@ export class GradingJobRunner {
           const providerWait = decision.retryAfterMs ?? baseCooldown;
           const cooldownMs = Math.max(baseCooldown, providerWait);
           const timeLeft = jobDeadlineAt - this.now();
-          if (timeLeft - cooldownMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
+          if (timeLeft - cooldownMs < effectiveReliabilityPolicy.minRetryBudgetMs) {
             job.state = "failed";
             break;
           }
 
           job.state = "retrying";
           job.updatedAt = new Date(this.now()).toISOString();
-          this.persist();
+          persistTimed();
 
           const sleepStart = this.now();
           try {
@@ -650,9 +754,12 @@ export class GradingJobRunner {
       if (job.state === "grading" || job.state === "retrying" || job.state === "pending") {
         job.state = "failed";
       }
-      job.totalElapsedMs = this.now() - jobStart;
+      const gradingDoneElapsed = this.now() - jobStart;
+      job.gradingElapsedMs = gradingDoneElapsed;
+      job.totalElapsedMs = gradingDoneElapsed;
       job.updatedAt = new Date(this.now()).toISOString();
-      this.persist();
+      persistTimed();
+      job.persistenceMs = Math.round(persistenceMs * 100) / 100;
       return cloneSnapshot(job);
     } finally {
       if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
@@ -679,7 +786,7 @@ export class GradingJobRunner {
       submissionId: job.submissionId,
       revision: job.revision,
       model: job.model,
-      profile: "vnext",
+      profile: job.profile ?? this.profile,
       rubricSource: job.resolvedRubric.source,
       rubricReason: job.resolvedRubric.reason,
       requestCount: job.requestsUsed,
@@ -689,6 +796,8 @@ export class GradingJobRunner {
       reviewReasons: job.reviewReasons,
       verifierStatus: job.verifierStatus,
       totalElapsedMs: job.totalElapsedMs,
+      ...(job.gradingElapsedMs !== undefined ? { gradingElapsedMs: job.gradingElapsedMs } : {}),
+      ...(job.persistenceMs !== undefined ? { persistenceMs: job.persistenceMs } : {}),
       activeGradingMs: job.activeGradingMs,
       retryCooldownMs: job.retryCooldownMs,
       inputTokens: job.attemptUsage.inputTokens,

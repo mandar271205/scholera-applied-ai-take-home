@@ -23,7 +23,7 @@ import {
   type FreshReferenceLabels,
   type FreshValidationReport,
 } from "./fresh-validator";
-import { atomicWriteFileSync, GradingJobRunner, type GradingJobRecord } from "./grading-job";
+import { atomicWriteFileSync, GradingJobRunner, type AnyReviewReason, type GradingJobRecord } from "./grading-job";
 import { metrics, type Outcome } from "./metrics";
 import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
 import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
@@ -67,7 +67,7 @@ export type FreshSubmissionOutcome = {
   reviewDecision: GradingJobRecord["reviewDecision"];
   expectedScore: number;
   reviewRecommended: boolean;
-  reviewReasons: VNextReviewReason[];
+  reviewReasons: AnyReviewReason[];
   verifierStatus: VNextVerifierStatus | "not_executed";
   verifierScore: number | null;
   requestsUsed: number;

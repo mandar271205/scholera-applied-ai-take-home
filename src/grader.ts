@@ -1,4 +1,4 @@
-import type { LanguageModel } from "ai";
+import type { LanguageModel, Output } from "ai";
 import { NoObjectGeneratedError, NoOutputGeneratedError } from "ai";
 import { trackedGenerateText, finalizeCandidateTelemetry, type AttemptRecord } from "./telemetry";
 import { getModel } from "./model";
@@ -29,20 +29,31 @@ export type GradeResult = {
   raw: string; // model text, or serialized assessment/safe diagnostic when unavailable
 };
 
-export async function gradeAnswerWithPolicy(
-  question: Question,
-  answer: string,
-  policy: ReliabilityPolicy = CANDIDATE_V2_POLICY,
-  now: () => number = () => Date.now(),
-  random: () => number = Math.random,
-  profile: CandidateGenerationProfile = CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME],
-  rubric: ResolvedRubric = resolveRubric(question),
-  sharedDeadlineAt?: number,
-  externalSignal?: AbortSignal,
-  modelOverride?: LanguageModel,
-  onAttemptStart?: () => void,
-): Promise<GradeResult> {
-  const messages = candidateMessages(question, answer, rubric, profile.policyMode);
+export type StructuredCallProfile = {
+  temperature?: number;
+  maxOutputTokens?: number;
+  thinkingLevel?: "minimal" | "low" | "medium" | "high";
+};
+
+export async function executeResilientStructuredCall<T extends { score: number }>(params: {
+  messages: {
+    system: string;
+    messages: Array<{ role: "user"; content: string }>;
+  };
+  output: ReturnType<typeof Output.object<T>>;
+  validateOutput: (value: unknown) => value is T;
+  policy: ReliabilityPolicy;
+  now?: () => number;
+  random?: () => number;
+  profile?: StructuredCallProfile;
+  sharedDeadlineAt?: number;
+  externalSignal?: AbortSignal;
+  modelOverride?: LanguageModel;
+  onAttemptStart?: () => void;
+}): Promise<GradeResult> {
+  const now = params.now ?? (() => Date.now());
+  const random = params.random ?? Math.random;
+  const { policy, profile, sharedDeadlineAt, externalSignal, modelOverride, onAttemptStart } = params;
   const attempts: AttemptRecord[] = [];
   let completedStepsTotal = 0;
   let anyStepsSeen = false;
@@ -80,13 +91,13 @@ export async function gradeAnswerWithPolicy(
     try {
       result = await trackedGenerateText({
         model: modelOverride ?? getModel(),
-        ...messages,
-        output: assessmentOutput,
+        ...params.messages,
+        output: params.output as never,
         maxRetries: 0,
         abortSignal: controller.signal,
-        ...(profile.temperature !== undefined ? { temperature: profile.temperature } : {}),
-        ...(profile.maxOutputTokens !== undefined ? { maxOutputTokens: profile.maxOutputTokens } : {}),
-        ...(profile.thinkingLevel !== undefined
+        ...(profile?.temperature !== undefined ? { temperature: profile.temperature } : {}),
+        ...(profile?.maxOutputTokens !== undefined ? { maxOutputTokens: profile.maxOutputTokens } : {}),
+        ...(profile?.thinkingLevel !== undefined
           ? { providerOptions: { google: { thinkingConfig: { thinkingLevel: profile.thinkingLevel } } } }
           : {}),
       });
@@ -213,7 +224,7 @@ export async function gradeAnswerWithPolicy(
       return { score: null, raw: text ?? '{"error":"no_structured_output"}' };
     }
 
-    if (!isAssessment(assessment)) {
+    if (!params.validateOutput(assessment)) {
       attempts.push(toAttemptRecord({
         attempt,
         outcome: "invalid_structured_output",
@@ -249,11 +260,43 @@ export async function gradeAnswerWithPolicy(
   throw new CandidateTimeoutError("Candidate grading attempt budget exhausted");
 }
 
+export async function gradeAnswerWithPolicy(
+  question: Question,
+  answer: string,
+  policy: ReliabilityPolicy = CANDIDATE_V2_POLICY,
+  now: () => number = () => Date.now(),
+  random: () => number = Math.random,
+  profile: CandidateGenerationProfile = CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME],
+  rubric: ResolvedRubric = resolveRubric(question),
+  sharedDeadlineAt?: number,
+  externalSignal?: AbortSignal,
+  modelOverride?: LanguageModel,
+  onAttemptStart?: () => void,
+): Promise<GradeResult> {
+  return executeResilientStructuredCall({
+    messages: candidateMessages(question, answer, rubric, profile.policyMode),
+    output: assessmentOutput,
+    validateOutput: isAssessment,
+    policy,
+    now,
+    random,
+    profile,
+    sharedDeadlineAt,
+    externalSignal,
+    modelOverride,
+    onAttemptStart,
+  });
+}
+
 export async function gradeAnswerWithProfile(
   question: Question,
   answer: string,
   profileName?: string,
 ): Promise<GradeResult> {
+  if (profileName === "vnext2") {
+    const { gradeAnswerVNext2 } = await import("./vnext2-grader");
+    return gradeAnswerVNext2(question, answer);
+  }
   if (resolveCandidateProfile(profileName).name === 'vnext') {
     const { gradeAnswerVNext } = await import('./vnext-grader');
     return gradeAnswerVNext(question, answer);

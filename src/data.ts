@@ -1,11 +1,20 @@
 import { readFileSync } from "node:fs";
 
+export type MisconceptionCap = {
+  misconception: string;
+  maxScore: number;
+};
+
 export type CustomRubricConfig = {
   questionText?: string;
   bands?: Partial<Record<string, string>>;
   markdown?: string;
   mandatoryCriteria?: string[];
   acceptableAlternatives?: string[];
+  commonMisconceptions?: string[];
+  partialCreditDistinctions?: string[];
+  misconceptionCaps?: MisconceptionCap[];
+  gradingGuidance?: string;
 };
 
 export type Question = {
