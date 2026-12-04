@@ -37,6 +37,7 @@ export async function gradeAnswerWithPolicy(
   profile: CandidateGenerationProfile = CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME],
   rubric: ResolvedRubric = resolveRubric(question),
   sharedDeadlineAt?: number,
+  externalSignal?: AbortSignal,
 ): Promise<GradeResult> {
   const messages = candidateMessages(question, answer, rubric, profile.policyMode);
   const attempts: AttemptRecord[] = [];
@@ -45,9 +46,15 @@ export async function gradeAnswerWithPolicy(
   const deadlineAt = Math.min(now() + policy.totalDeadlineMs, sharedDeadlineAt ?? Infinity);
 
   const canRetry = (delayMs = 0) =>
-    attempts.length < policy.maxAttempts && (deadlineAt - now() - delayMs) >= policy.minRetryBudgetMs;
+    !externalSignal?.aborted &&
+    attempts.length < policy.maxAttempts &&
+    (deadlineAt - now() - delayMs) >= policy.minRetryBudgetMs;
 
   for (let attempt = 1; attempt <= policy.maxAttempts; attempt++) {
+    if (externalSignal?.aborted) {
+      finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
+      throw externalSignal.reason instanceof Error ? externalSignal.reason : new CandidateTimeoutError("Candidate grading cancelled");
+    }
     const remainingMs = deadlineAt - now();
     if (remainingMs <= 0) {
       finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
@@ -57,6 +64,8 @@ export async function gradeAnswerWithPolicy(
     const attemptTimeoutMs = Math.min(policy.attemptTimeoutMs, remainingMs);
     const controller = new AbortController();
     let timedOut = false;
+    const onExternalAbort = () => controller.abort(externalSignal?.reason ?? new CandidateTimeoutError("Candidate grading cancelled"));
+    if (externalSignal) externalSignal.addEventListener("abort", onExternalAbort, { once: true });
     const timer = setTimeout(() => {
       timedOut = true;
       controller.abort(new CandidateTimeoutError("Candidate grading attempt timed out"));
@@ -79,7 +88,27 @@ export async function gradeAnswerWithPolicy(
       });
     } catch (caught) {
       clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
       const latencyMs = performance.now() - attemptStart;
+      if (externalSignal?.aborted) {
+        const cancelError = externalSignal.reason instanceof Error ? externalSignal.reason : new CandidateTimeoutError("Candidate grading cancelled");
+        attempts.push(toAttemptRecord({
+          attempt,
+          outcome: "timeout",
+          httpStatus: null,
+          finishReason: null,
+          responseModel: null,
+          usage: undefined,
+          latencyMs,
+          retryAfterMs: null,
+          retryable: false,
+          reason: "cancelled",
+          backoffMs: 0,
+          backoffSource: "none",
+        }));
+        finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
+        throw cancelError;
+      }
       if (NoObjectGeneratedError.isInstance(caught)) {
         const meta = attemptUsageFromError(caught);
         const refusal = isSafetyRefusal(meta.finishReason);
@@ -123,10 +152,11 @@ export async function gradeAnswerWithPolicy(
         finalizeCandidateTelemetry(attempts, anyStepsSeen ? completedStepsTotal : null);
         throw effectiveError;
       }
-      attemptRecord.backoffMs = await sleepWithDeadline(backoff.waitMs, now, deadlineAt);
+      attemptRecord.backoffMs = await sleepWithDeadline(backoff.waitMs, now, deadlineAt, externalSignal);
       continue;
     } finally {
       clearTimeout(timer);
+      if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
     }
 
     const latencyMs = performance.now() - attemptStart;
@@ -220,6 +250,10 @@ export async function gradeAnswerWithProfile(
   answer: string,
   profileName?: string,
 ): Promise<GradeResult> {
+  if (resolveCandidateProfile(profileName).name === 'vnext') {
+    const { gradeAnswerVNext } = await import('./vnext-grader');
+    return gradeAnswerVNext(question, answer);
+  }
   if (resolveCandidateProfile(profileName).name === 'v4') {
     const { gradeAnswerV4 } = await import('./selective-verification');
     const { V4_VERIFICATION_ENABLED } = await import('./v4-config');

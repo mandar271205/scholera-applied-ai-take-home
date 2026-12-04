@@ -27,6 +27,8 @@ export const CANDIDATE_V4_POLICY: ReliabilityPolicy = {
   exponentialBackoff: true,
 };
 
+export const CANDIDATE_VNEXT_POLICY: ReliabilityPolicy = CANDIDATE_V4_POLICY;
+
 export class CandidateTimeoutError extends Error {
   readonly code = "ETIMEDOUT";
   constructor(message: string) {
@@ -278,13 +280,27 @@ export function toAttemptRecord(params: {
   };
 }
 
-export async function sleepWithDeadline(ms: number, now: () => number, deadlineAt: number): Promise<number> {
-  if (ms <= 0) return 0;
+export async function sleepWithDeadline(ms: number, now: () => number, deadlineAt: number, signal?: AbortSignal): Promise<number> {
+  if (ms <= 0 || signal?.aborted) return 0;
   const remaining = deadlineAt - now();
   const bounded = Math.min(ms, Math.max(0, remaining));
   if (bounded <= 0) return 0;
   const start = performance.now();
-  await new Promise<void>((resolve) => setTimeout(resolve, bounded));
+  await new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(signal.reason instanceof Error ? signal.reason : new CandidateTimeoutError("Sleep aborted"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, bounded);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(signal?.reason instanceof Error ? signal.reason : new CandidateTimeoutError("Sleep aborted"));
+    };
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
+  });
   return performance.now() - start;
 }
 

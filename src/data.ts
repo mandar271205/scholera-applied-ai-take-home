@@ -1,9 +1,18 @@
 import { readFileSync } from "node:fs";
 
+export type CustomRubricConfig = {
+  questionText?: string;
+  bands?: Partial<Record<string, string>>;
+  markdown?: string;
+  mandatoryCriteria?: string[];
+  acceptableAlternatives?: string[];
+};
+
 export type Question = {
   id: string;
   text: string;
   rubricSummary: string;
+  rubric?: string | CustomRubricConfig;
 };
 
 export type StudentAnswer = {
@@ -47,6 +56,9 @@ export function validateQuestions(value: unknown): Question[] {
     const q = record(item, location);
     strings(q, ["id", "text", "rubricSummary"], location);
     if (ids.has(q.id as string)) throw new Error(`${location}: duplicate question ID`);
+    if (q.rubric !== undefined && typeof q.rubric !== "string" && (!q.rubric || typeof q.rubric !== "object" || Array.isArray(q.rubric))) {
+      throw new Error(`${location}: rubric must be a string or object when provided`);
+    }
     ids.add(q.id as string);
     return q as unknown as Question;
   });

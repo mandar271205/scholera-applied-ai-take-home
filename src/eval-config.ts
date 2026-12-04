@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { validatePricing, type Pricing } from "./telemetry";
 import type { PacingConfig, Subset } from "./evaluation";
 import { CANDIDATE_V2_SETTINGS, CANDIDATE_V3_SETTINGS, resolveCandidateProfile } from "./candidate-policy";
-import { CANDIDATE_V4_POLICY } from './candidate-reliability';
+import { CANDIDATE_V4_POLICY, CANDIDATE_VNEXT_POLICY } from './candidate-reliability';
 import { V4_VERIFICATION_ENABLED } from './v4-config';
 
 export const BASELINE_MODEL = 'google:gemini-3.5-flash-lite';
@@ -17,6 +17,8 @@ export function evaluationGenerationSettings(mode: Mode, variant?: string) {
     };
   }
   const profile = resolveCandidateProfile(variant);
+  if (profile.name === 'vnext') return {execution:'sequential',generation:profile.description,applicationRetries:2,
+    candidate:{...profile,...CANDIDATE_VNEXT_POLICY,schemaVersion:'assessment-v1',maxTotalRequests:4,jobMaxTotalRequests:6,jobMaxWaves:3,jobMaxElapsedMs:180_000,sdkMaxRetries:0,verification:true}};
   if (profile.name === 'v4') return {execution:'sequential',generation:profile.description,applicationRetries:2,
     candidate:{...profile,...CANDIDATE_V4_POLICY,schemaVersion:'assessment-v1',maxTotalRequests:4,sdkMaxRetries:0,verification:V4_VERIFICATION_ENABLED}};
   if (profile.name === 'v2.1') {

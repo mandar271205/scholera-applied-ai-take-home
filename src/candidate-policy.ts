@@ -64,7 +64,7 @@ export const CONCISE_GRADING_POLICY = `${GRADING_POLICY} Keep the concept lists 
 
 export type PolicyMode = "standard" | "compact" | "compact-concise" | "standard-concise";
 
-export type CandidateProfileName = "v2.1" | "temp0" | "compact" | "concise" | "standard-concise" | "v4";
+export type CandidateProfileName = "v2.1" | "temp0" | "compact" | "concise" | "standard-concise" | "v4" | "vnext";
 
 export type CandidateGenerationProfile = {
   name: CandidateProfileName;
@@ -77,6 +77,15 @@ export type CandidateGenerationProfile = {
 };
 
 export const CANDIDATE_PROFILES: Record<CandidateProfileName, CandidateGenerationProfile> = {
+  vnext: {
+    name: "vnext",
+    version: "candidate-vnext",
+    policyMode: "standard-concise",
+    temperature: 0,
+    maxOutputTokens: 320,
+    thinkingLevel: "minimal",
+    description: "Post-holdout VNext: standard-concise policy, custom/official 0-4 rubric resolution, 3-attempt bounded reliability, fairness triggers, and independent verification within shared budget",
+  },
   v4: {name:'v4',version:'candidate-v4',policyMode:'standard-concise',temperature:0,maxOutputTokens:320,thinkingLevel:'minimal',description:'P4 standard-concise with three bounded primary attempts and optional selective verification'},
   "v2.1": {
     name: "v2.1",
@@ -154,8 +163,13 @@ export function candidateMessages(
   rubric: ResolvedRubric,
   policyMode: PolicyMode = "standard",
 ) {
+  const rubricLabel = rubric.source === "official"
+    ? "full official score-level rubric"
+    : rubric.source === "custom"
+      ? "full custom score-level rubric"
+      : "summary-only fallback";
   return {
-    system: `${gradingPolicyText(policyMode)}\n\nTrusted question: ${question.text}\n\nRubric source: ${rubric.source === "official" ? "full official score-level rubric" : "summary-only fallback"} (${rubric.reason}).\n${rubric.text}`,
+    system: `${gradingPolicyText(policyMode)}\n\nTrusted question: ${question.text}\n\nRubric source: ${rubricLabel} (${rubric.reason}).\n${rubric.text}`,
     messages: [{ role: "user" as const, content: JSON.stringify({ studentAnswer: answer }) }],
   };
 }
