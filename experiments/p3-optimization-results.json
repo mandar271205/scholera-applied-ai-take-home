@@ -1,0 +1,619 @@
+{
+  "version": "p3-optimization-results-v1",
+  "panelPath": "experiments/p3-optimization-panel.json",
+  "panelVersion": "p3-optimization-panel-v1",
+  "model": "google:gemini-3.5-flash-lite",
+  "pricingPath": "experiments/pricing.json",
+  "alternativeModelSmokeTest": {
+    "attemptedModel": "google:gemini-3.1-flash-lite-preview",
+    "officialPricingPerMillionTokens": {
+      "inputUsd": 0.25,
+      "outputUsd": 1.5,
+      "cachedInputUsd": 0.025
+    },
+    "outcome": "failed",
+    "error": "CandidateTimeoutError: Candidate grading attempt budget exhausted (~10s across 2 attempts)",
+    "decision": "Halted alternative-model panel run per predeclared Task G blocker rule without guessing behavior or spending more calls"
+  },
+  "arms": [
+    {
+      "arm": "v2.1",
+      "runId": "2026-12-03T20-12-16-288Z-8c2aface-e627-495f-b044-56b0cf5c9950",
+      "resultsDirectory": "results/2026-12-03T20-12-16-288Z-8c2aface-e627-495f-b044-56b0cf5c9950",
+      "gitCommit": "cbcf589ec306c473b18d3451fe6fdf7abd5334ac",
+      "model": "google:gemini-3.5-flash-lite",
+      "selected": 12,
+      "valid": 12,
+      "coverage": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "exactAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 12,
+        "undefinedReason": null
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 12
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 12
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 12
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "mismatches": [],
+      "reliability": {
+        "sdkCallsTotal": 15,
+        "applicationRetriesTotal": 3,
+        "recoveredByRetryCount": 3
+      },
+      "retriedIds": [
+        "a16",
+        "a33",
+        "a37"
+      ],
+      "tokensAll": {
+        "inputTokens": 7922,
+        "outputTokens": 1676,
+        "reasoningTokens": 0,
+        "cachedInputTokens": 0,
+        "maxOutputTokensObserved": 192
+      },
+      "tokensFirstAttemptOnly": {
+        "count": 9,
+        "inputTokens": 6067,
+        "outputTokens": 1313,
+        "estimatedUsd": 0.0051026
+      },
+      "cost": {
+        "knownCount": 9,
+        "unknownCount": 3,
+        "partialUsageCount": 3,
+        "unavailableUsageCount": 0,
+        "knownEstimatedUsd": 0.0051026000000000005,
+        "observedEstimatedUsd": 0.006566600000000002,
+        "totalEstimatedUsd": null,
+        "averageEstimatedUsd": null
+      },
+      "latency": {
+        "count": 12,
+        "averageMs": 5518.916991666665,
+        "p50Ms": 2946.330399999999,
+        "p95Ms": 13002.177800000005,
+        "method": "nearest rank"
+      },
+      "pacing": {
+        "minIntervalMs": 4500,
+        "source": "cli-pacing-ms",
+        "configuredRpmLimit": null,
+        "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+        "totalPacingDelayMs": 14027.206999999995,
+        "pacedCallCount": 6,
+        "totalGradingLatencyMs": 66227.00389999998,
+        "totalRetryLatencyMs": 18339.4546,
+        "totalBatchWallClockMs": 80283.1252,
+        "effectiveThroughputGradesPerSec": 0.1494710123716011,
+        "effectiveThroughputGradesPerMin": 8.968260742296067
+      }
+    },
+    {
+      "arm": "temp0",
+      "runId": "2026-12-03T20-13-44-617Z-e8941269-dc34-417e-9d1b-28b07d406a7b",
+      "resultsDirectory": "results/2026-12-03T20-13-44-617Z-e8941269-dc34-417e-9d1b-28b07d406a7b",
+      "gitCommit": "cbcf589ec306c473b18d3451fe6fdf7abd5334ac",
+      "model": "google:gemini-3.5-flash-lite",
+      "selected": 12,
+      "valid": 12,
+      "coverage": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "exactAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 12,
+        "undefinedReason": null
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 12
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 12
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 12
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "mismatches": [],
+      "reliability": {
+        "sdkCallsTotal": 12,
+        "applicationRetriesTotal": 0,
+        "recoveredByRetryCount": 0
+      },
+      "retriedIds": [],
+      "tokensAll": {
+        "inputTokens": 7922,
+        "outputTokens": 1626,
+        "reasoningTokens": 0,
+        "cachedInputTokens": 0,
+        "maxOutputTokensObserved": 174
+      },
+      "tokensFirstAttemptOnly": {
+        "count": 12,
+        "inputTokens": 7922,
+        "outputTokens": 1626,
+        "estimatedUsd": 0.0064416
+      },
+      "cost": {
+        "knownCount": 12,
+        "unknownCount": 0,
+        "partialUsageCount": 0,
+        "unavailableUsageCount": 0,
+        "knownEstimatedUsd": 0.0064416,
+        "observedEstimatedUsd": 0.0064416,
+        "totalEstimatedUsd": 0.0064416,
+        "averageEstimatedUsd": 0.0005367999999999999
+      },
+      "latency": {
+        "count": 12,
+        "averageMs": 3303.7150749999996,
+        "p50Ms": 2215.7127999999993,
+        "p95Ms": 10512.1348,
+        "method": "nearest rank"
+      },
+      "pacing": {
+        "minIntervalMs": 4500,
+        "source": "cli-pacing-ms",
+        "configuredRpmLimit": null,
+        "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+        "totalPacingDelayMs": 19842.30870000001,
+        "pacedCallCount": 9,
+        "totalGradingLatencyMs": 39644.58089999999,
+        "totalRetryLatencyMs": 0,
+        "totalBatchWallClockMs": 60433.977699999996,
+        "effectiveThroughputGradesPerSec": 0.198563795677477,
+        "effectiveThroughputGradesPerMin": 11.91382774064862
+      }
+    },
+    {
+      "arm": "compact",
+      "runId": "2026-12-03T20-14-53-019Z-2eddfee3-4308-4f26-bebe-205b5e7f035f",
+      "resultsDirectory": "results/2026-12-03T20-14-53-019Z-2eddfee3-4308-4f26-bebe-205b5e7f035f",
+      "gitCommit": "cbcf589ec306c473b18d3451fe6fdf7abd5334ac",
+      "model": "google:gemini-3.5-flash-lite",
+      "selected": 12,
+      "valid": 12,
+      "coverage": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "exactAgreement": {
+        "value": 0.8333333333333334,
+        "numerator": 10,
+        "denominator": 12
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "qwk": {
+        "value": 0.959866220735786,
+        "denominator": 12,
+        "undefinedReason": null
+      },
+      "mae": {
+        "value": 0.16666666666666666,
+        "denominator": 12
+      },
+      "rmse": {
+        "value": 0.408248290463863,
+        "denominator": 12
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 12
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "mismatches": [
+        {
+          "id": "a27",
+          "questionId": "q2",
+          "professorScore": 1,
+          "predictedScore": 0
+        },
+        {
+          "id": "a55",
+          "questionId": "q1",
+          "professorScore": 0,
+          "predictedScore": 1
+        }
+      ],
+      "reliability": {
+        "sdkCallsTotal": 12,
+        "applicationRetriesTotal": 0,
+        "recoveredByRetryCount": 0
+      },
+      "retriedIds": [],
+      "tokensAll": {
+        "inputTokens": 6086,
+        "outputTokens": 1592,
+        "reasoningTokens": 0,
+        "cachedInputTokens": 0,
+        "maxOutputTokensObserved": 178
+      },
+      "tokensFirstAttemptOnly": {
+        "count": 12,
+        "inputTokens": 6086,
+        "outputTokens": 1592,
+        "estimatedUsd": 0.0058058
+      },
+      "cost": {
+        "knownCount": 12,
+        "unknownCount": 0,
+        "partialUsageCount": 0,
+        "unavailableUsageCount": 0,
+        "knownEstimatedUsd": 0.005805800000000001,
+        "observedEstimatedUsd": 0.005805800000000001,
+        "totalEstimatedUsd": 0.005805800000000001,
+        "averageEstimatedUsd": 0.0004838166666666667
+      },
+      "latency": {
+        "count": 12,
+        "averageMs": 3886.488508333334,
+        "p50Ms": 2249.676600000006,
+        "p95Ms": 11489.1336,
+        "method": "nearest rank"
+      },
+      "pacing": {
+        "minIntervalMs": 4500,
+        "source": "cli-pacing-ms",
+        "configuredRpmLimit": null,
+        "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+        "totalPacingDelayMs": 19248.198200000003,
+        "pacedCallCount": 7,
+        "totalGradingLatencyMs": 46637.862100000006,
+        "totalRetryLatencyMs": 0,
+        "totalBatchWallClockMs": 65912.6125,
+        "effectiveThroughputGradesPerSec": 0.182059237903823,
+        "effectiveThroughputGradesPerMin": 10.923554274229382
+      }
+    },
+    {
+      "arm": "concise",
+      "runId": "2026-12-03T20-16-08-610Z-db289c26-12db-4a83-b10f-de6a32283e69",
+      "resultsDirectory": "results/2026-12-03T20-16-08-610Z-db289c26-12db-4a83-b10f-de6a32283e69",
+      "gitCommit": "cbcf589ec306c473b18d3451fe6fdf7abd5334ac",
+      "model": "google:gemini-3.5-flash-lite",
+      "selected": 12,
+      "valid": 12,
+      "coverage": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "exactAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 12,
+        "undefinedReason": null
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 12
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 12
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 12
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "mismatches": [],
+      "reliability": {
+        "sdkCallsTotal": 14,
+        "applicationRetriesTotal": 2,
+        "recoveredByRetryCount": 2
+      },
+      "retriedIds": [
+        "a09",
+        "a12"
+      ],
+      "tokensAll": {
+        "inputTokens": 6458,
+        "outputTokens": 1213,
+        "reasoningTokens": 0,
+        "cachedInputTokens": 0,
+        "maxOutputTokensObserved": 131
+      },
+      "tokensFirstAttemptOnly": {
+        "count": 10,
+        "inputTokens": 5376,
+        "outputTokens": 1024,
+        "estimatedUsd": 0.0041728
+      },
+      "cost": {
+        "knownCount": 10,
+        "unknownCount": 2,
+        "partialUsageCount": 2,
+        "unavailableUsageCount": 0,
+        "knownEstimatedUsd": 0.004172800000000001,
+        "observedEstimatedUsd": 0.0049699,
+        "totalEstimatedUsd": null,
+        "averageEstimatedUsd": null
+      },
+      "latency": {
+        "count": 12,
+        "averageMs": 5595.969125,
+        "p50Ms": 4176.306200000003,
+        "p95Ms": 11558.4562,
+        "method": "nearest rank"
+      },
+      "pacing": {
+        "minIntervalMs": 4500,
+        "source": "cli-pacing-ms",
+        "configuredRpmLimit": null,
+        "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+        "totalPacingDelayMs": 11103.86290000001,
+        "pacedCallCount": 6,
+        "totalGradingLatencyMs": 67151.6295,
+        "totalRetryLatencyMs": 3015.707300000002,
+        "totalBatchWallClockMs": 78284.2795,
+        "effectiveThroughputGradesPerSec": 0.15328748091754485,
+        "effectiveThroughputGradesPerMin": 9.197248855052692
+      }
+    },
+    {
+      "arm": "standard-concise",
+      "runId": "2026-12-03T20-20-52-773Z-7765d3b3-36de-4fe2-a9fe-760d2cd62a21",
+      "resultsDirectory": "results/2026-12-03T20-20-52-773Z-7765d3b3-36de-4fe2-a9fe-760d2cd62a21",
+      "gitCommit": "cbcf589ec306c473b18d3451fe6fdf7abd5334ac",
+      "model": "google:gemini-3.5-flash-lite",
+      "selected": 12,
+      "valid": 12,
+      "coverage": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "exactAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 12,
+        "denominator": 12
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 12,
+        "undefinedReason": null
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 12
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 12
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 12
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 12
+      },
+      "mismatches": [],
+      "reliability": {
+        "sdkCallsTotal": 12,
+        "applicationRetriesTotal": 0,
+        "recoveredByRetryCount": 0
+      },
+      "retriedIds": [],
+      "tokensAll": {
+        "inputTokens": 8354,
+        "outputTokens": 1173,
+        "reasoningTokens": 0,
+        "cachedInputTokens": 0,
+        "maxOutputTokensObserved": 119
+      },
+      "tokensFirstAttemptOnly": {
+        "count": 12,
+        "inputTokens": 8354,
+        "outputTokens": 1173,
+        "estimatedUsd": 0.0054387
+      },
+      "cost": {
+        "knownCount": 12,
+        "unknownCount": 0,
+        "partialUsageCount": 0,
+        "unavailableUsageCount": 0,
+        "knownEstimatedUsd": 0.0054386999999999994,
+        "observedEstimatedUsd": 0.0054386999999999994,
+        "totalEstimatedUsd": 0.0054386999999999994,
+        "averageEstimatedUsd": 0.00045322499999999997
+      },
+      "latency": {
+        "count": 12,
+        "averageMs": 3577.359141666666,
+        "p50Ms": 1842.0785999999935,
+        "p95Ms": 8485.5419,
+        "method": "nearest rank"
+      },
+      "pacing": {
+        "minIntervalMs": 4500,
+        "source": "cli-pacing-ms",
+        "configuredRpmLimit": null,
+        "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+        "totalPacingDelayMs": 17611.94669999999,
+        "pacedCallCount": 7,
+        "totalGradingLatencyMs": 42928.30969999999,
+        "totalRetryLatencyMs": 0,
+        "totalBatchWallClockMs": 60569.2183,
+        "effectiveThroughputGradesPerSec": 0.19812043702733406,
+        "effectiveThroughputGradesPerMin": 11.887226221640045
+      }
+    }
+  ],
+  "matchedFirstAttemptComparison": {
+    "answerIds": [
+      "a01",
+      "a05",
+      "a15",
+      "a25",
+      "a27",
+      "a32",
+      "a55"
+    ],
+    "metricsByArm": {
+      "v2.1": {
+        "count": 7,
+        "inputTokens": 4741,
+        "outputTokens": 1046,
+        "estimatedUsd": 0.0040373,
+        "averageLatencyMs": 4026.7
+      },
+      "temp0": {
+        "count": 7,
+        "inputTokens": 4741,
+        "outputTokens": 988,
+        "estimatedUsd": 0.0038923,
+        "averageLatencyMs": 2791.5
+      },
+      "compact": {
+        "count": 7,
+        "inputTokens": 3670,
+        "outputTokens": 980,
+        "estimatedUsd": 0.003551,
+        "averageLatencyMs": 4951.52
+      },
+      "concise": {
+        "count": 7,
+        "inputTokens": 3887,
+        "outputTokens": 741,
+        "estimatedUsd": 0.0030186,
+        "averageLatencyMs": 6123.5
+      },
+      "standard-concise": {
+        "count": 7,
+        "inputTokens": 4993,
+        "outputTokens": 700,
+        "estimatedUsd": 0.0032479,
+        "averageLatencyMs": 3001.91
+      }
+    }
+  },
+  "selectedWinner": "standard-concise"
+}

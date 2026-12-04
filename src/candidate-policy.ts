@@ -124,7 +124,7 @@ export const CANDIDATE_PROFILES: Record<CandidateProfileName, CandidateGeneratio
   },
 };
 
-export const DEFAULT_CANDIDATE_PROFILE_NAME: CandidateProfileName = "standard-concise";
+export const DEFAULT_CANDIDATE_PROFILE_NAME: CandidateProfileName = "v2.1";
 
 export function resolveCandidateProfile(name?: string): CandidateGenerationProfile {
   if (name === undefined) return CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME];

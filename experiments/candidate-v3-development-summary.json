@@ -1,0 +1,758 @@
+{
+  "version": "candidate-v3-development-summary-v1",
+  "runId": "2026-12-04T13-19-55-999Z-d1bf837d-188a-4d84-9ef5-38898c57bdd4",
+  "resultsDirectory": "results/2026-12-04T13-19-55-999Z-d1bf837d-188a-4d84-9ef5-38898c57bdd4",
+  "gitCommit": "2ae3a9dd71f5e310f715d7844a05b7ab9f59c2c7",
+  "gitDirty": false,
+  "subset": "development",
+  "model": "google:gemini-3.5-flash-lite",
+  "pricing": {
+    "model": "google:gemini-3.5-flash-lite",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing",
+    "date": "2026-12-03",
+    "inputUsdPerMillion": 0.3,
+    "outputUsdPerMillion": 2.5,
+    "cachedInputUsdPerMillion": 0.03
+  },
+  "configuration": {
+    "execution": "sequential",
+    "generation": "Candidate V3: full V1/V2.1 policy with concise output guidance, temperature=0, maxOutputTokens=320, explicit thinkingLevel=minimal with Candidate V2.1 bounded-reliability wrapper, full applicable rubric, and schema-constrained assessment",
+    "applicationRetries": 1,
+    "candidate": {
+      "version": "candidate-v3",
+      "policyVersion": "semantic-rubric-concise-v1",
+      "schemaVersion": "assessment-v1",
+      "rubricResolution": "module-relative official rubric; normalized question-text match; summary fallback",
+      "instructionHierarchy": "trusted system policy/question/rubric; JSON-encoded studentAnswer in user message",
+      "output": "generateText with Output.object and validated JSON Schema",
+      "rawRepresentation": "model text when available; serialized validated assessment if text absent; safe marker if no output",
+      "maxAttempts": 2,
+      "attemptTimeoutMs": 20000,
+      "totalDeadlineMs": 45000,
+      "defaultRetryDelayMs": 500,
+      "rateLimitBackoffRangeMs": "2000-5000 jittered when provider delay absent",
+      "minRetryBudgetMs": 1000,
+      "sdkMaxRetries": 0,
+      "applicationRetriesMax": 1,
+      "quotaClassification": "explicit QuotaFailure daily/zero-limit treated as permanent; generic 429 wording treated as ambiguous transient rate limit with at most 1 retry",
+      "retryPolicy": "at most one bounded retry for eligible transient 429/5xx/network/timeout or non-refusal invalid structured output within remaining deadline",
+      "blankAnswerPolicy": "same model call and applicable rubric; no deterministic shortcut",
+      "otherGenerationSettings": "temperature=0 for sampling determinism, maxOutputTokens=320 conservative cap (1.55x observed V1 max, 2.69x observed panel max), thinkingConfig.thinkingLevel='minimal' explicit, full V1/V2.1 policy with concise field guidance; SDK retries disabled (maxRetries=0)",
+      "profile": "standard-concise",
+      "policyMode": "standard-concise",
+      "temperature": 0,
+      "maxOutputTokens": 320,
+      "thinkingLevel": "minimal"
+    }
+  },
+  "overall": {
+    "selected": 30,
+    "valid": 28,
+    "exactAgreement": {
+      "value": 0.9,
+      "numerator": 27,
+      "denominator": 30
+    },
+    "withinOneAgreement": {
+      "value": 0.9,
+      "numerator": 27,
+      "denominator": 30
+    },
+    "mae": {
+      "value": 0.10714285714285714,
+      "denominator": 28
+    },
+    "rmse": {
+      "value": 0.5669467095138409,
+      "denominator": 28
+    },
+    "qwk": {
+      "value": 0.9142857142857143,
+      "denominator": 28,
+      "undefinedReason": null
+    },
+    "severeErrors": {
+      "value": 0.03571428571428571,
+      "numerator": 1,
+      "denominator": 28
+    },
+    "overgrading": {
+      "value": 0.03571428571428571,
+      "numerator": 1,
+      "denominator": 28
+    },
+    "undergrading": {
+      "value": 0,
+      "numerator": 0,
+      "denominator": 28
+    },
+    "bias": {
+      "value": 0.10714285714285714,
+      "denominator": 28
+    },
+    "coverage": {
+      "value": 0.9333333333333333,
+      "numerator": 28,
+      "denominator": 30
+    },
+    "invalidOutput": {
+      "value": 0,
+      "numerator": 0,
+      "denominator": 30
+    },
+    "apiFailure": {
+      "value": 0.06666666666666667,
+      "numerator": 2,
+      "denominator": 30
+    },
+    "confusion": {
+      "rows": "professor score 0..4",
+      "columns": "AI score 0..4",
+      "denominator": 28,
+      "matrix": [
+        [
+          4,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          6,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          6,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          6
+        ]
+      ]
+    }
+  },
+  "perQuestion": {
+    "q1": {
+      "selected": 10,
+      "valid": 10,
+      "exactAgreement": {
+        "value": 1,
+        "numerator": 10,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 1,
+        "numerator": 10,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 10
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 10
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 10,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "overgrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "undergrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 10
+      },
+      "coverage": {
+        "value": 1,
+        "numerator": 10,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 10,
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            2,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    "q2": {
+      "selected": 10,
+      "valid": 9,
+      "exactAgreement": {
+        "value": 0.9,
+        "numerator": 9,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 0.9,
+        "numerator": 9,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0,
+        "denominator": 9
+      },
+      "rmse": {
+        "value": 0,
+        "denominator": 9
+      },
+      "qwk": {
+        "value": 1,
+        "denominator": 9,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 9
+      },
+      "overgrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 9
+      },
+      "undergrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 9
+      },
+      "bias": {
+        "value": 0,
+        "denominator": 9
+      },
+      "coverage": {
+        "value": 0.9,
+        "numerator": 9,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0.1,
+        "numerator": 1,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 9,
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            3,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    "q3": {
+      "selected": 10,
+      "valid": 9,
+      "exactAgreement": {
+        "value": 0.8,
+        "numerator": 8,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 0.8,
+        "numerator": 8,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0.3333333333333333,
+        "denominator": 9
+      },
+      "rmse": {
+        "value": 1,
+        "denominator": 9
+      },
+      "qwk": {
+        "value": 0.812933025404157,
+        "denominator": 9,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0.1111111111111111,
+        "numerator": 1,
+        "denominator": 9
+      },
+      "overgrading": {
+        "value": 0.1111111111111111,
+        "numerator": 1,
+        "denominator": 9
+      },
+      "undergrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 9
+      },
+      "bias": {
+        "value": 0.3333333333333333,
+        "denominator": 9
+      },
+      "coverage": {
+        "value": 0.9,
+        "numerator": 9,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0.1,
+        "numerator": 1,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 9,
+        "matrix": [
+          [
+            2,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            3
+          ]
+        ]
+      }
+    }
+  },
+  "tokens": {
+    "observedAll30": {
+      "inputTokens": 19595,
+      "outputTokens": 2805,
+      "cachedInputTokens": 0,
+      "reasoningTokens": 0,
+      "minOutputTokensObserved": 82,
+      "maxOutputTokensObserved": 134
+    },
+    "completeUsageOnly": {
+      "count": 27,
+      "inputTokens": 18920,
+      "outputTokens": 2702,
+      "estimatedUsd": 0.012430999999999996
+    }
+  },
+  "cost": {
+    "knownCount": 27,
+    "unknownCount": 3,
+    "partialUsageCount": 1,
+    "unavailableUsageCount": 2,
+    "knownEstimatedUsd": 0.012430999999999996,
+    "observedEstimatedUsd": 0.012890999999999996,
+    "totalEstimatedUsd": null,
+    "averageEstimatedUsd": null
+  },
+  "latency": {
+    "count": 30,
+    "averageMs": 4788.5043466666675,
+    "p50Ms": 4206.357499999998,
+    "p95Ms": 9144.010000000002,
+    "method": "nearest rank"
+  },
+  "pacing": {
+    "minIntervalMs": 4500,
+    "source": "cli-pacing-ms",
+    "configuredRpmLimit": null,
+    "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+    "totalPacingDelayMs": 31212.921500000048,
+    "pacedCallCount": 15,
+    "totalGradingLatencyMs": 143655.13040000002,
+    "totalRetryLatencyMs": 20602.22360000002,
+    "totalBatchWallClockMs": 174942.2434,
+    "effectiveThroughputGradesPerSec": 0.17148516800145253,
+    "effectiveThroughputGradesPerMin": 10.289110080087152
+  },
+  "reliability": {
+    "sdkCallsTotal": 33,
+    "applicationRetriesTotal": 3,
+    "recoveredByRetryCount": 1,
+    "retriedItems": [
+      {
+        "id": "a18",
+        "questionId": "q2",
+        "status": "api_failure",
+        "sdkCalls": 2,
+        "attemptOutcomes": [
+          {
+            "attempt": 1,
+            "outcome": "api_error",
+            "httpStatus": 503,
+            "finishReason": null,
+            "responseModel": null,
+            "inputTokens": null,
+            "outputTokens": null,
+            "cachedInputTokens": null,
+            "cacheWriteTokens": null,
+            "reasoningTokens": null,
+            "totalTokens": null,
+            "latencyMs": 7285.642500000002,
+            "retryAfterMs": null,
+            "retryable": true,
+            "reason": "transient_server",
+            "backoffMs": 512.1540000000023,
+            "backoffSource": "transient_default"
+          },
+          {
+            "attempt": 2,
+            "outcome": "api_error",
+            "httpStatus": 503,
+            "finishReason": null,
+            "responseModel": null,
+            "inputTokens": null,
+            "outputTokens": null,
+            "cachedInputTokens": null,
+            "cacheWriteTokens": null,
+            "reasoningTokens": null,
+            "totalTokens": null,
+            "latencyMs": 6516.7047999999995,
+            "retryAfterMs": null,
+            "retryable": true,
+            "reason": "transient_server",
+            "backoffMs": 0,
+            "backoffSource": "none"
+          }
+        ],
+        "error": {
+          "category": "transient_provider_or_server",
+          "httpStatus": 503
+        }
+      },
+      {
+        "id": "a27",
+        "questionId": "q2",
+        "status": "valid",
+        "sdkCalls": 2,
+        "attemptOutcomes": [
+          {
+            "attempt": 1,
+            "outcome": "api_error",
+            "httpStatus": 503,
+            "finishReason": null,
+            "responseModel": null,
+            "inputTokens": null,
+            "outputTokens": null,
+            "cachedInputTokens": null,
+            "cacheWriteTokens": null,
+            "reasoningTokens": null,
+            "totalTokens": null,
+            "latencyMs": 5647.199800000002,
+            "retryAfterMs": null,
+            "retryable": true,
+            "reason": "transient_server",
+            "backoffMs": 501.1909000000014,
+            "backoffSource": "transient_default"
+          },
+          {
+            "attempt": 2,
+            "outcome": "valid",
+            "httpStatus": null,
+            "finishReason": "stop",
+            "responseModel": "gemini-3.5-flash-lite",
+            "inputTokens": 675,
+            "outputTokens": 103,
+            "cachedInputTokens": 0,
+            "cacheWriteTokens": null,
+            "reasoningTokens": 0,
+            "totalTokens": 778,
+            "latencyMs": 1724.4419999999955,
+            "retryAfterMs": null,
+            "retryable": false,
+            "reason": null,
+            "backoffMs": 0,
+            "backoffSource": "none"
+          }
+        ],
+        "error": null
+      },
+      {
+        "id": "a43",
+        "questionId": "q3",
+        "status": "api_failure",
+        "sdkCalls": 2,
+        "attemptOutcomes": [
+          {
+            "attempt": 1,
+            "outcome": "api_error",
+            "httpStatus": 503,
+            "finishReason": null,
+            "responseModel": null,
+            "inputTokens": null,
+            "outputTokens": null,
+            "cachedInputTokens": null,
+            "cacheWriteTokens": null,
+            "reasoningTokens": null,
+            "totalTokens": null,
+            "latencyMs": 6147.630600000004,
+            "retryAfterMs": null,
+            "retryable": true,
+            "reason": "transient_server",
+            "backoffMs": 508.40580000000773,
+            "backoffSource": "transient_default"
+          },
+          {
+            "attempt": 2,
+            "outcome": "api_error",
+            "httpStatus": 503,
+            "finishReason": null,
+            "responseModel": null,
+            "inputTokens": null,
+            "outputTokens": null,
+            "cachedInputTokens": null,
+            "cacheWriteTokens": null,
+            "reasoningTokens": null,
+            "totalTokens": null,
+            "latencyMs": 933.5549000000174,
+            "retryAfterMs": null,
+            "retryable": true,
+            "reason": "transient_server",
+            "backoffMs": 0,
+            "backoffSource": "none"
+          }
+        ],
+        "error": {
+          "category": "transient_provider_or_server",
+          "httpStatus": 503
+        }
+      }
+    ]
+  },
+  "mismatchesAndFailures": [
+    {
+      "id": "a08",
+      "questionId": "q3",
+      "professorScore": 1,
+      "predictedScore": 4,
+      "status": "valid",
+      "error": null
+    },
+    {
+      "id": "a18",
+      "questionId": "q2",
+      "professorScore": 4,
+      "predictedScore": null,
+      "status": "api_failure",
+      "error": {
+        "category": "transient_provider_or_server",
+        "httpStatus": 503
+      }
+    },
+    {
+      "id": "a43",
+      "questionId": "q3",
+      "professorScore": 2,
+      "predictedScore": null,
+      "status": "api_failure",
+      "error": {
+        "category": "transient_provider_or_server",
+        "httpStatus": 503
+      }
+    }
+  ],
+  "matchedFirstAttemptComparison23Ids": {
+    "answerIds": [
+      "a01",
+      "a05",
+      "a08",
+      "a09",
+      "a13",
+      "a15",
+      "a16",
+      "a20",
+      "a23",
+      "a24",
+      "a32",
+      "a33",
+      "a35",
+      "a36",
+      "a37",
+      "a39",
+      "a40",
+      "a42",
+      "a46",
+      "a47",
+      "a52",
+      "a53",
+      "a55"
+    ],
+    "v1": {
+      "count": 23,
+      "inputTokens": 15275,
+      "outputTokens": 3284,
+      "estimatedUsd": 0.0127925,
+      "averageLatencyMs": 3772.36
+    },
+    "v2.1": {
+      "count": 23,
+      "inputTokens": 15275,
+      "outputTokens": 3160,
+      "estimatedUsd": 0.0124825,
+      "averageLatencyMs": 3637.78
+    },
+    "v3": {
+      "count": 23,
+      "inputTokens": 16103,
+      "outputTokens": 2298,
+      "estimatedUsd": 0.0105759,
+      "averageLatencyMs": 4320.63
+    }
+  },
+  "acceptanceGateOutcome": {
+    "predeclaredGates": {
+      "exactMin": "28/30 (93.33%)",
+      "coverageMin": "30/30 (100.00%)",
+      "severeMax": "1/30",
+      "invalidMax": 0,
+      "unresolvedApiFailuresMax": 0
+    },
+    "passedAllGates": false,
+    "failedGates": [
+      "coverage (28/30 = 93.33% < 100.00%)",
+      "overall exactAgreement (27/30 = 90.00% < 93.33%)",
+      "unresolvedApiFailures (2 > 0 due to HTTP 503->503 on a18 and a43)"
+    ],
+    "decision": "Retain candidate-v2.1 as default production candidate per predeclared protocol gate, while preserving V3 standard-concise optimizations (--variant standard-concise) for combination with longer HTTP 503 backoff/retry recovery."
+  }
+}

@@ -142,11 +142,11 @@ describe("Candidate P3 optimization variants and safeguards", () => {
       thinkingLevel: "minimal",
     });
     expect(resolveCandidateProfile()).toMatchObject({
-      name: "standard-concise",
-      version: "candidate-v3",
-      temperature: 0,
-      maxOutputTokens: 320,
-      thinkingLevel: "minimal",
+      name: "v2.1",
+      version: "candidate-v2.1",
+      temperature: undefined,
+      maxOutputTokens: undefined,
+      thinkingLevel: undefined,
     });
   });
 
