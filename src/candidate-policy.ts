@@ -64,7 +64,7 @@ export const CONCISE_GRADING_POLICY = `${GRADING_POLICY} Keep the concept lists 
 
 export type PolicyMode = "standard" | "compact" | "compact-concise" | "standard-concise";
 
-export type CandidateProfileName = "v2.1" | "temp0" | "compact" | "concise" | "standard-concise";
+export type CandidateProfileName = "v2.1" | "temp0" | "compact" | "concise" | "standard-concise" | "v4";
 
 export type CandidateGenerationProfile = {
   name: CandidateProfileName;
@@ -77,6 +77,7 @@ export type CandidateGenerationProfile = {
 };
 
 export const CANDIDATE_PROFILES: Record<CandidateProfileName, CandidateGenerationProfile> = {
+  v4: {name:'v4',version:'candidate-v4',policyMode:'standard-concise',temperature:0,maxOutputTokens:320,thinkingLevel:'minimal',description:'P4 standard-concise with three bounded primary attempts and optional selective verification'},
   "v2.1": {
     name: "v2.1",
     version: "candidate-v2.1",

@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { generateText, type LanguageModelUsage, type NoObjectGeneratedError } from "ai";
+import type { ReviewInfo } from './selective-verification';
 
 export type AttemptOutcome =
   | "valid"
@@ -32,6 +33,7 @@ export type AttemptRecord = {
 export type UsageCompleteness = "complete" | "partial" | "unavailable";
 
 export type Telemetry = {
+  review?: ReviewInfo;
   inputTokens: number | null; outputTokens: number | null; cachedInputTokens: number | null;
   cacheWriteTokens: number | null; reasoningTokens: number | null; totalTokens: number | null;
   finishReason: string | null; responseModel: string | null;
@@ -129,6 +131,22 @@ export function finalizeCandidateTelemetry(attempts: AttemptRecord[], completedS
     usageCompleteness,
     retryLatencyMs,
   });
+}
+// Nested captures keep first-pass and verifier costs independently auditable.
+export function publishTelemetry(primary: Telemetry, review: ReviewInfo) {
+  const outer = context.getStore();
+  if (!outer) return;
+  Object.assign(outer, primary);
+  const verifier = review.verifierTelemetry;
+  if (verifier) {
+    finalizeCandidateTelemetry([...(primary.attemptOutcomes ?? []), ...(verifier.attemptOutcomes ?? [])],
+      (primary.completedSteps ?? 0) + (verifier.completedSteps ?? 0));
+    outer.sdkCalls = primary.sdkCalls + verifier.sdkCalls;
+    outer.applicationRetries = primary.applicationRetries;
+    outer.recoveredByRetry = primary.recoveredByRetry;
+    outer.retryLatencyMs = primary.retryLatencyMs;
+  }
+  outer.review = review;
 }
 export type Pricing = { model: string; source: string; date: string; inputUsdPerMillion: number; outputUsdPerMillion: number; cachedInputUsdPerMillion?: number };
 export function validatePricing(value: unknown): Pricing {

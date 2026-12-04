@@ -27,6 +27,7 @@ export type RunOptions = {
   grade: (question: Question, answer: string) => Promise<GradeResult>;
   model: string; subset: Subset; outputRoot: string; provenance: Record<string, unknown>; pricing?: Pricing;
   pacing?: PacingConfig;
+  stopOnPersistentFailures?: boolean;
 };
 export async function runEvaluation(options: RunOptions) {
   if (!['development','holdout','all'].includes(options.subset)) throw new Error('Explicit valid subset required for diagnostic policy');
@@ -47,6 +48,7 @@ export async function runEvaluation(options: RunOptions) {
   let previousCallStart: number | null = null;
   let totalPacingDelayMs = 0;
   let pacedCallCount = 0;
+  let consecutiveFailures = 0;
   for (const answer of options.answers) {
     const question=options.questions.find(q=>q.id===answer.questionId);
     if (!question) throw new Error("Selected answer has unknown question reference");
@@ -92,6 +94,9 @@ export async function runEvaluation(options: RunOptions) {
       appendFileSync(diagnosticsPath,JSON.stringify({id:answer.id,questionId:answer.questionId,answer:answer.answer,professorScore:answer.professorScore,score,raw,status,signedError,absoluteError:signedError===null?null:Math.abs(signedError),parsingOutcome:status==='api_failure'?'no_grade_result':status==='valid'?'valid_score_returned':'no_valid_score_returned',error})+'\n');
     }
     records.push(row);
+    consecutiveFailures = status === 'api_failure' ? consecutiveFailures + 1 : 0;
+    if (options.stopOnPersistentFailures && (consecutiveFailures >= 2 ||
+      (status === 'api_failure' && telemetry.attemptOutcomes?.at(-1)?.retryable === false))) break;
   }
   const known=records.filter(r=>r.estimatedUsd!==null);
   const knownTotal=known.reduce((sum,r)=>sum+r.estimatedUsd!,0);
@@ -107,6 +112,8 @@ export async function runEvaluation(options: RunOptions) {
   const totalRetryLatencyMs = records.reduce((sum, r) => sum + (r.telemetry.retryLatencyMs ?? 0), 0);
   const summary={
     ...summarizeMetrics(records),
+    ...(options.stopOnPersistentFailures ? { plannedCount: options.answers.length, attemptedCount: records.length,
+      unattemptedCount: options.answers.length - records.length, stoppedEarly: records.length < options.answers.length } : {}),
     latency:latencySummary(records.map(r=>r.latencyMs)),
     pacing:{
       ...pacingConfig,

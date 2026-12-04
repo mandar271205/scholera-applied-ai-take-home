@@ -9,6 +9,7 @@ export type ReliabilityPolicy = {
   rateLimitBackoffMinMs: number;
   rateLimitBackoffMaxMs: number;
   minRetryBudgetMs: number;
+  exponentialBackoff?: boolean;
 };
 
 export const CANDIDATE_V2_POLICY: ReliabilityPolicy = {
@@ -19,6 +20,11 @@ export const CANDIDATE_V2_POLICY: ReliabilityPolicy = {
   rateLimitBackoffMinMs: 2_000,
   rateLimitBackoffMaxMs: 5_000,
   minRetryBudgetMs: 1_000,
+};
+
+export const CANDIDATE_V4_POLICY: ReliabilityPolicy = {
+  ...CANDIDATE_V2_POLICY, maxAttempts: 3, defaultRetryDelayMs: 2_000,
+  exponentialBackoff: true,
 };
 
 export class CandidateTimeoutError extends Error {
@@ -224,6 +230,7 @@ export function selectRetryBackoff(
   decision: RetryDecision,
   policy: ReliabilityPolicy,
   random: () => number = Math.random,
+  attempt = 1,
 ): { waitMs: number; source: BackoffSource } {
   if (decision.retryAfterMs !== null) {
     return { waitMs: decision.retryAfterMs, source: decision.retryDelaySource ?? "retry_after" };
@@ -233,7 +240,9 @@ export function selectRetryBackoff(
     const jitter = Math.floor(Math.min(0.999999, Math.max(0, random())) * (span + 1));
     return { waitMs: policy.rateLimitBackoffMinMs + jitter, source: "rate_limit_jitter" };
   }
-  return { waitMs: policy.defaultRetryDelayMs, source: "transient_default" };
+  const base = policy.exponentialBackoff ? Math.min(8_000, policy.defaultRetryDelayMs * 2 ** (attempt - 1)) : policy.defaultRetryDelayMs;
+  const jitter = policy.exponentialBackoff ? 0.9 + Math.min(1, Math.max(0, random())) * 0.2 : 1;
+  return { waitMs: Math.round(base * jitter), source: "transient_default" };
 }
 
 export const isSafetyRefusal = (finishReason?: string | null) => finishReason === "content-filter";

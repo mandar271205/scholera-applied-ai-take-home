@@ -22,7 +22,7 @@ async function main() {
   // getModel reads MODEL at invocation; never fall back to its obsolete default.
   process.env.MODEL=model;
   const git=(...args:string[])=>execFileSync('git',args,{encoding:'utf8'}).trim();
-  const sourceFiles=['src/baseline.ts','src/grader.ts','src/rubric.ts','src/candidate-policy.ts','src/candidate-reliability.ts','src/assessment.ts','src/model.ts','src/data.ts','src/split.ts','src/metrics.ts','src/telemetry.ts','src/evaluation.ts','src/eval.ts','src/eval-config.ts','src/eval-errors.ts','package.json','package-lock.json'];
+  const sourceFiles=['src/baseline.ts','src/grader.ts','src/rubric.ts','src/candidate-policy.ts','src/candidate-reliability.ts','src/selective-verification.ts','src/selective-metrics.ts','src/v4-config.ts','src/assessment.ts','src/model.ts','src/data.ts','src/split.ts','src/metrics.ts','src/telemetry.ts','src/evaluation.ts','src/eval.ts','src/eval-config.ts','src/eval-errors.ts','package.json','package-lock.json'];
   const provenance={
     gitCommit:git('rev-parse','HEAD'),gitDirty:git('status','--porcelain').length>0,gitStatus:git('status','--porcelain'),
     sourceHashes:Object.fromEntries(sourceFiles.map(path=>[path,hash(readFileSync(path))])),

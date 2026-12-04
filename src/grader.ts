@@ -2,7 +2,7 @@ import { NoObjectGeneratedError, NoOutputGeneratedError } from "ai";
 import { trackedGenerateText, finalizeCandidateTelemetry, type AttemptRecord } from "./telemetry";
 import { getModel } from "./model";
 import type { Question } from "./data";
-import { resolveRubric } from "./rubric";
+import { resolveRubric, type ResolvedRubric } from "./rubric";
 import {
   CANDIDATE_PROFILES,
   DEFAULT_CANDIDATE_PROFILE_NAME,
@@ -35,12 +35,14 @@ export async function gradeAnswerWithPolicy(
   now: () => number = () => Date.now(),
   random: () => number = Math.random,
   profile: CandidateGenerationProfile = CANDIDATE_PROFILES[DEFAULT_CANDIDATE_PROFILE_NAME],
+  rubric: ResolvedRubric = resolveRubric(question),
+  sharedDeadlineAt?: number,
 ): Promise<GradeResult> {
-  const messages = candidateMessages(question, answer, resolveRubric(question), profile.policyMode);
+  const messages = candidateMessages(question, answer, rubric, profile.policyMode);
   const attempts: AttemptRecord[] = [];
   let completedStepsTotal = 0;
   let anyStepsSeen = false;
-  const deadlineAt = now() + policy.totalDeadlineMs;
+  const deadlineAt = Math.min(now() + policy.totalDeadlineMs, sharedDeadlineAt ?? Infinity);
 
   const canRetry = (delayMs = 0) =>
     attempts.length < policy.maxAttempts && (deadlineAt - now() - delayMs) >= policy.minRetryBudgetMs;
@@ -99,7 +101,7 @@ export async function gradeAnswerWithPolicy(
 
       const effectiveError = timedOut ? new CandidateTimeoutError("Candidate grading attempt timed out") : caught;
       const decision = classifyRetryEligibility(effectiveError, now());
-      const backoff = selectRetryBackoff(decision, policy, random);
+      const backoff = selectRetryBackoff(decision, policy, random, attempt);
       const willRetry = attempt < policy.maxAttempts && decision.retryable && canRetry(backoff.waitMs);
       const attemptRecord = toAttemptRecord({
         attempt,
@@ -218,6 +220,11 @@ export async function gradeAnswerWithProfile(
   answer: string,
   profileName?: string,
 ): Promise<GradeResult> {
+  if (resolveCandidateProfile(profileName).name === 'v4') {
+    const { gradeAnswerV4 } = await import('./selective-verification');
+    const { V4_VERIFICATION_ENABLED } = await import('./v4-config');
+    return gradeAnswerV4(question, answer, {verification:V4_VERIFICATION_ENABLED});
+  }
   return gradeAnswerWithPolicy(
     question,
     answer,
@@ -231,5 +238,5 @@ export async function gradeAnswerWithProfile(
 // We run this exact function on answers you haven't seen.
 // Change anything inside it, but keep the name, inputs, and return shape.
 export async function gradeAnswer(question: Question, answer: string): Promise<GradeResult> {
-  return gradeAnswerWithPolicy(question, answer, CANDIDATE_V2_POLICY);
+  return gradeAnswerWithProfile(question, answer);
 }
