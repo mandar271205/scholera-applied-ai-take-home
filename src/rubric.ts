@@ -21,11 +21,15 @@ const REQUIRED_BANDS = ["0", "1", "2", "3", "4"] as const;
 function parseMarkdownRubric(question: Question, raw: string, fallback: (reason: ResolvedRubric["reason"]) => ResolvedRubric): ResolvedRubric {
   const normalized = raw.replace(/\r\n/g, "\n").trim();
   if (!normalized) return fallback("malformed_custom_rubric");
-  const headingMatch = normalized.match(/^##[ \t]+(?:[A-Za-z0-9_-]+\.[ \t]+)?(.+)$/m);
+  const headingMatches = [...normalized.matchAll(/^##[ \t]+(?:[A-Za-z0-9_-]+\.[ \t]+)?(.+)$/gm)];
+  if (headingMatches.length > 1) {
+    return fallback("malformed_custom_rubric");
+  }
+  const headingMatch = headingMatches[0] ?? null;
   if (headingMatch && normalizeQuestion(headingMatch[1]) !== normalizeQuestion(question.text)) {
     return fallback("mismatched_question_rubric");
   }
-  const bandMatches = [...normalized.matchAll(/^[ \t]*(?:[-*][ \t]+)?(?:\*\*(\d+):\*\*|(\d+):)[ \t]*(.+)$/gm)];
+  const bandMatches = [...normalized.matchAll(/^[ \t]*(?:[-*][ \t]+)?(?:\*\*([-+]?\d+(?:\.\d+)?):\*\*|([-+]?\d+(?:\.\d+)?):)[ \t]*(.+)$/gm)];
   if (bandMatches.length === 0) return fallback("incomplete_score_bands");
   const seen: string[] = [];
   for (const m of bandMatches) {

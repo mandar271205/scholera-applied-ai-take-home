@@ -96,6 +96,9 @@ describe("Generalized custom rubric support", () => {
     expect(resolveTrustedCustomRubric(base, "- **0:** x\n- **1:** y\n- **1:** dup\n- **3:** z\n- **4:** w").reason).toBe("incomplete_score_bands");
     expect(resolveTrustedCustomRubric(base, "   ").reason).toBe("malformed_custom_rubric");
     expect(resolveTrustedCustomRubric(base, { bands: { 0: " ", 1: "b", 2: "c", 3: "d", 4: "e" } }).reason).toBe("incomplete_score_bands");
+    expect(resolveTrustedCustomRubric(base, "## Q1. Why use a B-tree index?\n- **0:** a\n- **1:** b\n- **2:** c\n- **3:** d\n- **4:** e\n## Q2. Extra section\n- **0:** a").reason).toBe("malformed_custom_rubric");
+    expect(resolveTrustedCustomRubric(base, "- **-1:** neg\n- **0:** a\n- **1:** b\n- **2:** c\n- **3:** d\n- **4:** e").reason).toBe("malformed_custom_rubric");
+    expect(resolveTrustedCustomRubric(base, "- **0:** a\n- **1:** b\n- **2.5:** half\n- **3:** d\n- **4:** e").reason).toBe("malformed_custom_rubric");
   });
 
   it("preserves original Q1-Q3 official resolution and validates Question array schema safely", () => {

@@ -316,4 +316,51 @@ describe("VNext request-level and job-level reliability (20 scenarios)", () => {
     expect(approved.reviewDecision).toBe("manual_after_failure");
     expect(gradeAnswer.length).toBe(2);
   });
+
+  clockTest("21. cancellation during global pacing sleep transitions cleanly to cancelled instead of throwing", async () => {
+    const fetchMock = mockGoogle(async () => jsonResponse(validJson(3)));
+    const runner = new GradingJobRunner({ pricing, minIntervalMs: 10_000, now: () => Date.now() });
+    const j1 = runner.submitJob({ submissionId: "sub-21a", question: customQuestion, answer: "First." }).job;
+    await runner.runJob(j1.jobId);
+    const j2 = runner.submitJob({ submissionId: "sub-21b", question: customQuestion, answer: "Second." }).job;
+    const pending2 = runner.runJob(j2.jobId);
+    setTimeout(() => runner.cancelJob(j2.jobId), 2_000);
+    const done2 = await pending2;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(done2.state).toBe("cancelled");
+    expect(done2.wavesAttempted).toBe(0);
+  });
+
+  clockTest("22. persisted restart preserves partial wave-1 telemetry when resuming pending wave-2 job", async () => {
+    const fetchMock = mockGoogle(async (n) =>
+      n <= 3 ? jsonResponse(googleErr(503, "UNAVAILABLE", "Down"), 503) : jsonResponse(validJson(3)),
+    );
+    const dir = mkdtempSync(join(tmpdir(), "scholera-job-restart-"));
+    try {
+      const storePath = join(dir, "jobs.json");
+      const runner1 = new GradingJobRunner({ pricing, maxWaves: 1, maxTotalRequests: 6, storePath, now: () => Date.now(), random: () => 0.5 });
+      // Wave 1 with maxAttempts=3 consumes 1 failure before exhausting maxWaves=1? Actually simulate interrupted wave directly on persisted record
+      const { job } = runner1.submitJob({ submissionId: "sub-22", question: customQuestion, answer: "Greedy assumption." });
+      // Simulate wave-1 partial failure + interruption before restart by modifying persisted record in-flight semantics:
+      const failedWave1 = await runner1.runJob(job.jobId);
+      expect(failedWave1.state).toBe("failed");
+      const rawJobs = JSON.parse(readFileSync(storePath, "utf8")) as Array<Record<string, unknown>>;
+      rawJobs[0].state = "grading";
+      rawJobs[0].maxWaves = 2;
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(storePath, JSON.stringify(rawJobs, null, 2), "utf8");
+
+      const runner2 = new GradingJobRunner({ pricing, maxWaves: 2, maxTotalRequests: 6, storePath, now: () => Date.now(), random: () => 0.5 });
+      const resumed = runner2.getJob(job.jobId);
+      expect(resumed.state).toBe("pending");
+      expect(resumed.telemetryHistory?.length).toBeGreaterThanOrEqual(1);
+      const done = await runner2.runJob(job.jobId);
+      expect(fetchMock).toHaveBeenCalledTimes(4); // 3 failed in wave 1 + 1 success in wave 2
+      expect(done.state).toBe("awaiting_review");
+      expect(done.attemptUsage.usageCompleteness).toBe("partial");
+      expect(done.attemptUsage.completeEstimatedUsd).toBeNull();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });

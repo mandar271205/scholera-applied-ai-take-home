@@ -118,6 +118,7 @@ export type GradingJobRecord = {
   approvedScore: number | null;
   reviewDecision: ReviewDecision;
   reviewHistory: ReviewHistoryEntry[];
+  telemetryHistory?: Telemetry[];
   authMode: "local-prototype-unauthenticated";
 };
 
@@ -265,6 +266,7 @@ export class GradingJobRunner {
       }
       this.jobs.set(item.jobId, item);
       this.submissionIndex.set(item.submissionId, item.jobId);
+      this.waveTelemetry.set(item.jobId, [...(item.telemetryHistory ?? [])]);
     }
     this.persist();
   }
@@ -349,6 +351,7 @@ export class GradingJobRunner {
       approvedScore: null,
       reviewDecision: "pending",
       reviewHistory: [],
+      telemetryHistory: [],
       authMode: "local-prototype-unauthenticated",
     };
 
@@ -451,9 +454,25 @@ export class GradingJobRunner {
           break;
         }
 
-        await this.waitForGlobalPacing(jobDeadlineAt, controller.signal);
+        try {
+          await this.waitForGlobalPacing(jobDeadlineAt, controller.signal);
+        } catch (caught) {
+          if (controller.signal.aborted || (job.state as JobState) === "cancelled") {
+            job.state = "cancelled";
+          } else {
+            job.lastError = classifyGradingError(caught);
+            job.state = "failed";
+          }
+          break;
+        }
         if (controller.signal.aborted || (job.state as JobState) === "cancelled") {
           job.state = "cancelled";
+          break;
+        }
+        const postPacingRemainingMs = jobDeadlineAt - this.now();
+        if (postPacingRemainingMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
+          job.lastError = { category: "timeout", httpStatus: null };
+          job.state = "failed";
           break;
         }
 
@@ -471,6 +490,7 @@ export class GradingJobRunner {
         try {
           const details = await evaluateAnswerVNext(job.questionSnapshot, job.answerSnapshot, {
             verification: this.verification,
+            verifierAllowed: job.verifierCallsTotal === 0,
             rubric: job.resolvedRubric,
             trustedCustomRubric: job.trustedCustomRubric,
             now: this.now,
@@ -490,6 +510,7 @@ export class GradingJobRunner {
           job.verifierCallsTotal += details.verifierTelemetry?.sdkCalls ?? 0;
           telemetries.push(details.primaryTelemetry);
           if (details.verifierTelemetry) telemetries.push(details.verifierTelemetry);
+          job.telemetryHistory = [...telemetries];
           job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);
 
           job.provisionalAssessment = details.assessment;
@@ -508,6 +529,7 @@ export class GradingJobRunner {
           const observedPrimary = capturedPrimary as Telemetry | null;
           if (observedPrimary) {
             telemetries.push(observedPrimary);
+            job.telemetryHistory = [...telemetries];
             job.requestsUsed = Math.min(job.maxTotalRequests, job.requestsUsed + observedPrimary.sdkCalls);
             job.primaryRetriesTotal += observedPrimary.applicationRetries ?? 0;
             job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);

@@ -31,6 +31,7 @@ export type VNextVerifierStatus =
 
 export type VNextExecutionOptions = {
   verification?: boolean;
+  verifierAllowed?: boolean;
   rubric?: ResolvedRubric;
   trustedCustomRubric?: string | CustomRubricConfig;
   now?: () => number;
@@ -131,6 +132,7 @@ export async function evaluateAnswerVNext(
   const deadline = Math.min(now() + CANDIDATE_VNEXT_POLICY.totalDeadlineMs, options.sharedDeadlineAt ?? Infinity);
   const rubric = options.rubric ?? resolveRubric(question, undefined, options.trustedCustomRubric);
   const verificationEnabled = options.verification ?? true;
+  const verifierAllowed = options.verifierAllowed ?? true;
   const maxRequests = Math.max(1, options.remainingRequestBudget ?? 4);
   const primaryMaxAttempts = Math.min(CANDIDATE_VNEXT_POLICY.maxAttempts, maxRequests);
   const primaryPolicy = {
@@ -193,7 +195,7 @@ export async function evaluateAnswerVNext(
   if (assessment && verificationEnabled && reviewReasons.length > 0 && !options.externalSignal?.aborted) {
     const remainingBudget = maxRequests - primary.sdkCalls;
     const remainingMs = deadline - now();
-    if (remainingBudget < 1 || remainingMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
+    if (!verifierAllowed || remainingBudget < 1 || remainingMs < CANDIDATE_VNEXT_POLICY.minRetryBudgetMs) {
       verifierStatus = "budget_exhausted";
     } else {
       verifierActivated = true;
