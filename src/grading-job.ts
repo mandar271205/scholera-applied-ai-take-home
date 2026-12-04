@@ -141,6 +141,7 @@ export type GradingJobRunnerConfig = {
   modelOverride?: LanguageModel;
   pricing?: Pricing;
   storePath?: string;
+  onAttemptStart?: (jobId: string) => void;
   now?: () => number;
   random?: () => number;
 };
@@ -238,6 +239,7 @@ export class GradingJobRunner {
   private readonly modelOverride?: LanguageModel;
   private readonly pricing?: Pricing;
   private readonly storePath?: string;
+  private readonly onAttemptStart?: (jobId: string) => void;
   private readonly now: () => number;
   private readonly random: () => number;
   private lastWaveDispatchMs: number | null = null;
@@ -254,6 +256,7 @@ export class GradingJobRunner {
     this.modelOverride = config.modelOverride;
     this.pricing = config.pricing;
     this.storePath = config.storePath;
+    this.onAttemptStart = config.onAttemptStart;
     this.now = config.now ?? (() => Date.now());
     this.random = config.random ?? Math.random;
 
@@ -490,10 +493,12 @@ export class GradingJobRunner {
         this.persist();
 
         const waveStart = this.now();
-        const remainingRequestBudget = job.maxTotalRequests - job.requestsUsed;
+        const waveRequestsBefore = job.requestsUsed;
+        const remainingRequestBudget = job.maxTotalRequests - waveRequestsBefore;
         const waveDeadlineAt = Math.min(jobDeadlineAt, waveStart + CANDIDATE_VNEXT_POLICY.totalDeadlineMs);
         let waveSucceeded = false;
         let capturedPrimary: Telemetry | null = null;
+        let waveInvokedCalls = 0;
 
         try {
           const details = await evaluateAnswerVNext(job.questionSnapshot, job.answerSnapshot, {
@@ -507,6 +512,13 @@ export class GradingJobRunner {
             remainingRequestBudget,
             externalSignal: controller.signal,
             modelOverride: this.modelOverride,
+            onAttemptStart: () => {
+              waveInvokedCalls += 1;
+              job.requestsUsed = Math.min(job.maxTotalRequests, waveRequestsBefore + waveInvokedCalls);
+              job.updatedAt = new Date(this.now()).toISOString();
+              this.persist();
+              this.onAttemptStart?.(job.jobId);
+            },
             onPrimaryTelemetry: (t) => {
               capturedPrimary = t;
             },
@@ -514,7 +526,10 @@ export class GradingJobRunner {
           job.activeGradingMs += this.now() - waveStart;
 
           const waveSdkCalls = details.primaryTelemetry.sdkCalls + (details.verifierTelemetry?.sdkCalls ?? 0);
-          job.requestsUsed += waveSdkCalls;
+          job.requestsUsed = Math.min(
+            job.maxTotalRequests,
+            waveRequestsBefore + Math.max(waveInvokedCalls, waveSdkCalls),
+          );
           job.primaryRetriesTotal += details.primaryTelemetry.applicationRetries ?? 0;
           job.verifierCallsTotal += details.verifierTelemetry?.sdkCalls ?? 0;
           telemetries.push(details.primaryTelemetry);
@@ -539,7 +554,10 @@ export class GradingJobRunner {
           if (observedPrimary) {
             telemetries.push(observedPrimary);
             job.telemetryHistory = [...telemetries];
-            job.requestsUsed = Math.min(job.maxTotalRequests, job.requestsUsed + observedPrimary.sdkCalls);
+            job.requestsUsed = Math.min(
+              job.maxTotalRequests,
+              waveRequestsBefore + Math.max(waveInvokedCalls, observedPrimary.sdkCalls),
+            );
             job.primaryRetriesTotal += observedPrimary.applicationRetries ?? 0;
             job.attemptUsage = sumTelemetryUsage(telemetries, this.model, this.pricing);
           }
@@ -551,11 +569,12 @@ export class GradingJobRunner {
           const decision = classifyRetryEligibility(caught, this.now());
           const safeErr = classifyGradingError(caught);
           if (!observedPrimary) {
-            const remainingBudgetNow = job.maxTotalRequests - job.requestsUsed;
-            const waveAttemptsEstimated = decision.retryable
-              ? Math.min(CANDIDATE_VNEXT_POLICY.maxAttempts, remainingBudgetNow)
-              : 1;
-            job.requestsUsed = Math.min(job.maxTotalRequests, job.requestsUsed + waveAttemptsEstimated);
+            const remainingBudgetNow = job.maxTotalRequests - waveRequestsBefore;
+            const waveAttemptsEstimated = Math.max(
+              waveInvokedCalls,
+              decision.retryable ? Math.min(CANDIDATE_VNEXT_POLICY.maxAttempts, remainingBudgetNow) : 1,
+            );
+            job.requestsUsed = Math.min(job.maxTotalRequests, waveRequestsBefore + waveAttemptsEstimated);
             job.primaryRetriesTotal += Math.max(0, waveAttemptsEstimated - 1);
           }
           job.failureHistory.push({

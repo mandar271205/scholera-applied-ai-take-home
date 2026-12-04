@@ -41,6 +41,7 @@ export type VNextExecutionOptions = {
   remainingRequestBudget?: number;
   externalSignal?: AbortSignal;
   modelOverride?: LanguageModel;
+  onAttemptStart?: () => void;
   onPrimaryTelemetry?: (primary: Telemetry) => void;
 };
 
@@ -160,6 +161,7 @@ export async function evaluateAnswerVNext(
           deadline,
           options.externalSignal,
           options.modelOverride,
+          options.onAttemptStart,
         ),
       primary,
     );
@@ -218,6 +220,7 @@ export async function evaluateAnswerVNext(
               deadline,
               options.externalSignal,
               options.modelOverride,
+              options.onAttemptStart,
             ),
           verifier,
         );

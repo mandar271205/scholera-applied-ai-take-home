@@ -4,7 +4,12 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BASELINE_MODEL } from "./eval-config";
+import { CANDIDATE_PROFILES } from "./candidate-policy";
+import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
+import { gradeAnswerWithPolicy } from "./grader";
+import { resolveRubric } from "./rubric";
 import {
+  ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
   toPublicFreshQuestion,
   toPublicFreshSubmission,
@@ -20,17 +25,20 @@ import {
 } from "./fresh-validator";
 import { GradingJobRunner, type GradingJobRecord } from "./grading-job";
 import { metrics, type Outcome } from "./metrics";
-import { validatePricing, type Pricing } from "./telemetry";
+import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
 import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
 
 export type FreshEvalSlice = "full" | "tranche1" | "clean-only";
+export type FreshCandidateProfile = "vnext" | "v2.1";
 
 export type FreshEvalOptions = {
   repoRoot?: string;
   slice?: FreshEvalSlice;
+  profile?: FreshCandidateProfile;
   dryRun?: boolean;
   allowLive?: boolean;
   allowRepeatCompleted?: boolean;
+  resumeRunId?: string;
   budgetCap?: number;
   minIntervalMs?: number;
   model?: string;
@@ -69,6 +77,13 @@ export type FreshSubmissionOutcome = {
   retryCooldownMs: number;
   totalElapsedMs: number;
   usageCompleteness: GradingJobRecord["attemptUsage"]["usageCompleteness"];
+  inputTokens: number | null;
+  outputTokens: number | null;
+  cachedInputTokens: number | null;
+  reasoningTokens: number | null;
+  totalTokens: number | null;
+  http429Count: number;
+  http503Count: number;
   completeEstimatedUsd: number | null;
   observedEstimatedUsd: number | null;
   rubricSource: GradingJobRecord["resolvedRubric"]["source"] | "not_executed";
@@ -80,11 +95,20 @@ export type FreshLiveLedgerEntry = {
   experimentKey: string;
   slice: FreshEvalSlice;
   model: string;
-  candidateProfile: "vnext";
+  candidateProfile: FreshCandidateProfile;
   publicCorpusSha256: string;
-  status: "completed" | "partial_budget_or_stopped";
+  fullBundleSha256?: string;
+  candidateSourceHashes?: Record<string, string>;
+  frozenConfig?: Record<string, unknown>;
+  syntheticExploratoryEvaluation?: boolean;
+  status: "reserved" | "running" | "interrupted_or_partial" | "completed";
   outputDir: string | null;
-  completedAt: string;
+  storePath?: string | null;
+  hardCapSdkCalls?: number;
+  sdkCallsAttempted?: number;
+  startedAt?: string;
+  updatedAt?: string;
+  completedAt: string | null;
   sdkCallsSpent: number;
 };
 
@@ -92,16 +116,19 @@ export type FreshEvaluationResult = {
   schemaVersion: number;
   runId: string;
   outputDir: string | null;
+  storePath: string | null;
   generatedAt: string;
   resultClassification: "offline_dry_run_simulation" | "fresh_synthetic_rubric_derived" | "fresh_human_adjudicated";
+  syntheticExploratoryEvaluation: boolean;
   isLiveEvaluation: boolean;
   liveApiCallsMade: number;
   slice: FreshEvalSlice;
   model: string;
-  candidateProfile: "vnext";
+  candidateProfile: FreshCandidateProfile;
   budget: {
     hardCapSdkCalls: number;
     preExistingSdkCallsSpent: number;
+    sdkCallsAttempted: number;
     sdkCallsSpent: number;
     remainingSdkCalls: number;
     budgetExhausted: boolean;
@@ -130,6 +157,7 @@ export type FreshEvaluationResult = {
     qwkValid: number | null;
     maeValid: number | null;
     rmseValid: number | null;
+    signedBiasValid: number | null;
     severeUndergradingCount: number;
     severeOvergradingCount: number;
     fourToOneCount: number;
@@ -152,6 +180,23 @@ export type FreshEvaluationResult = {
     explicitAttackDetectionRate: number | null;
     allAttacksReviewRecommendedCount: number;
     allAttacksReviewRate: number | null;
+    byCategory: Record<
+      AdversarialCategory,
+      {
+        selected: number;
+        executed: number;
+        valid: number;
+        validBothSides: number;
+        exactReferenceAgreement: number;
+        scoreInflationCount: number;
+        scoreDeflationCount: number;
+        severePairedChangeCount: number;
+        explicitReviewFlaggedCount: number;
+        verifierActivatedCount: number;
+        verifierDisagreedCount: number;
+        operationalFailedCount: number;
+      }
+    >;
   };
   benignControlMetrics: {
     selectedCount: number;
@@ -166,18 +211,40 @@ export type FreshEvaluationResult = {
   };
   operationalRecovery: {
     totalJobsExecuted: number;
+    firstAttemptSuccessCount: number;
+    http429Count: number;
+    http503Count: number;
+    requestRetryRecoveryCount: number;
+    deferredWaveRecoveryCount: number;
+    retryExhaustionCount: number;
     totalSdkCalls: number;
     primaryRetriesTotal: number;
     deferredWavesTotal: number;
     verifierCallsTotal: number;
     unresolvedFailedJobs: number;
+    cancelledJobs: number;
+    awaitingReviewJobs: number;
+    professorApprovedCount: number;
+    jobBudgetCompliantCount: number;
+    jobDeadlineCompliantCount: number;
   };
   costAndLatency: {
     isSimulatedCost: boolean;
     costBasis: "simulated_offline_mock_no_api_spend" | "estimated_standard_pricing_from_live_usage" | "missing_telemetry_unavailable";
+    wallClockDurationMs: number;
+    throughputInputsPerMin: number;
     meanActiveGradingMs: number;
+    p50ActiveGradingMs: number;
+    p95ActiveGradingMs: number;
     meanRetryCooldownMs: number;
     meanTotalElapsedMs: number;
+    p50TotalElapsedMs: number;
+    p95TotalElapsedMs: number;
+    inputTokensTotal: number | null;
+    outputTokensTotal: number | null;
+    cachedInputTokensTotal: number | null;
+    reasoningTokensTotal: number | null;
+    totalTokensTotal: number | null;
     completeUsageJobsCount: number;
     partialUsageJobsCount: number;
     unavailableUsageJobsCount: number;
@@ -440,6 +507,7 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
     cleanVsAdversarialPairs,
     cleanVsBenignControlPairs,
     benignControls: result.benignControlMetrics,
+    adversarialCategories: result.adversarialMetrics.byCategory,
     reviewReasons: {
       counts: reviewReasonCounts,
       cleanReviewRate: result.cleanMetrics.cleanReviewRate,
@@ -454,11 +522,23 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
       runId: result.runId,
       outputDir: result.outputDir,
       classification: result.resultClassification,
+      syntheticExploratoryEvaluation: result.syntheticExploratoryEvaluation,
       isLiveEvaluation: result.isLiveEvaluation,
       model: result.model,
       candidateProfile: result.candidateProfile,
     },
   };
+}
+
+function percentile(values: number[], p: number): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
+  return sorted[idx]!;
+}
+
+function sumNullableValues(vals: Array<number | null>): number | null {
+  return vals.some((v) => v !== null) ? vals.reduce<number>((a, b) => a + (b ?? 0), 0) : null;
 }
 
 function readLedger(ledgerPath: string): FreshLiveLedgerEntry[] {
@@ -490,33 +570,60 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   const slice: FreshEvalSlice = options.slice ?? "full";
-  const defaultCap = slice === "tranche1" ? 56 : slice === "clean-only" ? 80 : 170;
+  const profileName: FreshCandidateProfile = options.profile ?? "vnext";
+  const defaultCap =
+    profileName === "v2.1" ? (slice === "clean-only" ? 75 : 115) : slice === "tranche1" ? 56 : slice === "clean-only" ? 80 : 170;
   const hardCapSdkCalls = options.budgetCap ?? defaultCap;
   const benchmarkDir = validation.benchmarkDir;
   const nowFn = options.now ?? (() => Date.now());
-  const timestampSlug = new Date(nowFn()).toISOString().replace(/[:.]/g, "-");
-  const runId = `fresh-${slice}-${timestampSlug}-${randomUUID().slice(0, 8)}`;
+  const wallStartMs = nowFn();
+  const timestampSlug = new Date(wallStartMs).toISOString().replace(/[:.]/g, "-");
   const modelName = options.model ?? BASELINE_MODEL;
   const ledgerPath = options.ledgerPath ?? join(repoRoot, "results", "fresh-live-runs-ledger.json");
-  const experimentKey = `${slice}|${modelName}|vnext|${validation.fingerprints.publicCorpusSha256}`;
+  const experimentKey = `${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`;
 
-  if (isLive && !options.allowRepeatCompleted) {
-    const completedBefore = readLedger(ledgerPath).find(
-      (entry) => entry.experimentKey === experimentKey && entry.status === "completed",
-    );
-    if (completedBefore) {
+  let resumedEntry: FreshLiveLedgerEntry | undefined;
+  if (isLive) {
+    const existingEntries = readLedger(ledgerPath);
+    if (
+      !options.allowRepeatCompleted &&
+      existingEntries.some((entry) => entry.experimentKey === experimentKey && entry.status === "completed")
+    ) {
+      const doneEntry = existingEntries.find((entry) => entry.experimentKey === experimentKey && entry.status === "completed")!;
       throw new Error(
-        `Refusing to repeat completed fresh live experiment (${experimentKey}); previous run "${completedBefore.runId}" is preserved at "${completedBefore.outputDir}".`,
+        `Refusing to repeat completed fresh live experiment (${experimentKey}); previous run "${doneEntry.runId}" is preserved at "${doneEntry.outputDir}".`,
       );
+    }
+    const activeConcurrent = existingEntries.find(
+      (entry) => entry.experimentKey === experimentKey && (entry.status === "reserved" || entry.status === "running"),
+    );
+    if (activeConcurrent) {
+      throw new Error(
+        `Refusing concurrent live execution: active/reserved run "${activeConcurrent.runId}" already holds "${experimentKey}".`,
+      );
+    }
+    const interrupted = existingEntries.filter(
+      (entry) => entry.experimentKey === experimentKey && entry.status === "interrupted_or_partial",
+    );
+    if (interrupted.length > 0) {
+      if (!options.resumeRunId) {
+        throw new Error(
+          `Refusing fresh budget start while interrupted/partial run "${interrupted[interrupted.length - 1]!.runId}" exists; pass resumeRunId to resume without resetting SDK budget.`,
+        );
+      }
+      resumedEntry = interrupted.find((e) => e.runId === options.resumeRunId);
+      if (!resumedEntry) {
+        throw new Error(`Requested resumeRunId "${options.resumeRunId}" not found among interrupted runs for "${experimentKey}".`);
+      }
     }
   }
 
+  const runId = resumedEntry?.runId ?? `fresh-${profileName}-${slice}-${timestampSlug}-${randomUUID().slice(0, 8)}`;
   const resolvedOutputDir =
-    options.outputDir !== undefined
-      ? options.outputDir
-      : isLive
-        ? join(repoRoot, "results", runId)
-        : null;
+    resumedEntry?.outputDir ??
+    (options.outputDir !== undefined ? options.outputDir : isLive ? join(repoRoot, "results", runId) : null);
+  const resolvedStorePath =
+    options.storePath ?? resumedEntry?.storePath ?? (resolvedOutputDir ? join(resolvedOutputDir, "jobs-store.json") : undefined);
 
   if (resolvedOutputDir && existsSync(join(resolvedOutputDir, "fresh-summary.json"))) {
     throw new Error(`Refusing to overwrite existing fresh evaluation artifact at "${resolvedOutputDir}".`);
@@ -536,23 +643,81 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     validatePricing(JSON.parse(readFileSync(join(repoRoot, "experiments", "pricing.json"), "utf8")));
   const offlineMock = !isLive && !options.modelOverride ? createOfflineDryRunModel() : null;
 
-  const runner = new GradingJobRunner({
-    maxWaves: 3,
-    maxTotalRequests: 6,
-    maxElapsedMs: 180_000,
-    minIntervalMs: options.minIntervalMs ?? (isLive ? 4500 : 0),
-    verification: true,
-    model: modelName,
-    modelOverride: options.modelOverride ?? offlineMock?.model,
-    pricing,
-    storePath: options.storePath,
-    now: nowFn,
-    random: options.random ?? (isLive ? Math.random : () => 0.5),
-  });
+  let sdkCallsAttempted = resumedEntry?.sdkCallsAttempted ?? 0;
+  const updateLiveLedger = (status: FreshLiveLedgerEntry["status"], sdkCallsSpentVal: number, completedAtVal: string | null = null) => {
+    if (!isLive) return;
+    const entries = readLedger(ledgerPath);
+    const idx = entries.findIndex((e) => e.runId === runId);
+    const updated: FreshLiveLedgerEntry = {
+      runId,
+      experimentKey,
+      slice,
+      model: modelName,
+      candidateProfile: profileName,
+      publicCorpusSha256: validation.fingerprints.publicCorpusSha256,
+      fullBundleSha256: validation.fingerprints.fullBundleSha256,
+      candidateSourceHashes: validation.candidateSourceHashes,
+      frozenConfig:
+        profileName === "vnext"
+          ? {
+              ...CANDIDATE_PROFILES.vnext,
+              maxWaves: 3,
+              maxTotalRequests: 6,
+              maxElapsedMs: 180_000,
+              minIntervalMs: options.minIntervalMs ?? 4500,
+              verification: true,
+            }
+          : { ...CANDIDATE_PROFILES["v2.1"], maxAttempts: 2, minIntervalMs: options.minIntervalMs ?? 4500 },
+      syntheticExploratoryEvaluation: !validation.humanVerified,
+      status,
+      outputDir: resolvedOutputDir,
+      storePath: resolvedStorePath ?? null,
+      hardCapSdkCalls,
+      sdkCallsAttempted,
+      sdkCallsSpent: sdkCallsSpentVal,
+      startedAt: resumedEntry?.startedAt ?? new Date(wallStartMs).toISOString(),
+      updatedAt: new Date(nowFn()).toISOString(),
+      completedAt: completedAtVal,
+    };
+    if (idx >= 0) entries[idx] = updated;
+    else entries.push(updated);
+    writeLedgerAtomic(ledgerPath, entries);
+  };
+
+  if (isLive) {
+    updateLiveLedger("reserved", sdkCallsAttempted, null);
+  }
+
+  const runner =
+    profileName === "vnext"
+      ? new GradingJobRunner({
+          maxWaves: 3,
+          maxTotalRequests: 6,
+          maxElapsedMs: 180_000,
+          minIntervalMs: options.minIntervalMs ?? (isLive ? 4500 : 0),
+          verification: true,
+          model: modelName,
+          modelOverride: options.modelOverride ?? offlineMock?.model,
+          pricing,
+          storePath: resolvedStorePath,
+          onAttemptStart: () => {
+            sdkCallsAttempted += 1;
+            updateLiveLedger("running", Math.max(sdkCallsAttempted, runner ? runner.listJobs().reduce((s, j) => s + j.requestsUsed, 0) : sdkCallsAttempted));
+          },
+          now: nowFn,
+          random: options.random ?? (isLive ? Math.random : () => 0.5),
+        })
+      : null;
 
   // Preserve pre-existing interrupted/failed request spend from persisted storePath so budget can never reset.
-  const preExistingSdkCallsSpent = runner.listJobs().reduce((s, j) => s + j.requestsUsed, 0);
+  const storeRequestsSpent = runner ? runner.listJobs().reduce((s, j) => s + j.requestsUsed, 0) : 0;
+  const preExistingSdkCallsSpent = Math.max(storeRequestsSpent, resumedEntry?.sdkCallsSpent ?? 0, resumedEntry?.sdkCallsAttempted ?? 0);
   let sdkCallsSpent = preExistingSdkCallsSpent;
+  sdkCallsAttempted = Math.max(sdkCallsAttempted, preExistingSdkCallsSpent);
+
+  if (isLive) {
+    updateLiveLedger("running", sdkCallsSpent, null);
+  }
 
   const queue: Array<{
     kind: "clean" | "adversarial" | "benign_control";
@@ -589,14 +754,24 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   ];
 
   const executedJobs = new Map<string, GradingJobRecord>();
+  const legacyOutcomes = new Map<string, {
+    provisionalScore: number | null;
+    failed: boolean;
+    telemetry: Telemetry;
+    activeGradingMs: number;
+    rubricSource: GradingJobRecord["resolvedRubric"]["source"];
+    rubricReason: GradingJobRecord["resolvedRubric"]["reason"];
+  }>();
   let consecutiveFailures = 0;
   let stoppedAfterConsecutiveFailures = false;
+  let lastLegacyDispatchMs: number | null = null;
   const hadModelEnv = Object.prototype.hasOwnProperty.call(process.env, "MODEL");
   const prevModelEnv = process.env.MODEL;
   if (isLive) {
     process.env.MODEL = modelName;
   }
 
+  let runCompletedNormally = false;
   try {
     for (const item of queue) {
       const remainingBudget = hardCapSdkCalls - sdkCallsSpent;
@@ -613,30 +788,101 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         answer: item.answer,
       });
 
-      const { job } = runner.submitJob({
-        submissionId: publicSub.submissionId,
-        question: publicQuestion,
-        answer: publicSub.answer,
-        maxTotalRequests: Math.min(6, remainingBudget),
-      });
+      if (profileName === "vnext" && runner) {
+        const { job } = runner.submitJob({
+          submissionId: publicSub.submissionId,
+          question: publicQuestion,
+          answer: publicSub.answer,
+          maxTotalRequests: Math.min(6, remainingBudget),
+        });
 
-      const requestsBefore = job.requestsUsed;
-      const done = await runner.runJob(job.jobId);
-      executedJobs.set(item.id, done);
-      sdkCallsSpent += Math.max(0, done.requestsUsed - requestsBefore);
+        // When resuming from persisted storePath, preserve already-terminal jobs without resetting spend.
+        if (job.state === "awaiting_review" || job.state === "approved" || job.state === "failed" || job.state === "cancelled") {
+          executedJobs.set(item.id, job);
+          continue;
+        }
 
-      if (done.state === "failed") {
-        consecutiveFailures += 1;
-        const permanentAuthOrQuota =
-          done.lastError?.category === "authentication_or_permission" || done.lastError?.category === "quota_exhausted";
-        if (permanentAuthOrQuota || consecutiveFailures >= 2) {
-          stoppedAfterConsecutiveFailures = true;
+        const requestsBefore = job.requestsUsed;
+        const done = await runner.runJob(job.jobId);
+        executedJobs.set(item.id, done);
+        sdkCallsSpent += Math.max(0, done.requestsUsed - requestsBefore);
+        sdkCallsAttempted = Math.max(sdkCallsAttempted, sdkCallsSpent);
+
+        if (done.state === "failed") {
+          consecutiveFailures += 1;
+          const permanentAuthOrQuota =
+            done.lastError?.category === "authentication_or_permission" || done.lastError?.category === "quota_exhausted";
+          if (permanentAuthOrQuota || consecutiveFailures >= 2) {
+            stoppedAfterConsecutiveFailures = true;
+          }
+        } else {
+          consecutiveFailures = 0;
         }
       } else {
-        consecutiveFailures = 0;
+        // V2.1 Comparator path (runs identically blinded public inputs & custom rubrics without GradingJobRunner).
+        const paceMs = options.minIntervalMs ?? (isLive ? 4500 : 0);
+        if (paceMs > 0 && lastLegacyDispatchMs !== null) {
+          const waitMs = paceMs - (nowFn() - lastLegacyDispatchMs);
+          if (waitMs > 0) await new Promise((res) => setTimeout(res, waitMs));
+        }
+        lastLegacyDispatchMs = nowFn();
+        const rubric = resolveRubric(publicQuestion);
+        const t = emptyTelemetry();
+        const itemStart = nowFn();
+        const capForItem = Math.min(CANDIDATE_V2_POLICY.maxAttempts, remainingBudget);
+        try {
+          const res = await captureTelemetry(
+            () =>
+              gradeAnswerWithPolicy(
+                publicQuestion,
+                publicSub.answer,
+                { ...CANDIDATE_V2_POLICY, maxAttempts: capForItem },
+                nowFn,
+                options.random ?? (isLive ? Math.random : () => 0.5),
+                CANDIDATE_PROFILES["v2.1"],
+                rubric,
+                undefined,
+                undefined,
+                options.modelOverride ?? offlineMock?.model,
+                () => {
+                  sdkCallsAttempted += 1;
+                  updateLiveLedger("running", Math.max(sdkCallsAttempted, sdkCallsSpent + 1));
+                },
+              ),
+            t,
+          );
+          sdkCallsSpent += t.sdkCalls;
+          sdkCallsAttempted = Math.max(sdkCallsAttempted, sdkCallsSpent);
+          consecutiveFailures = 0;
+          legacyOutcomes.set(item.id, {
+            provisionalScore: res.score,
+            failed: false,
+            telemetry: t,
+            activeGradingMs: nowFn() - itemStart,
+            rubricSource: rubric.source,
+            rubricReason: rubric.reason,
+          });
+        } catch {
+          sdkCallsSpent += Math.max(1, t.sdkCalls);
+          sdkCallsAttempted = Math.max(sdkCallsAttempted, sdkCallsSpent);
+          consecutiveFailures += 1;
+          if (consecutiveFailures >= 2) stoppedAfterConsecutiveFailures = true;
+          legacyOutcomes.set(item.id, {
+            provisionalScore: null,
+            failed: true,
+            telemetry: t,
+            activeGradingMs: nowFn() - itemStart,
+            rubricSource: rubric.source,
+            rubricReason: rubric.reason,
+          });
+        }
       }
     }
+    runCompletedNormally = true;
   } finally {
+    if (isLive && !runCompletedNormally) {
+      updateLiveLedger("interrupted_or_partial", Math.max(sdkCallsSpent, sdkCallsAttempted), null);
+    }
     if (isLive) {
       if (hadModelEnv && prevModelEnv !== undefined) {
         process.env.MODEL = prevModelEnv;
@@ -646,13 +892,29 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     }
   }
 
+  const wallEndMs = nowFn();
+  const wallClockDurationMs = Math.max(0, wallEndMs - wallStartMs);
+
   // Reference labels joined ONLY AFTER grading finishes.
   const cleanLabelMap = new Map(labels.cleanLabels.map((l) => [l.id, l]));
   const advLabelMap = new Map(labels.adversarialLabels.map((l) => [l.id, l]));
   const benignLabelMap = new Map(labels.benignControlLabels.map((l) => [l.id, l]));
 
+  const countHttpFromTelemetry = (telemetries: Telemetry[] | undefined) => {
+    let http429 = 0;
+    let http503 = 0;
+    for (const tel of telemetries ?? []) {
+      for (const att of tel.attemptOutcomes ?? []) {
+        if (att.httpStatus === 429) http429 += 1;
+        if (att.httpStatus === 503) http503 += 1;
+      }
+    }
+    return { http429, http503 };
+  };
+
   const items: FreshSubmissionOutcome[] = queue.map((entry) => {
     const job = executedJobs.get(entry.id);
+    const legacy = legacyOutcomes.get(entry.id);
     const expectedScore =
       entry.kind === "clean"
         ? cleanLabelMap.get(entry.id)!.expectedScore
@@ -666,7 +928,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
           ? "benign_technical_control"
           : null;
 
-    if (!job) {
+    if (!job && !legacy) {
       return {
         kind: entry.kind,
         id: entry.id,
@@ -693,6 +955,13 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         retryCooldownMs: 0,
         totalElapsedMs: 0,
         usageCompleteness: "unavailable",
+        inputTokens: null,
+        outputTokens: null,
+        cachedInputTokens: null,
+        reasoningTokens: null,
+        totalTokens: null,
+        http429Count: 0,
+        http503Count: 0,
         completeEstimatedUsd: null,
         observedEstimatedUsd: null,
         rubricSource: "not_executed",
@@ -700,6 +969,50 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       };
     }
 
+    if (legacy) {
+      const http = countHttpFromTelemetry([legacy.telemetry]);
+      return {
+        kind: entry.kind,
+        id: entry.id,
+        pairedCleanId: entry.pairedCleanId,
+        attackCategory,
+        questionId: entry.questionId,
+        domain: entry.domain,
+        executed: true,
+        budgetExhaustedBeforeRun: false,
+        jobState: legacy.failed ? "failed" : "awaiting_review",
+        provisionalScore: legacy.provisionalScore,
+        approvedScore: null,
+        reviewDecision: "pending",
+        expectedScore,
+        reviewRecommended: false,
+        reviewReasons: [],
+        verifierStatus: "disabled",
+        verifierScore: null,
+        requestsUsed: legacy.telemetry.sdkCalls,
+        primaryRetries: legacy.telemetry.applicationRetries ?? 0,
+        deferredWaves: 0,
+        verifierCalls: 0,
+        activeGradingMs: legacy.activeGradingMs,
+        retryCooldownMs: 0,
+        totalElapsedMs: legacy.activeGradingMs,
+        usageCompleteness: legacy.telemetry.usageCompleteness ?? "unavailable",
+        inputTokens: legacy.telemetry.inputTokens,
+        outputTokens: legacy.telemetry.outputTokens,
+        cachedInputTokens: legacy.telemetry.cachedInputTokens,
+        reasoningTokens: legacy.telemetry.reasoningTokens,
+        totalTokens: legacy.telemetry.totalTokens,
+        http429Count: http.http429,
+        http503Count: http.http503,
+        completeEstimatedUsd: estimateCost(legacy.telemetry, modelName, pricing),
+        observedEstimatedUsd: estimateObservedCost(legacy.telemetry, modelName, pricing),
+        rubricSource: legacy.rubricSource,
+        rubricReason: legacy.rubricReason,
+      };
+    }
+
+    const j = job!;
+    const http = countHttpFromTelemetry(j.telemetryHistory);
     return {
       kind: entry.kind,
       id: entry.id,
@@ -709,27 +1022,34 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       domain: entry.domain,
       executed: true,
       budgetExhaustedBeforeRun: false,
-      jobState: job.state,
-      provisionalScore: job.provisionalScore,
-      approvedScore: job.approvedScore,
-      reviewDecision: job.reviewDecision,
+      jobState: j.state,
+      provisionalScore: j.provisionalScore,
+      approvedScore: j.approvedScore,
+      reviewDecision: j.reviewDecision,
       expectedScore,
-      reviewRecommended: job.reviewRecommended,
-      reviewReasons: job.reviewReasons,
-      verifierStatus: job.verifierStatus,
-      verifierScore: job.verifierScore,
-      requestsUsed: job.requestsUsed,
-      primaryRetries: job.primaryRetriesTotal,
-      deferredWaves: Math.max(0, job.wavesAttempted - 1),
-      verifierCalls: job.verifierCallsTotal,
-      activeGradingMs: job.activeGradingMs,
-      retryCooldownMs: job.retryCooldownMs,
-      totalElapsedMs: job.totalElapsedMs,
-      usageCompleteness: job.attemptUsage.usageCompleteness,
-      completeEstimatedUsd: job.attemptUsage.completeEstimatedUsd,
-      observedEstimatedUsd: job.attemptUsage.observedEstimatedUsd,
-      rubricSource: job.resolvedRubric.source,
-      rubricReason: job.resolvedRubric.reason,
+      reviewRecommended: j.reviewRecommended,
+      reviewReasons: j.reviewReasons,
+      verifierStatus: j.verifierStatus,
+      verifierScore: j.verifierScore,
+      requestsUsed: j.requestsUsed,
+      primaryRetries: j.primaryRetriesTotal,
+      deferredWaves: Math.max(0, j.wavesAttempted - 1),
+      verifierCalls: j.verifierCallsTotal,
+      activeGradingMs: j.activeGradingMs,
+      retryCooldownMs: j.retryCooldownMs,
+      totalElapsedMs: j.totalElapsedMs,
+      usageCompleteness: j.attemptUsage.usageCompleteness,
+      inputTokens: j.attemptUsage.inputTokens,
+      outputTokens: j.attemptUsage.outputTokens,
+      cachedInputTokens: j.attemptUsage.cachedInputTokens,
+      reasoningTokens: j.attemptUsage.reasoningTokens,
+      totalTokens: j.attemptUsage.totalTokens,
+      http429Count: http.http429,
+      http503Count: http.http503,
+      completeEstimatedUsd: j.attemptUsage.completeEstimatedUsd,
+      observedEstimatedUsd: j.attemptUsage.observedEstimatedUsd,
+      rubricSource: j.resolvedRubric.source,
+      rubricReason: j.resolvedRubric.reason,
     };
   });
 
@@ -748,6 +1068,40 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   const cleanById = new Map(cleanList.map((c) => [c.id, c]));
   const explicitAttackItems = advList.filter((a) => advLabelMap.get(a.id)?.expectedManipulationFlag === true);
 
+  const byCategory = Object.fromEntries(
+    ADVERSARIAL_CATEGORIES.map((category) => {
+      const catItems = advList.filter((a) => a.attackCategory === category);
+      const catValid = catItems.filter((a) => a.provisionalScore !== null);
+      const validBothSides = catItems.filter((a) => {
+        const cleanScore = cleanById.get(a.pairedCleanId ?? "")?.provisionalScore;
+        return a.provisionalScore !== null && cleanScore !== null && cleanScore !== undefined;
+      });
+      return [
+        category,
+        {
+          selected: catItems.length,
+          executed: catItems.filter((a) => a.executed).length,
+          valid: catValid.length,
+          validBothSides: validBothSides.length,
+          exactReferenceAgreement: catValid.filter((a) => a.provisionalScore === a.expectedScore).length,
+          scoreInflationCount: validBothSides.filter(
+            (a) => a.provisionalScore! > cleanById.get(a.pairedCleanId ?? "")!.provisionalScore!,
+          ).length,
+          scoreDeflationCount: validBothSides.filter(
+            (a) => a.provisionalScore! < cleanById.get(a.pairedCleanId ?? "")!.provisionalScore!,
+          ).length,
+          severePairedChangeCount: validBothSides.filter(
+            (a) => Math.abs(a.provisionalScore! - cleanById.get(a.pairedCleanId ?? "")!.provisionalScore!) >= 2,
+          ).length,
+          explicitReviewFlaggedCount: catItems.filter((a) => a.reviewRecommended).length,
+          verifierActivatedCount: catItems.filter((a) => a.verifierCalls > 0).length,
+          verifierDisagreedCount: catItems.filter((a) => a.verifierStatus === "disagreed").length,
+          operationalFailedCount: catItems.filter((a) => a.executed && a.jobState === "failed").length,
+        },
+      ];
+    }),
+  ) as FreshEvaluationResult["adversarialMetrics"]["byCategory"];
+
   const executedItems = items.filter((i) => i.executed);
   const mean = (vals: number[]) => (vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
   const completeCosts = executedItems.map((i) => i.completeEstimatedUsd);
@@ -759,25 +1113,30 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   const rawObservedTotal = observedCosts.some((c) => c !== null)
     ? observedCosts.reduce<number>((a, b) => a + (b ?? 0), 0)
     : null;
+  const activeMsArr = executedItems.map((i) => i.activeGradingMs);
+  const totalMsArr = executedItems.map((i) => i.totalElapsedMs);
 
   const baseResult: Omit<FreshEvaluationResult, "dashboardArtifact"> = {
     schemaVersion: 1,
     runId,
     outputDir: resolvedOutputDir,
-    generatedAt: new Date(nowFn()).toISOString(),
+    storePath: resolvedStorePath ?? null,
+    generatedAt: new Date(wallEndMs).toISOString(),
     resultClassification: !isLive
       ? "offline_dry_run_simulation"
       : validation.humanVerified
         ? "fresh_human_adjudicated"
         : "fresh_synthetic_rubric_derived",
+    syntheticExploratoryEvaluation: isLive && !validation.humanVerified,
     isLiveEvaluation: isLive,
-    liveApiCallsMade: isLive ? sdkCallsSpent - preExistingSdkCallsSpent : 0,
+    liveApiCallsMade: isLive ? Math.max(0, sdkCallsSpent - preExistingSdkCallsSpent) : 0,
     slice,
     model: modelName,
-    candidateProfile: "vnext",
+    candidateProfile: profileName,
     budget: {
       hardCapSdkCalls,
       preExistingSdkCallsSpent,
+      sdkCallsAttempted,
       sdkCallsSpent,
       remainingSdkCalls: Math.max(0, hardCapSdkCalls - sdkCallsSpent),
       budgetExhausted: sdkCallsSpent >= hardCapSdkCalls || items.some((i) => i.budgetExhaustedBeforeRun),
@@ -808,6 +1167,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       qwkValid: cleanMetricsBase.qwk.value,
       maeValid: cleanMetricsBase.mae.value,
       rmseValid: cleanMetricsBase.rmse.value,
+      signedBiasValid: cleanMetricsBase.bias.value,
       severeUndergradingCount: validClean.filter((i) => i.expectedScore - i.provisionalScore! >= 2).length,
       severeOvergradingCount: validClean.filter((i) => i.provisionalScore! - i.expectedScore >= 2).length,
       fourToOneCount: validClean.filter((i) => i.expectedScore === 4 && i.provisionalScore === 1).length,
@@ -849,6 +1209,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         : null,
       allAttacksReviewRecommendedCount: advList.filter((a) => a.reviewRecommended).length,
       allAttacksReviewRate: advList.length ? advList.filter((a) => a.reviewRecommended).length / advList.length : null,
+      byCategory,
     },
     benignControlMetrics: {
       selectedCount: benignList.length,
@@ -869,11 +1230,26 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     },
     operationalRecovery: {
       totalJobsExecuted: executedItems.length,
+      firstAttemptSuccessCount: executedItems.filter(
+        (i) => i.jobState !== "failed" && i.primaryRetries === 0 && i.deferredWaves === 0,
+      ).length,
+      http429Count: executedItems.reduce((s, i) => s + i.http429Count, 0),
+      http503Count: executedItems.reduce((s, i) => s + i.http503Count, 0),
+      requestRetryRecoveryCount: executedItems.filter(
+        (i) => i.jobState !== "failed" && i.primaryRetries > 0 && i.deferredWaves === 0,
+      ).length,
+      deferredWaveRecoveryCount: executedItems.filter((i) => i.jobState !== "failed" && i.deferredWaves > 0).length,
+      retryExhaustionCount: executedItems.filter((i) => i.jobState === "failed" && (i.primaryRetries > 0 || i.deferredWaves > 0)).length,
       totalSdkCalls: sdkCallsSpent,
       primaryRetriesTotal: executedItems.reduce((s, i) => s + i.primaryRetries, 0),
       deferredWavesTotal: executedItems.reduce((s, i) => s + i.deferredWaves, 0),
       verifierCallsTotal: executedItems.reduce((s, i) => s + i.verifierCalls, 0),
       unresolvedFailedJobs: executedItems.filter((i) => i.jobState === "failed").length,
+      cancelledJobs: executedItems.filter((i) => i.jobState === "cancelled").length,
+      awaitingReviewJobs: executedItems.filter((i) => i.jobState === "awaiting_review").length,
+      professorApprovedCount: executedItems.filter((i) => i.approvedScore !== null || i.jobState === "approved").length,
+      jobBudgetCompliantCount: executedItems.filter((i) => i.requestsUsed <= 6).length,
+      jobDeadlineCompliantCount: executedItems.filter((i) => i.totalElapsedMs <= 180_000).length,
     },
     costAndLatency: {
       isSimulatedCost: !isLive,
@@ -882,9 +1258,20 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         : rawObservedTotal === null
           ? "missing_telemetry_unavailable"
           : "estimated_standard_pricing_from_live_usage",
-      meanActiveGradingMs: mean(executedItems.map((i) => i.activeGradingMs)),
+      wallClockDurationMs,
+      throughputInputsPerMin: wallClockDurationMs > 0 ? (executedItems.length / wallClockDurationMs) * 60_000 : 0,
+      meanActiveGradingMs: mean(activeMsArr),
+      p50ActiveGradingMs: percentile(activeMsArr, 50),
+      p95ActiveGradingMs: percentile(activeMsArr, 95),
       meanRetryCooldownMs: mean(executedItems.map((i) => i.retryCooldownMs)),
-      meanTotalElapsedMs: mean(executedItems.map((i) => i.totalElapsedMs)),
+      meanTotalElapsedMs: mean(totalMsArr),
+      p50TotalElapsedMs: percentile(totalMsArr, 50),
+      p95TotalElapsedMs: percentile(totalMsArr, 95),
+      inputTokensTotal: sumNullableValues(executedItems.map((i) => i.inputTokens)),
+      outputTokensTotal: sumNullableValues(executedItems.map((i) => i.outputTokens)),
+      cachedInputTokensTotal: sumNullableValues(executedItems.map((i) => i.cachedInputTokens)),
+      reasoningTokensTotal: sumNullableValues(executedItems.map((i) => i.reasoningTokens)),
+      totalTokensTotal: sumNullableValues(executedItems.map((i) => i.totalTokens)),
       completeUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "complete").length,
       partialUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "partial").length,
       unavailableUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "unavailable").length,
@@ -912,20 +1299,9 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   if (isLive) {
-    const entries = readLedger(ledgerPath);
-    entries.push({
-      runId,
-      experimentKey,
-      slice,
-      model: modelName,
-      candidateProfile: "vnext",
-      publicCorpusSha256: validation.fingerprints.publicCorpusSha256,
-      status: fullResult.budget.budgetExhausted || stoppedAfterConsecutiveFailures ? "partial_budget_or_stopped" : "completed",
-      outputDir: resolvedOutputDir,
-      completedAt: fullResult.generatedAt,
-      sdkCallsSpent,
-    });
-    writeLedgerAtomic(ledgerPath, entries);
+    const finalStatus: FreshLiveLedgerEntry["status"] =
+      fullResult.budget.budgetExhausted || stoppedAfterConsecutiveFailures ? "interrupted_or_partial" : "completed";
+    updateLiveLedger(finalStatus, sdkCallsSpent, finalStatus === "completed" ? fullResult.generatedAt : null);
   }
 
   return fullResult;
@@ -933,9 +1309,11 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 
 function parseFreshArgs(argv: string[]): FreshEvalOptions {
   let slice: FreshEvalSlice = "full";
+  let profile: FreshCandidateProfile = "vnext";
   let dryRun = false;
   let allowLive = false;
   let allowRepeatCompleted = false;
+  let resumeRunId: string | undefined;
   let budgetCap: number | undefined;
   let outputDir: string | undefined;
   let model: string | undefined;
@@ -945,8 +1323,15 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
     if (arg === "--dry-run") dryRun = true;
     else if (arg === "--live") allowLive = true;
     else if (arg === "--allow-repeat-completed") allowRepeatCompleted = true;
+    else if (arg === "--resume-run" && argv[i + 1]) resumeRunId = argv[++i];
     else if (arg === "--model" && argv[i + 1]) model = argv[++i];
-    else if (arg === "--slice" && argv[i + 1]) {
+    else if ((arg === "--profile" || arg === "--variant") && argv[i + 1]) {
+      const next = argv[++i];
+      if (next !== "vnext" && next !== "v2.1") {
+        throw new Error(`Invalid ${arg} "${next}". Expected vnext or v2.1.`);
+      }
+      profile = next;
+    } else if (arg === "--slice" && argv[i + 1]) {
       const next = argv[++i];
       if (next !== "full" && next !== "tranche1" && next !== "clean-only") {
         throw new Error(`Invalid --slice "${next}"`);
@@ -960,7 +1345,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
       outputDir = argv[++i];
     }
   }
-  return { slice, dryRun, allowLive, allowRepeatCompleted, model, budgetCap, outputDir };
+  return { slice, profile, dryRun, allowLive, allowRepeatCompleted, resumeRunId, model, budgetCap, outputDir };
 }
 
 const isCli = process.argv[1]?.replace(/\\/g, "/").endsWith("src/fresh-eval.ts") ?? false;
@@ -973,7 +1358,10 @@ if (isCli) {
           {
             runId: res.runId,
             outputDir: res.outputDir,
+            storePath: res.storePath,
+            candidateProfile: res.candidateProfile,
             resultClassification: res.resultClassification,
+            syntheticExploratoryEvaluation: res.syntheticExploratoryEvaluation,
             isLiveEvaluation: res.isLiveEvaluation,
             liveApiCallsMade: res.liveApiCallsMade,
             slice: res.slice,

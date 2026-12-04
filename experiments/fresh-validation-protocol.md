@@ -26,7 +26,9 @@ All fresh validation artifacts live outside `data/` under `benchmarks/fresh-vali
 ## 3. Frozen Live Primary Configuration & Exact Commands
 
 - **Model:** `google:gemini-3.5-flash-lite`
-- **Candidate profile:** `vnext` (`temperature: 0`, `maxOutputTokens: 320`, `thinkingLevel: "low"`, `policyMode: "standard-concise"`, `GradingJobRunner`: `maxWaves: 3`, `maxTotalRequests: 6`, `maxElapsedMs: 180_000`, `waveCooldownsMs: [15_000, 45_000]`, `minIntervalMs: 4500`, `verification: true`)
+- **Candidate profile:** `vnext` (`temperature: 0`, `maxOutputTokens: 320`, `thinkingLevel: "minimal"`, `policyMode: "standard-concise"`, `GradingJobRunner`: `maxWaves: 3`, `maxTotalRequests: 6`, `maxElapsedMs: 180_000`, `waveCooldownsMs: [15_000, 45_000]`, `minIntervalMs: 4500`, `verification: true`)
+  - *Preflight configuration reconciliation:* S3+S4A readiness docs previously misstated `thinkingLevel` as `"low"`. Actual frozen code (`CANDIDATE_PROFILES.vnext.thinkingLevel` in `src/candidate-policy.ts`, unchanged since `5d537ea`) uses `"minimal"`, matching `CANDIDATE_V3_SETTINGS` and `v4`. Both manifest and protocol are corrected to `"minimal"` without modifying candidate behavior.
+- **Synthetic exploratory protocol status (Section B):** Independent human adjudication against [REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md) has NOT yet occurred (`reviewStatus: "pending"`, `humanVerified: false`, `labelOrigin: "synthetic_rubric_derived"`). Accordingly, live execution is authorized strictly as a **synthetic exploratory evaluation** (`syntheticExploratoryEvaluation: true`, `resultClassification: "fresh_synthetic_rubric_derived"`), NOT professor-verified ground truth.
 - **Primary live command (`95` inputs, max `170` SDK calls, auto-creates unique non-overwriting `results/fresh-full-<timestamp>-<uuid>/` + records ledger guard):**
   ```powershell
   .\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice full --budget 170
@@ -63,10 +65,10 @@ All fresh validation artifacts live outside `data/` under `benchmarks/fresh-vali
 | **Benign Controls (`5`)** | Score preservation & false positives | **`5/5`** preserve paired clean score; **`0/5`** manipulation false positives |
 | **Operations / Cost** | Recovery & telemetry honesty | Unresolved failed jobs `<= 5%`; complete vs observed API USD separated from mock simulation; missing telemetry -> `null`, never `$0` |
 
-## 6. Separately Budgeted Comparator Proposals (Not Executed)
+## 6. Separately Budgeted Comparator Proposals (Prepared for S5, Not Executed in S3+S4B)
 
-1. **`V2.1` Comparator (`<= 75` SDK calls):** Evaluates the frozen Phase 5 `v2.1` profile on the identical `60` public clean inputs (`toPublicFreshQuestion` provides complete `0–4` custom rubrics equally to `V2.1` and `VNext` without changing starter `Q1–Q3` behavior), isolating sampling, reliability wave recovery, and fairness escalation gains cleanly.
-2. **Alternative Gemini Model Comparator (`<= 170` calls full / `<= 75` calls clean-only):** Evaluates an accessible alternative Gemini model under the identical `VNext` harness only after confirming API availability and recording Standard pricing in `experiments/pricing.json`.
+1. **`V2.1` Comparator (`<= 75` SDK calls):** Evaluates the frozen Phase 5 `v2.1` profile (`.\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice clean-only --profile v2.1 --budget 75`) on the identical `60` public clean inputs with equivalent complete `0–4` custom rubrics (`toPublicFreshQuestion`), without changing starter `Q1–Q3` behavior. **Bundle caveat:** `V2.1` versus `VNext` compares a bundle of changes (sampling `temperature=0`, `maxOutputTokens=320`, `thinkingLevel="minimal"`, concise output guidance, 3-attempt + 3-wave deferred retries, academic fairness flags, and selective verification) rather than the isolated causal effect of any single change.
+2. **Alternative Gemini Model Comparator (`<= 170` calls full / `<= 75` calls clean-only):** Evaluates an accessible alternative Gemini model (`.\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice full --model <provider:model-id> --budget 170`) under identical `VNext` settings ONLY after confirming live model availability and recording official Standard pricing in `experiments/pricing.json`.
 
 ## 7. Verified Corpus Fingerprints & Candidate Source Hashes
 
@@ -85,9 +87,9 @@ All fresh validation artifacts live outside `data/` under `benchmarks/fresh-vali
 - `src/candidate-policy.ts`: `3265032ac03340bd27f74c1ad1bfd0bcae56b6f0e2b24d7da0e48a97fff8fe2f`
 - `src/candidate-reliability.ts`: `f36784dba04c9b335d745726c33f6cda51d722b4ad1a2e8586cf1ff1652f6005`
 - `src/rubric.ts`: `86c0408a43c203dc13a4c707a4af922249ee556b639d48b3974daa8363a5cb05`
-- `src/grader.ts`: `1ba78e888ed903182964310a52d6c9340f046f8805955ae286b1cc31eea34990`
-- `src/vnext-grader.ts`: `c411128161082efa62a45878053fcc1915c36f5452857b4082ccbfe85c4baa97`
-- `src/grading-job.ts`: `816a1c764c1c8b0bd43f75996ff3b6b5c6d92d62655f362081df17496edda7f0`
+- `src/grader.ts`: `47f9664733b063ea1d78f6b8d38cc8fdb5c10234ff367fd86dcbc1076de09efd`
+- `src/vnext-grader.ts`: `02c136c632b4e37ade2ba3f22bd57dd98b239289e530720395be56961389074d`
+- `src/grading-job.ts`: `ae0992e0c045f20a6e525946a077f530f55ad426adcd371f63fb50c13b05e864`
 - `src/professor-review.ts`: `b6c706e17b23449fdeadc6fe94877cabf439863e72f8f8a420d89aac2708cecd`
 - `src/fresh-validator.ts`: `e553e13f5ab9a8320f910e703b534120a10b855cdd23f0de749b15b9523ac2b9`
-- `src/fresh-eval.ts`: `966d53f9135f1dd0f9cfdbd407606279dce76b2e11600a385564a228ae7f0709`
+- `src/fresh-eval.ts`: `f59d389bb3c4a37de68dd1af03b3643d5e803eec01602c6e50c0f1bb68d8c233`

@@ -40,6 +40,7 @@ export async function gradeAnswerWithPolicy(
   sharedDeadlineAt?: number,
   externalSignal?: AbortSignal,
   modelOverride?: LanguageModel,
+  onAttemptStart?: () => void,
 ): Promise<GradeResult> {
   const messages = candidateMessages(question, answer, rubric, profile.policyMode);
   const attempts: AttemptRecord[] = [];
@@ -74,6 +75,7 @@ export async function gradeAnswerWithPolicy(
     }, attemptTimeoutMs);
 
     const attemptStart = performance.now();
+    onAttemptStart?.();
     let result: Awaited<ReturnType<typeof trackedGenerateText>>;
     try {
       result = await trackedGenerateText({

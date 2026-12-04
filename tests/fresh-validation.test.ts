@@ -108,6 +108,7 @@ describe("S3 + S4 Final Validation Readiness Audit (95 Inputs & Integrity Guards
 
     expect(Object.keys(res.dashboardArtifact).sort()).toEqual(
       [
+        "adversarialCategories",
         "benchmarkProvenance",
         "benignControls",
         "cleanVsAdversarialPairs",
@@ -236,6 +237,80 @@ describe("S3 + S4 Final Validation Readiness Audit (95 Inputs & Integrity Guards
           ledgerPath,
         }),
       ).rejects.toThrow("Refusing to repeat completed fresh live experiment");
+
+      // 5. Concurrent reserved/running live execution is rejected
+      const activeEntry: FreshLiveLedgerEntry = { ...entry, runId: "active-run", status: "running", completedAt: null };
+      writeFileSync(ledgerPath, JSON.stringify([activeEntry], null, 2), "utf8");
+      await expect(
+        runFreshEvaluation({ slice: "full", allowLive: true, dryRun: false, ledgerPath }),
+      ).rejects.toThrow("Refusing concurrent live execution");
+
+      // 6. Interrupted live run cannot accidentally restart with a fresh budget
+      const interruptedEntry: FreshLiveLedgerEntry = {
+        ...entry,
+        runId: "interrupted-run",
+        status: "interrupted_or_partial",
+        completedAt: null,
+        sdkCallsSpent: 22,
+      };
+      writeFileSync(ledgerPath, JSON.stringify([interruptedEntry], null, 2), "utf8");
+      await expect(
+        runFreshEvaluation({ slice: "full", allowLive: true, dryRun: false, ledgerPath }),
+      ).rejects.toThrow("Refusing fresh budget start while interrupted/partial run");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("accounts SDK attempts BEFORE network completion in durable store and supports V2.1 comparator CLI mode offline", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "scholera-preattempt-"));
+    try {
+      const storePath = join(dir, "jobs.json");
+      const questions = JSON.parse(
+        readFileSync(join(process.cwd(), "benchmarks", "fresh-validation", "questions.json"), "utf8"),
+      ) as FreshQuestion[];
+      let observedStoreDuringFetch = 0;
+      const inspectProvider = createGoogleGenerativeAI({
+        apiKey: "offline-inspect",
+        fetch: async () => {
+          const persisted = JSON.parse(readFileSync(storePath, "utf8")) as Array<{ requestsUsed: number }>;
+          observedStoreDuringFetch = persisted[0]?.requestsUsed ?? 0;
+          return new Response(
+            JSON.stringify({
+              candidates: [{ content: { role: "model", parts: [{ text: '{"score":3,"demonstratedConcepts":["c"],"missingCriteria":[],"explanation":"ok"}' }] }, finishReason: "STOP" }],
+              usageMetadata: { promptTokenCount: 100, candidatesTokenCount: 30, totalTokenCount: 130 },
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        },
+      });
+      const runner = new GradingJobRunner({
+        storePath,
+        modelOverride: inspectProvider("gemini-3.5-flash-lite"),
+      });
+      const { job } = runner.submitJob({
+        submissionId: "preattempt-check",
+        question: toPublicFreshQuestion(questions[0]!),
+        answer: "Binary heap answer.",
+      });
+      const done = await runner.runJob(job.jobId);
+      expect(observedStoreDuringFetch).toBe(1);
+      expect(done.requestsUsed).toBe(1);
+
+      // Verify V2.1 comparator execution on clean-only subset offline
+      const v21Res = await runFreshEvaluation({
+        slice: "clean-only",
+        profile: "v2.1",
+        dryRun: true,
+        budgetCap: 75,
+        minIntervalMs: 0,
+        random: () => 0.5,
+      });
+      expect(v21Res.candidateProfile).toBe("v2.1");
+      expect(v21Res.cleanMetrics.selectedCount).toBe(60);
+      expect(v21Res.adversarialMetrics.selectedCount).toBe(0);
+      expect(v21Res.benignControlMetrics.selectedCount).toBe(0);
+      expect(v21Res.liveApiCallsMade).toBe(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
