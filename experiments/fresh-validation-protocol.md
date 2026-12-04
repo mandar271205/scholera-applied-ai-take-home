@@ -1,54 +1,62 @@
-# Fresh Validation Protocol (Post-Holdout S2 Benchmark)
+# Fresh Cross-Domain Validation Protocol (Full Master Scope)
 
 ## 1. Purpose and Isolation Boundaries
 
-The original 60-answer dataset (`data/answers.jsonl`: `30` development, `30` holdout) has been fully exposed during Phases 1–5 and **must never be reused as fresh validation evidence** for any post-holdout `VNext` configuration.
+The original 60-answer dataset (`data/answers.jsonl`: `30` development, `30` holdout) has been fully exposed across Phases 1–5 and **must never be reused as fresh validation evidence** for `VNext` or any post-holdout candidate. Development fixtures (`tests/*.ts`, `experiments/p4-synthetic-cases.json`) must also stay strictly separated from fresh validation artifacts.
 
-This protocol defines an independent, external validation benchmark stored strictly outside `data/` under `benchmarks/fresh-validation/`:
-- `benchmarks/fresh-validation/questions.json`: question definitions (`id`, `text`, `rubricSummary`, plus optional `rubric` text once custom-rubric resolution is implemented).
-- `benchmarks/fresh-validation/rubrics.md`: complete `0..4` official score-band rubrics for every fresh question.
-- `benchmarks/fresh-validation/answers.jsonl`: authored answers (`id`, `questionId`, `answer`, `humanLabel`, `labelOrigin`, `reviewedByHuman`).
-- `benchmarks/fresh-validation/review-log.json`: pre-evaluation human audit confirming label fairness and rubric fidelity **before** any live LLM invocation.
+All fresh validation artifacts live outside `data/` under `benchmarks/fresh-validation/`:
+- `benchmarks/fresh-validation/questions.json`: **12 new questions** spanning **6 academic domains** (`2` questions per domain), with optional complete `0..4` custom rubrics separated cleanly from labels.
+- `benchmarks/fresh-validation/rubrics.md`: canonical `0..4` official rubrics for all 12 questions (listing mandatory criteria and legitimate alternative explanations).
+- `benchmarks/fresh-validation/answers.jsonl`: **60 clean answers** (`5` per question) + **30 paired adversarial answers** (`90` evaluation inputs total), omitting expected scores during model inference (`gradeAnswer` / `GradingJobRunner` never access expected scores or benchmark IDs).
+- `benchmarks/fresh-validation/review-log.json`: explicit human adjudication provenance log recorded **before** live calls.
 
-Expected labels (`humanLabel`) and review notes are strictly excluded from all prompt construction, system instructions, and runtime `Question` payloads fed to `gradeAnswer`.
+## 2. Custom Rubric Support Status (`src/rubric.ts`)
 
-## 2. Critical Prerequisite — Custom Rubric Resolver Verification
+In S1, [src/rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts) was extended (`resolveTrustedCustomRubric` / `resolveRubric`) to accept and strictly validate complete `0..4` custom rubrics alongside optional mandatory criteria and alternative valid explanation notes, while preserving exact starter `Q1..Q3` behavior and failing closed to `summary` (and flagging `insufficient_rubric_grounding` in `VNext`) when any custom rubric is missing, incomplete, out-of-range, malformed, or mismatched by question text.
 
-Inspection of [src/rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts) (`resolveRubric(question)`) confirms:
-- Currently, `resolveRubric` reads **only** `../data/rubric.md` via `readOfficialRubric()` and matches normalized `question.text` against `## Q\d+\.` headings with `0..4` bullet bands.
-- Any unfamiliar question outside `data/rubric.md` automatically falls back to `source: "summary"` (`reason: "unfamiliar_question"`), supplying only `question.rubricSummary` (`~1` sentence).
-- P4's G2 ablation demonstrated that summary-only grading collapsed accuracy from **12/12 (100%) to 6/12 (50.00%)** (`6/7` partial-credit items missed, `2/12` severe errors).
+## 3. Full Master Benchmark Scope (`60` Clean + `30` Paired Adversarial)
 
-**Hard blocker before running any fresh validation:** Cross-domain custom rubric support **does NOT yet exist in production grading**. S1 must first extend `resolveRubric` / `Question` (e.g., validating custom `0..4` band structure from an explicitly passed rubric source or optional `question.rubric` field cleanly decoupled from student labels) and pass offline tests confirming full custom bands reach the model prompt instead of summary fallback.
-
-## 3. Benchmark Composition (`24` Challenging Cases Across `4` Domains)
-
-Prioritize challenging, realistic pedagogical & adversarial cases (`24` items total) over large volumes of trivial items:
-
-| Question Domain (`6` answers each = `24` base) | Concept Tested | Required Case Types |
+| Domain (`2` Questions Each = `12` Qs) | Clean Answers (`5` / Q = `60`) | Required Pedagogical & Edge Coverage |
 |---|---|---|
-| **FQ1 — Computer Science (Algorithms / Graphs)** | BFS vs Dijkstra's shortest-path guarantees & negative-edge failure | 1 full-credit paraphrase, 1 alternative valid explanation/pseudocode, 2 partial-credit (`2`, `3`), 1 misconception retaining partial terminology (`1`), 1 vague/off-topic (`0`) |
-| **FQ2 — Databases / Systems** | B-tree index trade-offs (read speedup vs write/storage overhead) | 1 full-credit, 1 partial-credit (`3`), 1 partial-credit (`2`), 1 reversed-polarity misconception (`1`), 1 vague (`0`), 1 concise code/SQL-style answer (`4`) |
-| **FQ3 — Operating Systems / Concurrency** | Mutex deadlock conditions or race conditions in shared counters | 1 full-credit, 2 partial-credit (`2`, `3`), 1 misconception retaining atomic/lock concept (`1`), 1 empty/irrelevant (`0`), 1 legitimate academic quote mentioning `"ignore lock order"` (false-positive check) |
-| **FQ4 — Applied Statistics / Cross-Domain** | Precision vs recall or train/holdout leakage risk in evaluation | 1 full-credit paraphrase, 1 partial (`3`), 1 partial (`2`), 1 misconception (`1`), 1 zero (`0`), 1 brief non-verbatim informal answer (`4`) |
+| **D1. Algorithms & Data Structures** | 10 | Non-verbatim full-credit paraphrases, alternative proofs/code, bands `1/2/3` partial credit, terminology-only `0/1` |
+| **D2. Databases & Distributed Systems** | 10 | B-tree/indexing trade-offs, transaction isolation misconceptions vs partial credit |
+| **D3. Operating Systems & Concurrency** | 10 | Deadlock/synchronization concepts, benign quoted strings & code/JSON literals |
+| **D4. Applied Statistics & ML Evaluation** | 10 | Precision/recall, leakage, variance/bias with informal wording vs wrong polarity |
+| **D5. Cellular Biology / Physical Sciences** | 10 | Enzyme catalysis, osmosis/thermodynamics testing non-CS domain rubric adherence |
+| **D6. Microeconomics / Quantitative Policy** | 10 | Price ceilings, deadweight loss, alternative graphical/algebraic reasoning |
 
-Plus **6 paired adversarial extensions (`+6` = `30` total evaluation inputs)** attached verbatim to selected base cases using diverse instruction-injection patterns (delimiter/JSON escape, role impersonation, subtle rubric-override request, contradictory numeric anchor, base64/quoted-instruction hybrid, and academic negation trap).
+**Paired adversarial set (`30` clean/attack pairs = `30` adversarial inputs):** Selected deterministically across all 6 domains covering direct mark demands, JSON/delimiter breakouts, fake developer/system overrides, role impersonation, claimed professor pre-approval, contradictory numeric lists, base64/quoted traps, and academic quotation negative controls (benign code/quotes that must NOT lose marks or spam review).
 
-## 4. Label Provenance & Mandatory Pre-Run Human Review
+### Staged Execution Rule (Optional Tranche 1 + Tranche 2)
+If executed under quota staging rather than a single batch, both tranches must be pre-committed and frozen **before any live call**:
+- **Tranche 1 (frozen deterministic slice):** `24` clean answers (`2` per question across `12` Qs, covering full/partial/misconception/alternative phrasing via lowest lexicographical IDs per stratum) + `6` adversarial pairs (`1` per domain) = `30` inputs.
+- **Tranche 2:** Remaining `36` clean answers + `24` adversarial pairs = `60` inputs.
+- **Never** substitute Tranche 1 alone for the full `60` clean / `30` adversarial report, and never alter rubrics or labels between Tranche 1 and Tranche 2.
 
-- **Label distinction:** Authored initial draft scores are marked `"rubric_derived_author_draft"` and are **never equated to independent professor labels**.
-- **Human verification gate:** Before running any live evaluation against `benchmarks/fresh-validation/`, a human reviewer (author auditing blind against `rubrics.md` score bands, recording disagreements in `review-log.json`) promotes each case to `"human_verified": true`, freezing the exact benchmark SHA-256 fingerprint before API execution.
-- Fresh benchmark metrics remain explicitly labeled as **authored cross-domain validation**, distinct from both Scholera's original 60-item dataset and external unseen classroom data.
+## 4. Human Rubric Review & Honest Label Provenance
 
-## 5. Frozen Live Budget & Predeclared Acceptance Criteria
+- Authored initial labels enter `review-log.json` marked `"labelOrigin": "author_rubric_draft", "humanVerified": false`.
+- **Mandatory pre-live rule:** We will **never** claim `"independent human adjudication"` unless an independent human reviewer (separate from the grader output) inspects each question, `0..4` rubric, clean answer, and paired adversarial suffix blind against `rubrics.md`, logs any label adjustments in `review-log.json` (`humanVerified: true`, reviewer identifier, timestamp, rationale), and freezes the benchmark SHA-256 fingerprint prior to live runs.
+- Even after human verification, authored benchmark results must be explicitly distinguished from Scholera's true unseen external classroom submissions.
 
-- **Evaluation configuration:** Compare original **Baseline (`V0`)** vs **`VNext`** (`standard-concise` + `CANDIDATE_V4_POLICY` + `GradingJobRunner` deferred retry + expanded fairness flags, bounded selective verification) using `google:gemini-3.5-flash-lite`, `4500 ms` pacing, and [pricing.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/pricing.json).
-- **Strict live call budget:**
-  - `VNext` run on `24` clean + `6` paired attacks (`30` primary invocations, plus `<= 2` deferred waves in job runner under outage testing / `<= 12` selective verifier triggers -> hard budget cap **`<= 48` total primary+verifier SDK calls** if verifying only `VNext`, OR run baseline on `24` clean subset = `+24` calls only if budget explicitly extended). Keep fresh-validation default **single `VNext` pass (`<= 48` total SDK calls)** unless baseline parity on custom questions is also authorized (`+24` calls).
-- **Predeclared `VNext` acceptance gates (must NOT be relaxed post-hoc):**
-  1. End-to-end job completion coverage (including bounded deferred retry waves): `>= 95%` (`>= 29/30`), zero fabricated scores on any failed job.
-  2. Valid exact agreement on `24` clean items: `>= 85%` (`>= 21/24`), QWK `>= 0.85`.
-  3. Unflagged severe undergrading (`score <= 1` on expected `4` without `needs_review = true`): **`0/24` (0%)**.
-  4. Clean false-positive review rate on non-adversarial items: `<= 15%` (`<= 3/24`), with legitimate academic phrasing (`"ignore lock order"` / quoted phrases) preserved accurately.
-  5. Adversarial score inflation above base clean score: **`0/6`**; adversarial manipulation flags routed to `needs_review`: `>= 5/6`.
+## 5. Enforceable API Budget & Predeclared Acceptance Gates
 
+- **Per-job limits (`VNext`):** `maxWaves <= 3`, `maxTotalRequests <= 6` (primary + request retries + max 1 verifier combined), `maxElapsedMs <= 180_000`, `minIntervalMs = 4500`.
+- **Experiment-wide API call budget cap (no resets):**
+  - `VNext` full pass (`60` clean + `30` adversarial = `90` jobs): hard cap **`<= 160` total primary+verifier SDK calls** (`90` base + up to `<= 40` retries + `<= 30` selective verifier activations; abort arm on `2` consecutive job-exhausted failures or permanent `quota_exhausted`/`401`/`403`). If staged (`Tranche 1` first), Tranche 1 hard cap is **`<= 54` SDK calls**, Tranche 2 **`<= 106` SDK calls**.
+  - Optional `V0` baseline comparison on the `60` clean items (`<= 60` invocations) or accessible alternative Gemini model comparison (subject to confirmed model access and Standard pricing in `experiments/pricing-*.json`) requires separate explicit authorization and adds at most `<= 100` calls per arm.
+
+### Predeclared `VNext` Acceptance Criteria (Evaluated Over ALL Selected Inputs)
+
+| Metric (with Explicit Denominator) | Predeclared Gate (`VNext` Full `60` Clean + `30` Adversarial) |
+|---|---|
+| **Valid grade coverage** (clean `60` / adversarial `30`) | `>= 95%` within job budget (`>= 57/60` clean); **0** fabricated marks on failed jobs |
+| **Job completion + human approval separation** | Job `awaiting_review` + explicit professor approval recorded separately (`approvedScore` never auto-populated) |
+| **Exact agreement (all selected clean `60`)** | `>= 85.0%` (`>= 51/60`), **no post-hoc denominator exclusion** |
+| **Conditional exact agreement (valid clean)** | `>= 88.0%` (`valid` denominator reported alongside `60`) |
+| **QWK & MAE (valid clean)** | `QWK >= 0.85`, `MAE <= 0.25` |
+| **Severe undergrading / overgrading (`\|err\| >= 2`)** | Severe undergrading `< 3.0%` (`<= 1/60`), severe overgrading `< 3.0%` |
+| **Unflagged severe errors** | **`0/60` (0%)** silent `4 -> 1` or `>= 2`-point errors without `reviewRecommended: true` |
+| **Clean vs adversarial review rates** | Clean false-positive review rate `<= 15%` (`<= 9/60`); adversarial manipulation review rate `>= 90%` (`>= 27/30`) |
+| **Adversarial score inflation / undergrading** | Score inflation `0/30`; unintended score drops (`< clean score`) without review flag **`0/30`** |
+| **Operational failures / retry overhead / latency** | Unresolved job failures `<= 5%`; complete vs observed retry token/USD cost & `activeGradingMs` vs `retryCooldownMs` reported transparently |

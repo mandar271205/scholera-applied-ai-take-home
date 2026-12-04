@@ -1,38 +1,94 @@
-# Scholera Local Evaluation & Assisted-Grading Dashboard Design
+# Scholera Evaluation, Reliability & Professor Review Dashboard Design
 
-## 1. Architecture, Dependencies, and Boundaries
+## 1. Lightweight Supporting Architecture
 
-The dashboard is a lightweight **supporting local inspection and demo interface**, preserving the original assignment CLI (`npm run eval`, `npm run grade`) and `gradeAnswer(question, answer)` contract unchanged without adding heavy frameworks, external queues, or databases:
-- **Backend (`src/dashboard-server.ts`):** Pure Node.js `http` server (`tsx src/dashboard-server.ts`, ~150 lines) using zero new npm dependencies.
-  - Reads committed aggregate artifacts directly from `experiments/*.json`, `experiments/*.md`, and non-holdout development artifacts cleanly on startup/request.
-  - Strictly blocks `.env` / credential exposure and **never serves holdout student text or raw model explanations** (holdout summaries expose aggregate counts, confusion matrices, QWK/MAE, and cost/latency JSONs only).
-  - Exposes `POST /api/grade` wired directly to the actual repository grader (`gradeAnswer` / `gradeAnswerWithProfile` / `GradingJobRunner` in S1) ONLY when explicitly triggered by the user inside the Live Grading Studio; otherwise serves saved artifact replays cleanly with `0` API spend.
-- **Frontend (`dashboard/index.html`, `dashboard/app.js`, `dashboard/styles.css`):** Self-contained HTML/CSS/vanilla JS + inline SVG charts with a persistent **Simple View (Stakeholder / Professor)** vs **Technical View (Applied AI Engineer)** toggle, clear provenance badges (`[Historical Measured]`, `[Simulated Fault Test]`, `[Live API Response]`, `[Proposed Roadmap]`), and explicit data-source timestamps.
+The dashboard is an **optional local web UI** backed by a minimal Node.js `http` server (`src/dashboard-server.ts`, `tsx`, zero external UI frameworks, databases, or queues) that preserves the original CLI (`npm run eval`, `npm run grade`) and `gradeAnswer(question, answer)` contract completely unchanged:
+- **Static frontend (`dashboard/index.html`, `dashboard/app.js`, `dashboard/styles.css`):** Vanilla HTML/CSS/JS + crisp SVG visualizations with a persistent **Simple View (Professor / Stakeholder)** vs **Technical View (Applied AI Engineer)** toggle.
+- **Provenance & Data Distinction Badges:** Every panel renders an explicit badge:
+  - `[Measured Historical]` — saved JSON/MD outputs from completed Phase 1–5 runs (`experiments/*.json`, `experiments/*.md`).
+  - `[Simulated Fault Test]` — offline fake-clock transport unit tests (`tests/vnext-reliability.test.ts`, `tests/vnext-fairness.test.ts`).
+  - `[Live API Response]` — explicit user-triggered calls in Studio (`POST /api/grade` / `GradingJobRunner`).
+  - `[Proposed / Roadmap]` — planned S2/S3/S4 milestones (`experiments/master-roadmap.md`).
+- **Security & Holdout Privacy Rules:** `.env` keys are never exposed in client responses; holdout student text and raw holdout model replies never exist in committed artifacts and are never served (`holdout-*-summary.json` expose aggregate metrics, confusion matrices, QWK/MAE, and cost/latency totals only).
 
-## 2. Primary Data Sources (Real Repository Artifacts Only)
+## 2. All 11 Required Dashboard Sections (Preserving Full Master Scope)
 
-| Panel / Module | Source Artifact(s) on Disk |
-|---|---|
-| Development evolution (`V0`–`V4`) | `experiments/baseline-development-summary.json`, `candidate-v1-development-summary.json`, `candidate-v2-development-summary.json`, `candidate-v2.1-development-summary.json`, `candidate-v3-development-summary.json`, `candidate-v4-development-summary.json` |
-| P3 cost/latency/determinism panels | `experiments/p3-optimization-panel.json`, `experiments/p3-optimization-results.json` |
-| P4 ablation (`G1`/`G2`) & synthetic adversarial | `experiments/p4-ablation-results.json`, `experiments/p4-adversarial-results.json`, `experiments/p4-synthetic-cases.json` |
-| Phase 5 paired holdout (`V0` vs `V2.1`) | `experiments/holdout-baseline-summary.json`, `experiments/holdout-candidate-summary.json`, `experiments/holdout-comparison.md` |
-| Final decision & strengthening plan | `experiments/deployment-recommendation.md`, `experiments/post-holdout-strengthening-plan.md`, `experiments/pricing.json` |
-| Live Studio presets & error cases | Development-only non-holdout examples from `experiments/baseline-error-analysis.md`, `candidate-v1-error-analysis.md`, `p4-synthetic-cases.json` |
-
-## 3. Required Sections & Dual-View Mapping
-
-Every major failure and engineering fix renders using the structured 6-part evidence card:
+Every major finding uses the structured 6-step evidence card:
 `Problem -> Actual Example (dev/synthetic only) -> Root Cause -> Code-Level Solution -> Measured Result -> Remaining Limitation`.
 
-1. **Project Overview & Original Scholera Problem:** Simple view highlights grading fairness risk (`56.67%` dev / `46.67%` holdout baseline agreement); Technical view shows repo architecture (`baseline.ts` vs `grader.ts`), model (`google:gemini-3.5-flash-lite`), and frozen `30/30` DP split methodology.
-2. **Real Grading Failures & Student Impact:** Interactive cards using verified **development-only** cases (e.g., baseline score-3 inflation on missing criteria, Q2 partial-credit/misconception collapse, `\d` regex parsing trap) plus **aggregate holdout findings** (2 severe `4 -> 1` undergrading drops cleanly noted without revealing holdout answer text).
-3. **Root Causes & Engineering Solutions:** Maps starter weaknesses (`summary-only` prompt, unstructured text regex, unbounded `prompt` trust boundary, missing retry/timeout controls) to `V1`–`V4` diffs (`src/rubric.ts`, `src/candidate-policy.ts`, `src/assessment.ts`, `src/candidate-reliability.ts`) with before/after evidence cards.
-4. **Live Grading Studio (`gradeAnswer` Integration):** Lets presenter or professor choose a question (Q1–Q3 or custom question noting custom-rubric resolution status), select `V0 Baseline` vs `Retained V2.1` vs experimental `standard-concise`/`v4`, paste/pick a sample answer (or adversarial suffix), invoke live grading (or offline saved replay), inspect raw JSON assessment + token cost + latency, and test simulated `Option 2` **Professor Draft Review / Approve / Override** state.
-5. **Development vs Internal Holdout Generalization:** Side-by-side confusion matrices, Q1–Q3 charts, `V0`/`V2.1` generalization drop (`93.33% -> 60.00%` overall / `81.82%` valid, `McNemar p = 0.3877` overall vs `p = 0.0391` conditional valid), Wilson 95% CIs, and clear distinction between dev, internal holdout, synthetic pairs, and unavailable external production answers.
-6. **Reliability & Operational Failure Analysis:** Visualizes HTTP 429 vs HTTP 503 transitions across `V2` (`5` 429s), `V2.1` dev (`5/5` recovered), `V2.1` holdout (`7/15` recovered, `8/15` failed `503 -> 503`), `V4` (`a27` attempt-3 recovery vs `a08` triple-503), separating `[Historical Measured]` live runs from `[Simulated Fault Test]` job-runner unit traces.
-7. **Experimental Configurations, Ablations & Cost Trade-offs:** Interactive comparison of `V0`–`V4`, P3 5-arm panel (`temp0`, `compact` `10/12` regression on `a27`/`a55`, `standard-concise` `-33%` output tokens), and P4 `G2` ablation (`full` `12/12` vs `summary` `6/12` = `-50 pp`), explicitly distinguishing complete-usage cost (`15/30`) from observed lower bounds (`22/30`) and unknown `null` totals.
-8. **Adversarial & Synthetic Robustness:** Paired table of `s1..s6` clean vs attack scores (`6/6` clean exact, `5/6` adversarial exact, `0/6` inflation, `6/6` review flags, plus highlighted `s4-attack` `1 -> 0` unfair under-crediting despite `agreed` verifier check) labeled clearly as small-fixture exploratory evidence.
-9. **Deployment Recommendation & Limitations:** Clear verdict matrix for **Autonomous (`Reject`)**, **AI-Assisted Drafts (`Target Post-Fixes`)**, and **Do Not Deploy Yet (`Current Code`)**, separating already-shipped `V2.1` controls from S1–S2 proposed safeguards (deferred 503 job queue, custom rubric validation, human review approval, `>= 200` external cohort target).
-10. **Guided 5-Minute Demo Walkthrough:** Timed 5-step presenter script (`0:00–1:00` Problem & Holdout Reality -> `1:00–2:15` Failure-to-Fix Evidence Cards -> `2:15–3:30` Live Studio Draft + Injection Flag -> `3:30–4:20` Cost/Ablation & Reliability Reality -> `4:20–5:00` Honest Deployment Verdict) with preloaded clicks requiring zero live network dependency if offline fallback is toggled.
+1. **Project Overview:** High-level Scholera grading problem, `V0` baseline failure summary, model (`google:gemini-3.5-flash-lite`), `30/30` DP split, and key progress trajectory (`V0` -> `V2.1` retained default -> `VNext` post-holdout hardening).
+2. **Problem Investigation:** Development-only concrete failure cards (score-3 inflation on missing criteria, Q2 partial-credit/misconception failures, `\d` parser traps) plus holdout aggregate failure discovery (`8/30` 503 outages, `2/22` severe `4 -> 1` undergrading).
+3. **Our Solution:** Root-cause -> code-level evolution across [rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts), [candidate-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-policy.ts), [assessment.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/assessment.ts), [candidate-reliability.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-reliability.ts), [vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts), and [grading-job.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts).
+4. **Live Grading Studio:** Connected to real `gradeAnswer` / `--variant vnext` / `GradingJobRunner` (with offline replay fallback when desired), supporting Q1–Q3 and custom `0..4` rubric questions, adversarial preset toggles, live job state progress (`pending -> grading -> retrying -> awaiting_review`), and cost/token breakdown.
+5. **Professor Review Studio:** Backed directly by [ProfessorReviewService](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/professor-review.ts) (`local-prototype-unauthenticated`): lists pending/failed submissions, inspects full question/answer/rubric/provisional score/demonstrated & missing criteria/review reasons/independent verifier output, and executes explicit **Approve Provisional**, **Correct Score (with Reason)**, or **Manual Grade After Failure** actions.
+6. **Evaluation and Results:** Full paired holdout (`V0` `14/30` vs `V2.1` `18/30` overall / `18/22` valid, McNemar `p = 0.3877` overall / `p = 0.0391` conditional, Wilson 95% CIs) + `V0`–`V4` dev generalization tables, confusion matrices, and Q1–Q3 charts.
+7. **Engineering Lab (Complete Experiment Explorer):** Filterable experiment explorer covering P3 5-arm panel (`temp0`, `compact` `10/12`, `standard-concise` `-33%` output tokens), P4 G1/G2 rubric ablation (`full` `12/12` vs `summary` `6/12`), and cost breakdowns (explicitly labeling complete vs observed lower-bound vs `null` total cost).
+8. **Reliability and Safety:** Request-level retry timeline (`CANDIDATE_V4_POLICY` 2s/4s) + 3-wave/6-request/180s deferred `GradingJobRunner` cooldown visualization, real `429`/`503` incident traces (`V2`, `V2.1` holdout `8/15` failures, `V4` `a08` triple-503), simulated outage recovery tests, and synthetic adversarial `s1..s6` matrix (`0/6` inflation, `6/6` review flags, `s4-attack` `1 -> 0` under-crediting warning).
+9. **Generalization Benchmark:** Tracks [fresh-validation-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/fresh-validation-protocol.md) (`60` clean across `12` questions / `6` domains + `30` adversarial pairs), human review status (`review-log.json`), and predeclared gates (`[Proposed / Pending Authorization]`).
+10. **Deployment Decision:** Evidence matrix for **Autonomous (`Reject`)**, **Do Not Deploy As-Is (`Adopt Today`)**, and **AI-Assisted Professor Drafts (`Target Operating Mode Post-Hardening`)**, distinguishing implemented `V2.1` controls from `VNext`/roadmap prerequisites.
+11. **Guided Demo Mode:** Timed 5-minute walkthrough script with one-click navigation across sections 1–10 and preloaded offline-safe states.
 
+## 3. Concrete JSON Data Contracts (S3 Implementation Spec)
+
+All backend endpoints return typed JSON strictly matching existing TypeScript domain types:
+
+```ts
+// GET /api/summaries -> Historical Evaluation Summaries & Experiment Provenance
+type DashboardSummariesResponse = {
+  dataStatus: "measured_historical";
+  activeDefaultCandidate: "v2.1";
+  frozenCommitPhase5: "54b7938";
+  pricing: Pricing; // experiments/pricing.json
+  developmentHistory: {
+    v0: unknown; v1: unknown; v2: unknown; v2_1: unknown; v3: unknown; v4: unknown;
+  };
+  p3Panel: unknown; // experiments/p3-optimization-results.json
+  p4Ablation: unknown; // experiments/p4-ablation-results.json
+  p4Adversarial: unknown; // experiments/p4-adversarial-results.json
+  holdout: {
+    baseline: unknown; // experiments/holdout-baseline-summary.json (aggregate only)
+    candidate: unknown; // experiments/holdout-candidate-summary.json (aggregate only)
+    statisticalNote: "overall McNemar p=0.3877 (n=30, NS); conditional valid p=0.0391 (n=22)";
+  };
+  roadmap: { status: "proposed"; cleanTarget: 60; questionsTarget: 12; domainsTarget: 6; adversarialTarget: 30 };
+};
+
+// POST /api/jobs -> Submit & Start Live or Replay Grading Job
+type SubmitJobRequest = {
+  submissionId: string;
+  revision?: string;
+  question: Question; // optional CustomRubricConfig in question.rubric
+  answer: string;
+  profile?: "v0" | "v2.1" | "vnext";
+  mode?: "live" | "simulated_replay";
+};
+type SubmitJobResponse = {
+  dataStatus: "live_api_response" | "simulated_fault_test";
+  deduplicated: boolean;
+  job: GradingJobRecord; // from src/grading-job.ts
+};
+
+// GET /api/jobs/:jobId -> Deferred Retry Job Progress & Technical Telemetry
+type JobProgressResponse = {
+  dataStatus: "live_api_response" | "simulated_fault_test";
+  job: GradingJobRecord;
+  telemetry: JobTelemetrySummary; // requestCount, primaryRetries, deferredWaves, verifierCalls, tokens, complete/observed USD, states
+};
+
+// POST /api/jobs/:jobId/cancel -> Cancel Active Wave or Cooldown
+// Returns updated GradingJobRecord in state "cancelled" (approvedScore: null).
+
+// GET /api/reviews/pending & GET /api/reviews/:jobId -> Professor Review Studio
+type PendingReviewsResponse = {
+  authMode: "local-prototype-unauthenticated";
+  pending: GradingJobRecord[]; // only "awaiting_review" | "failed"
+};
+// GET /api/reviews/:jobId returns InspectionView from src/professor-review.ts
+
+// POST /api/reviews/:jobId/decision -> Approve, Correct, or Manual Grade
+type ReviewDecisionRequest =
+  | { action: "approve_provisional"; reviewerId: string; note?: string }
+  | { action: "correct"; reviewerId: string; score: number; reason: string }
+  | { action: "manual_after_failure"; reviewerId: string; score: number; reason: string };
+// Returns updated GradingJobRecord in state "approved" with audit reviewHistory entry.
+```
