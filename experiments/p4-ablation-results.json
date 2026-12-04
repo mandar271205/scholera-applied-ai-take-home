@@ -1,0 +1,1455 @@
+{
+  "version": "p4-ablation-v1",
+  "model": "google:gemini-3.5-flash-lite",
+  "pricing": {
+    "model": "google:gemini-3.5-flash-lite",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing",
+    "date": "2026-12-03",
+    "inputUsdPerMillion": 0.3,
+    "outputUsdPerMillion": 2.5,
+    "cachedInputUsdPerMillion": 0.03
+  },
+  "full": {
+    "directory": "results\\p4\\2026-12-04T13-44-36-242Z-b49f9c94-fe8c-4d96-9254-80f0748a9ed6",
+    "gitCommit": "e5761e363367cbbfd72a73d8b75f8ed017d3cbac",
+    "gitDirty": false,
+    "configuration": {
+      "profile": "standard-concise",
+      "temperature": 0,
+      "maxOutputTokens": 320,
+      "thinkingLevel": "minimal",
+      "schema": "assessment-v1",
+      "rubric": "full-official",
+      "reliability": {
+        "maxAttempts": 3,
+        "attemptTimeoutMs": 20000,
+        "totalDeadlineMs": 45000,
+        "defaultRetryDelayMs": 2000,
+        "rateLimitBackoffMinMs": 2000,
+        "rateLimitBackoffMaxMs": 5000,
+        "minRetryBudgetMs": 1000,
+        "exponentialBackoff": true
+      },
+      "maxTotalRequests": 4,
+      "verification": true
+    },
+    "selected": 12,
+    "attempted": 12,
+    "unattempted": 0,
+    "exactAllSelected": {
+      "numerator": 12,
+      "denominator": 12
+    },
+    "validAllSelected": {
+      "numerator": 12,
+      "denominator": 12
+    },
+    "attemptedMetrics": {
+      "overall": {
+        "selected": 12,
+        "valid": 12,
+        "exactAgreement": {
+          "value": 1,
+          "numerator": 12,
+          "denominator": 12
+        },
+        "withinOneAgreement": {
+          "value": 1,
+          "numerator": 12,
+          "denominator": 12
+        },
+        "mae": {
+          "value": 0,
+          "denominator": 12
+        },
+        "rmse": {
+          "value": 0,
+          "denominator": 12
+        },
+        "qwk": {
+          "value": 1,
+          "denominator": 12,
+          "undefinedReason": null
+        },
+        "severeErrors": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "overgrading": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "undergrading": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "bias": {
+          "value": 0,
+          "denominator": 12
+        },
+        "coverage": {
+          "value": 1,
+          "numerator": 12,
+          "denominator": 12
+        },
+        "invalidOutput": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "apiFailure": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "confusion": {
+          "rows": "professor score 0..4",
+          "columns": "AI score 0..4",
+          "denominator": 12,
+          "matrix": [
+            [
+              3,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              2,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              2,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              3,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      "perQuestion": {
+        "q1": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 0,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 0,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 1,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "bias": {
+            "value": 0,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        "q2": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 0,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 0,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 1,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "bias": {
+            "value": 0,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          }
+        },
+        "q3": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 0,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 0,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 1,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "bias": {
+            "value": 0,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                1,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "selective": {
+      "selected": 12,
+      "validCoverage": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "review": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "automaticallyAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAll": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactValid": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "reviewedErrors": 0,
+      "acceptedErrors": 0,
+      "severeAcceptedErrors": 0,
+      "activation": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "disagreement": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "verificationFailures": 0,
+      "addedLatencyMs": 0,
+      "addedInputTokens": 0,
+      "addedOutputTokens": 0,
+      "addedTokenUsageComplete": true,
+      "addedCompleteEstimatedUsd": 0,
+      "addedObservedEstimatedUsd": 0,
+      "addedUnknownCostCount": 0
+    },
+    "usage": {
+      "count": 12,
+      "inputTokens": 8354,
+      "outputTokens": 1137,
+      "completeCostCount": 9,
+      "unknownCostCount": 3,
+      "completeEstimatedUsd": 0.0040261,
+      "observedEstimatedUsd": 0.0053487,
+      "totalEstimatedUsd": null,
+      "sdkCalls": 15,
+      "retries": 3,
+      "recovered": 3
+    },
+    "latency": {
+      "count": 12,
+      "averageMs": 2958.007800000001,
+      "p50Ms": 1540.8263000000002,
+      "p95Ms": 6817.035100000001,
+      "method": "nearest rank"
+    },
+    "cost": {
+      "knownCount": 9,
+      "unknownCount": 3,
+      "partialUsageCount": 3,
+      "unavailableUsageCount": 0,
+      "knownEstimatedUsd": 0.0040261,
+      "observedEstimatedUsd": 0.0053487,
+      "totalEstimatedUsd": null,
+      "averageEstimatedUsd": null
+    },
+    "reliability": {
+      "sdkCallsTotal": 15,
+      "applicationRetriesTotal": 3,
+      "recoveredByRetryCount": 3
+    },
+    "artifacts": {
+      "run.json": "f20ad92445dfef499e33f8635f294c3adbc0ddf3c5da58699b006e6c0598c71a",
+      "results.jsonl": "5964824edcd10f6d67c49c3da54ef1d5a0faae5acfda50ed9b41ff56907dbc00",
+      "dev-diagnostics.jsonl": "c949e32628609c2623a14b4ef880f944f66edd27f8c5d0fa78d1374a2dc728a7",
+      "summary.json": "1799569fd78bca95ae43c8c83e62e7e643667b6858cefab292b5927df0426544"
+    }
+  },
+  "summary": {
+    "directory": "results\\p4\\2026-12-04T13-51-23-159Z-e1d357bb-3841-423d-b86b-753f915f40b1",
+    "gitCommit": "e5761e363367cbbfd72a73d8b75f8ed017d3cbac",
+    "gitDirty": false,
+    "configuration": {
+      "profile": "standard-concise",
+      "temperature": 0,
+      "maxOutputTokens": 320,
+      "thinkingLevel": "minimal",
+      "schema": "assessment-v1",
+      "rubric": "summary-only",
+      "reliability": {
+        "maxAttempts": 3,
+        "attemptTimeoutMs": 20000,
+        "totalDeadlineMs": 45000,
+        "defaultRetryDelayMs": 2000,
+        "rateLimitBackoffMinMs": 2000,
+        "rateLimitBackoffMaxMs": 5000,
+        "minRetryBudgetMs": 1000,
+        "exponentialBackoff": true
+      },
+      "maxTotalRequests": 4,
+      "verification": false
+    },
+    "selected": 12,
+    "attempted": 12,
+    "unattempted": 0,
+    "exactAllSelected": {
+      "numerator": 6,
+      "denominator": 12
+    },
+    "validAllSelected": {
+      "numerator": 12,
+      "denominator": 12
+    },
+    "attemptedMetrics": {
+      "overall": {
+        "selected": 12,
+        "valid": 12,
+        "exactAgreement": {
+          "value": 0.5,
+          "numerator": 6,
+          "denominator": 12
+        },
+        "withinOneAgreement": {
+          "value": 0.8333333333333334,
+          "numerator": 10,
+          "denominator": 12
+        },
+        "mae": {
+          "value": 0.6666666666666666,
+          "denominator": 12
+        },
+        "rmse": {
+          "value": 1,
+          "denominator": 12
+        },
+        "qwk": {
+          "value": 0.828978622327791,
+          "denominator": 12,
+          "undefinedReason": null
+        },
+        "severeErrors": {
+          "value": 0.16666666666666666,
+          "numerator": 2,
+          "denominator": 12
+        },
+        "overgrading": {
+          "value": 0.3333333333333333,
+          "numerator": 4,
+          "denominator": 12
+        },
+        "undergrading": {
+          "value": 0.16666666666666666,
+          "numerator": 2,
+          "denominator": 12
+        },
+        "bias": {
+          "value": 0.16666666666666666,
+          "denominator": 12
+        },
+        "coverage": {
+          "value": 1,
+          "numerator": 12,
+          "denominator": 12
+        },
+        "invalidOutput": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "apiFailure": {
+          "value": 0,
+          "numerator": 0,
+          "denominator": 12
+        },
+        "confusion": {
+          "rows": "professor score 0..4",
+          "columns": "AI score 0..4",
+          "denominator": 12,
+          "matrix": [
+            [
+              3,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              1,
+              0,
+              0,
+              0
+            ],
+            [
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              3
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              2
+            ]
+          ]
+        }
+      },
+      "perQuestion": {
+        "q1": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 0.75,
+            "numerator": 3,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 0.25,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 0.5,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 0.9565217391304348,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0.25,
+            "numerator": 1,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "bias": {
+            "value": 0.25,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        },
+        "q2": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 0.25,
+            "numerator": 1,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 0.75,
+            "numerator": 3,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 1,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 1.224744871391589,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 0.6666666666666667,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0.25,
+            "numerator": 1,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0.25,
+            "numerator": 1,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0.5,
+            "numerator": 2,
+            "denominator": 4
+          },
+          "bias": {
+            "value": -0.5,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            ]
+          }
+        },
+        "q3": {
+          "selected": 4,
+          "valid": 4,
+          "exactAgreement": {
+            "value": 0.5,
+            "numerator": 2,
+            "denominator": 4
+          },
+          "withinOneAgreement": {
+            "value": 0.75,
+            "numerator": 3,
+            "denominator": 4
+          },
+          "mae": {
+            "value": 0.75,
+            "denominator": 4
+          },
+          "rmse": {
+            "value": 1.118033988749895,
+            "denominator": 4
+          },
+          "qwk": {
+            "value": 0.782608695652174,
+            "denominator": 4,
+            "undefinedReason": null
+          },
+          "severeErrors": {
+            "value": 0.25,
+            "numerator": 1,
+            "denominator": 4
+          },
+          "overgrading": {
+            "value": 0.5,
+            "numerator": 2,
+            "denominator": 4
+          },
+          "undergrading": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "bias": {
+            "value": 0.75,
+            "denominator": 4
+          },
+          "coverage": {
+            "value": 1,
+            "numerator": 4,
+            "denominator": 4
+          },
+          "invalidOutput": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "apiFailure": {
+            "value": 0,
+            "numerator": 0,
+            "denominator": 4
+          },
+          "confusion": {
+            "rows": "professor score 0..4",
+            "columns": "AI score 0..4",
+            "denominator": 4,
+            "matrix": [
+              [
+                1,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                0
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ],
+              [
+                0,
+                0,
+                0,
+                0,
+                1
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "selective": {
+      "selected": 12,
+      "validCoverage": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "review": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "automaticallyAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAll": {
+        "numerator": 6,
+        "denominator": 12,
+        "value": 0.5
+      },
+      "exactValid": {
+        "numerator": 6,
+        "denominator": 12,
+        "value": 0.5
+      },
+      "exactAccepted": {
+        "numerator": 6,
+        "denominator": 12,
+        "value": 0.5
+      },
+      "reviewedErrors": 0,
+      "acceptedErrors": 6,
+      "severeAcceptedErrors": 2,
+      "activation": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "disagreement": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "verificationFailures": 0,
+      "addedLatencyMs": 0,
+      "addedInputTokens": 0,
+      "addedOutputTokens": 0,
+      "addedTokenUsageComplete": true,
+      "addedCompleteEstimatedUsd": 0,
+      "addedObservedEstimatedUsd": 0,
+      "addedUnknownCostCount": 0
+    },
+    "usage": {
+      "count": 12,
+      "inputTokens": 6502,
+      "outputTokens": 975,
+      "completeCostCount": 7,
+      "unknownCostCount": 5,
+      "completeEstimatedUsd": 0.0026328,
+      "observedEstimatedUsd": 0.004388100000000001,
+      "totalEstimatedUsd": null,
+      "sdkCalls": 18,
+      "retries": 6,
+      "recovered": 5
+    },
+    "latency": {
+      "count": 12,
+      "averageMs": 5278.8859,
+      "p50Ms": 4263.448499999999,
+      "p95Ms": 15319.4084,
+      "method": "nearest rank"
+    },
+    "cost": {
+      "knownCount": 7,
+      "unknownCount": 5,
+      "partialUsageCount": 5,
+      "unavailableUsageCount": 0,
+      "knownEstimatedUsd": 0.0026328,
+      "observedEstimatedUsd": 0.004388100000000001,
+      "totalEstimatedUsd": null,
+      "averageEstimatedUsd": null
+    },
+    "reliability": {
+      "sdkCallsTotal": 18,
+      "applicationRetriesTotal": 6,
+      "recoveredByRetryCount": 5
+    },
+    "artifacts": {
+      "run.json": "41b97b9ede0f813a685b7ba6d99ebbc45fe108f70b6f47b45044e252a7bb992e",
+      "results.jsonl": "047568179b0f5fbad85500c1d4472d4813d21bc9f3e66aa6975f5c146df40106",
+      "dev-diagnostics.jsonl": "9b23f72ecbfde2dda1ff61e1d72887eb992e42fefcd9d25ab9f2142ec40f95a0",
+      "summary.json": "bbd3cb6d99bce46f9f7cd8c964081e842386673f9057fc0854bcad9567c78e73"
+    }
+  },
+  "G1": {
+    "method": "Identical first-pass outputs reused; retain-primary policy changes review disposition, never score",
+    "primary": {
+      "selected": 12,
+      "validCoverage": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "review": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "automaticallyAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAll": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactValid": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "reviewedErrors": 0,
+      "acceptedErrors": 0,
+      "severeAcceptedErrors": 0,
+      "activation": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "disagreement": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "verificationFailures": 0,
+      "addedLatencyMs": 0,
+      "addedInputTokens": 0,
+      "addedOutputTokens": 0,
+      "addedTokenUsageComplete": true,
+      "addedCompleteEstimatedUsd": 0,
+      "addedObservedEstimatedUsd": 0,
+      "addedUnknownCostCount": 0
+    },
+    "withReview": {
+      "selected": 12,
+      "validCoverage": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "review": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "automaticallyAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAll": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactValid": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "exactAccepted": {
+        "numerator": 12,
+        "denominator": 12,
+        "value": 1
+      },
+      "reviewedErrors": 0,
+      "acceptedErrors": 0,
+      "severeAcceptedErrors": 0,
+      "activation": {
+        "numerator": 0,
+        "denominator": 12,
+        "value": 0
+      },
+      "disagreement": {
+        "numerator": 0,
+        "denominator": 0,
+        "value": null
+      },
+      "verificationFailures": 0,
+      "addedLatencyMs": 0,
+      "addedInputTokens": 0,
+      "addedOutputTokens": 0,
+      "addedTokenUsageComplete": true,
+      "addedCompleteEstimatedUsd": 0,
+      "addedObservedEstimatedUsd": 0,
+      "addedUnknownCostCount": 0
+    },
+    "pairedGradingChanges": 0,
+    "corrected": 0,
+    "regressions": 0,
+    "primaryUsage": {
+      "count": 12,
+      "inputTokens": 8354,
+      "outputTokens": 1137,
+      "completeCostCount": 9,
+      "unknownCostCount": 3,
+      "completeEstimatedUsd": 0.0040261,
+      "observedEstimatedUsd": 0.0053487,
+      "totalEstimatedUsd": null,
+      "sdkCalls": 15,
+      "retries": 3,
+      "recovered": 3
+    },
+    "limitation": "No natural verifier activation; no measured development verification benefit"
+  },
+  "G2": {
+    "paired": [
+      {
+        "id": "a01",
+        "reference": 4,
+        "full": 4,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a05",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a09",
+        "reference": 2,
+        "full": 2,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a12",
+        "reference": 4,
+        "full": 4,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a15",
+        "reference": 1,
+        "full": 1,
+        "summary": 1,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a16",
+        "reference": 2,
+        "full": 2,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a25",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a27",
+        "reference": 1,
+        "full": 1,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a32",
+        "reference": 0,
+        "full": 0,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a33",
+        "reference": 0,
+        "full": 0,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a37",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a55",
+        "reference": 0,
+        "full": 0,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      }
+    ],
+    "fullPrimaryUsage": {
+      "count": 12,
+      "inputTokens": 8354,
+      "outputTokens": 1137,
+      "completeCostCount": 9,
+      "unknownCostCount": 3,
+      "completeEstimatedUsd": 0.0040261,
+      "observedEstimatedUsd": 0.0053487,
+      "totalEstimatedUsd": null,
+      "sdkCalls": 15,
+      "retries": 3,
+      "recovered": 3
+    },
+    "summaryPrimaryUsage": {
+      "count": 12,
+      "inputTokens": 6502,
+      "outputTokens": 975,
+      "completeCostCount": 7,
+      "unknownCostCount": 5,
+      "completeEstimatedUsd": 0.0026328,
+      "observedEstimatedUsd": 0.004388100000000001,
+      "totalEstimatedUsd": null,
+      "sdkCalls": 18,
+      "retries": 6,
+      "recovered": 5
+    },
+    "fullPartialCreditErrors": [],
+    "summaryPartialCreditErrors": [
+      {
+        "id": "a05",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a09",
+        "reference": 2,
+        "full": 2,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a16",
+        "reference": 2,
+        "full": 2,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a25",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a27",
+        "reference": 1,
+        "full": 1,
+        "summary": 0,
+        "fullValid": true,
+        "summaryValid": true
+      },
+      {
+        "id": "a37",
+        "reference": 3,
+        "full": 3,
+        "summary": 4,
+        "fullValid": true,
+        "summaryValid": true
+      }
+    ],
+    "matchedFirstAttempt": {
+      "ids": [
+        "a01",
+        "a15",
+        "a37",
+        "a55"
+      ],
+      "full": {
+        "count": 4,
+        "inputTokens": 2884,
+        "outputTokens": 377,
+        "completeCostCount": 4,
+        "unknownCostCount": 0,
+        "completeEstimatedUsd": 0.0018076999999999998,
+        "observedEstimatedUsd": 0.0018076999999999998,
+        "totalEstimatedUsd": 0.0018076999999999998,
+        "sdkCalls": 4,
+        "retries": 0,
+        "recovered": 0
+      },
+      "summary": {
+        "count": 4,
+        "inputTokens": 2229,
+        "outputTokens": 354,
+        "completeCostCount": 4,
+        "unknownCostCount": 0,
+        "completeEstimatedUsd": 0.0015536999999999999,
+        "observedEstimatedUsd": 0.0015536999999999999,
+        "totalEstimatedUsd": 0.0015536999999999999,
+        "sdkCalls": 4,
+        "retries": 0,
+        "recovered": 0
+      }
+    },
+    "limitation": "One run per arm; timing and sampling variation remain. Full metrics include all selected; verifier overhead excluded from rubric contrast."
+  },
+  "priorCompactEvidence": {
+    "source": "experiments/p3-optimization-results.json",
+    "exact": "10/12",
+    "errors": [
+      "a27",
+      "a55"
+    ],
+    "note": "Preserved historical evidence; no rerun. Prompt compaction can degrade rubric boundaries."
+  }
+}
