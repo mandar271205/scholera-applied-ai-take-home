@@ -4,7 +4,7 @@ vi.mock("../src/model", () => ({ getModel: () => "offline-mock" }));
 import { generateText, NoObjectGeneratedError, NoOutputGeneratedError, type LanguageModelUsage } from "ai";
 import { gradeAnswer, type GradeResult } from "../src/grader";
 import { assessmentOutput, isAssessment, type Assessment } from "../src/assessment";
-import { candidateMessages, CANDIDATE_V2_SETTINGS } from "../src/candidate-policy";
+import { candidateMessages, CANDIDATE_V3_SETTINGS } from "../src/candidate-policy";
 import { resolveRubric } from "../src/rubric";
 import { captureTelemetry, emptyTelemetry } from "../src/telemetry";
 import { evaluationGenerationSettings } from "../src/eval-config";
@@ -18,15 +18,18 @@ const resolve = (value: Record<string, unknown>) => vi.mocked(generateText).mock
 beforeEach(() => { vi.mocked(generateText).mockReset(); });
 
 describe("Candidate V1 public contract and validation", () => {
-  it.each([0, 1, 2, 3, 4])("accepts valid structured score %s with one unchanged-default SDK call", async score => {
+  it.each([0, 1, 2, 3, 4])("accepts valid structured score %s with frozen Candidate V3 SDK options", async score => {
     const output = assessment(score), text = JSON.stringify(output);
     resolve({ output, text });
     const compatible: (q: Question, a: string) => Promise<GradeResult> = gradeAnswer;
     expect(await compatible(question, "Synthetic evidence.")).toEqual({ score, raw: text });
     expect(generateText).toHaveBeenCalledTimes(1);
     const options = vi.mocked(generateText).mock.calls[0][0];
-    expect(Object.keys(options).sort()).toEqual(["abortSignal", "maxRetries", "messages", "model", "output", "system"]);
+    expect(Object.keys(options).sort()).toEqual(["abortSignal", "maxOutputTokens", "maxRetries", "messages", "model", "output", "providerOptions", "system", "temperature"]);
     expect(options.maxRetries).toBe(0);
+    expect(options.temperature).toBe(0);
+    expect(options.maxOutputTokens).toBe(320);
+    expect(options.providerOptions).toEqual({ google: { thinkingConfig: { thinkingLevel: "minimal" } } });
     expect(options.abortSignal).toBeInstanceOf(AbortSignal);
     expect(options.output).toBe(assessmentOutput);
   });
@@ -106,7 +109,7 @@ describe("trusted messages and independently authored adversarial fixtures", () 
     expect(built.system).toContain("summary-only fallback");
   });
   it("documents the candidate changes separately from baseline settings", () => {
-    expect(evaluationGenerationSettings("candidate").candidate).toEqual(CANDIDATE_V2_SETTINGS);
+    expect(evaluationGenerationSettings("candidate").candidate).toEqual(CANDIDATE_V3_SETTINGS);
     expect(evaluationGenerationSettings("baseline")).toMatchObject({ generation: "original options; SDK defaults unchanged", applicationRetries: 0, candidate: null });
   });
 });

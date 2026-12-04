@@ -36,7 +36,7 @@ All panel runs execute sequentially via `npm run eval -- --mode candidate --subs
 | 2 | `temp0` | `temperature: 0` | Removes sampling jitter; tests score stability |
 | 3 | `compact` | `COMPACT_GRADING_POLICY` (~38% shorter policy prose, all rubric & injection safeguards kept) | Reduces input tokens (~120-160/call) cleanly |
 | 4 | `concise` | `COMPACT_CONCISE_GRADING_POLICY` + `maxOutputTokens: 320` + `thinkingLevel: "minimal"` | Reduces output tokens (8.33x weight) and decode latency |
-| 5 (conditional) | `concise-tight` (or fallback) | Only run if Run 4 warrants tighter budget (`maxOutputTokens: 224`) or adjustment | Strictly within `<= 5` panel runs |
+| 5 | `standard-concise` | Full `GRADING_POLICY` + concise suffix + `temperature: 0` + `maxOutputTokens: 320` + `thinkingLevel: "minimal"` | Preserves full V1/V2.1 boundary wording after observing `compact` 0/1 flips on `a27`/`a55` while testing output-token savings |
 
 ### Alternative Model Pre-Check (Task G)
 

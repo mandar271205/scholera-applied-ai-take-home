@@ -1,7 +1,7 @@
 import { parseArgs } from "node:util";
 import { validatePricing, type Pricing } from "./telemetry";
 import type { PacingConfig, Subset } from "./evaluation";
-import { CANDIDATE_V2_SETTINGS, resolveCandidateProfile } from "./candidate-policy";
+import { CANDIDATE_V2_SETTINGS, CANDIDATE_V3_SETTINGS, resolveCandidateProfile } from "./candidate-policy";
 
 export const BASELINE_MODEL = 'google:gemini-3.5-flash-lite';
 export type Mode = 'baseline' | 'candidate';
@@ -15,12 +15,20 @@ export function evaluationGenerationSettings(mode: Mode, variant?: string) {
     };
   }
   const profile = resolveCandidateProfile(variant);
-  if (variant === undefined && profile.name === 'v2.1') {
+  if (profile.name === 'v2.1') {
     return {
       execution: 'sequential',
       generation: 'Candidate V2.1 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment',
       applicationRetries: CANDIDATE_V2_SETTINGS.applicationRetriesMax,
       candidate: CANDIDATE_V2_SETTINGS,
+    };
+  }
+  if (profile.name === 'standard-concise') {
+    return {
+      execution: 'sequential',
+      generation: `${profile.description} with Candidate V2.1 bounded-reliability wrapper, full applicable rubric, and schema-constrained assessment`,
+      applicationRetries: CANDIDATE_V3_SETTINGS.applicationRetriesMax,
+      candidate: CANDIDATE_V3_SETTINGS,
     };
   }
   return {
