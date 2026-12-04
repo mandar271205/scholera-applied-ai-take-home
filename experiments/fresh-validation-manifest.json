@@ -58,7 +58,7 @@
     "src/grading-job.ts": "0fe1cd83a576a56069d7f708d19a1fd2404375dc2926b40f05365fe04c37dd4e",
     "src/professor-review.ts": "b6c706e17b23449fdeadc6fe94877cabf439863e72f8f8a420d89aac2708cecd",
     "src/fresh-validator.ts": "e553e13f5ab9a8320f910e703b534120a10b855cdd23f0de749b15b9523ac2b9",
-    "src/fresh-eval.ts": "f95efd27dcac9bc67e33a09a3dd612803546df3664d0405f33db43011ea489f3"
+    "src/fresh-eval.ts": "2434f601deffbdc7663bd62d034379bd5ec510ce9f0287d94f3251b46549e49f"
   },
   "frozenConfig": {
     "model": "google:gemini-3.5-flash-lite",

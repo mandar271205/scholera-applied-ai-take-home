@@ -311,6 +311,30 @@ describe("S3 + S4 Final Validation Readiness Audit (95 Inputs & Integrity Guards
       expect(v21Res.adversarialMetrics.selectedCount).toBe(0);
       expect(v21Res.benignControlMetrics.selectedCount).toBe(0);
       expect(v21Res.liveApiCallsMade).toBe(0);
+
+      // Verify model-specific pricing isolation for alternative models and fail-closed unpriced guard
+      const altDryRes = await runFreshEvaluation({
+        slice: "tranche1",
+        model: "google:gemini-3.6-flash",
+        dryRun: true,
+        budgetCap: 2,
+        minIntervalMs: 0,
+        random: () => 0.5,
+      });
+      expect(altDryRes.model).toBe("google:gemini-3.6-flash");
+      // 2 complete calls * (420 * $0.75 + 72 * $3.75) / 1M = $0.001170 (distinct from Flash-Lite's $0.000612).
+      expect(altDryRes.costAndLatency.simulatedCompleteEstimatedUsdTotal).toBeCloseTo(0.00117, 6);
+      expect(altDryRes.costAndLatency.simulatedObservedEstimatedUsdTotal).toBeCloseTo(0.00117, 6);
+
+      await expect(
+        runFreshEvaluation({
+          slice: "tranche1",
+          model: "google:unconfigured-model-id",
+          allowLive: true,
+          dryRun: false,
+          budgetCap: 1,
+        }),
+      ).rejects.toThrow("No verified pricing entry matches live model");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

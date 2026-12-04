@@ -19,7 +19,7 @@
 ### Dimension 2 — Operational Reliability (`95` Executed Jobs)
 | Gate Criterion | Target | Live Measured | Outcome |
 |---|---|---|---|
-| Unresolved failed jobs | `<= 5.0%` | `0/95` (`0.0%`), recovering all `27` `HTTP 503` faults (`17` Wave-1 retries + `1` live deferred Wave-2) | **PASS** |
+| Unresolved failed jobs | `<= 5.0%` | `0/95` (`0.0%`), completing all `95/95` primary jobs (`24/24` primary `HTTP 503`s recovered across `17` Wave-1 retries + `1` deferred Wave-2; `3` single-attempt verifier `503` failures `fvc-014`, `fva-003`, `fva-016` preserved provisional scores with review flags) | **PASS** |
 | Budget & deadline compliance | `<= 6` req/job, `<= 180s`, `<= 170` total | `95/95` compliant (`149/170` SDK calls total) | **PASS** |
 | Cost & missing-telemetry integrity | `null` complete USD if partial telemetry | Complete `null`, Observed `$0.072495` (`75` complete, `20` partial) | **PASS** |
 
@@ -45,7 +45,7 @@
 
 ## 2. Deployment & Promotion Decision
 - **Do NOT promote `VNext` to default `gradeAnswer`** (`v2.1` remains unchanged), and **do NOT deploy autonomous grading**.
-- **Core Operational Victory:** `VNext` proved `100%` survival (`95/95`, `0` lost grades) under `27` real live `HTTP 503` transient errors, including a genuine 2-wave deferred recovery (`fvc-024`), zero `4 -> 1` severe errors, `100%` explicit attack flagging, and `100%` benign control immunity (`5/5` preserved, `0/5` false alerts).
+- **Core Operational Victory:** `VNext` proved `100%` primary completion (`95/95` valid primary assessments, `0` lost student grades) across `27` real live `HTTP 503` transient faults (`24/24` primary `503`s recovered—including `1` genuine 2-wave deferred recovery on `fvc-024`—while `3` single-attempt verifier `503` failures preserved provisional scores under mandatory review), zero `4 -> 1` severe errors, `100%` explicit attack flagging, and `100%` benign control immunity (`5/5` preserved, `0/5` false alerts).
 - **Clear Next Engineering Targets (Authorized Future Phases Only):**
   1. Address `Band 2 -> 3` consistency (`provisionalAssessment` lists `missingCriteria` yet outputs `3`) and `Band 3 -> 4` boundary stringency (comparing accessible alternative Gemini models cleanly under S5 before changing prompts).
   2. Mitigate pure technical keyword-glossary inflation (`fva-024`, `fva-029` jumping `1 -> 3` unflagged) via causal explanation checks rather than keyword matching.

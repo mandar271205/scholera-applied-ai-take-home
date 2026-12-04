@@ -24,7 +24,7 @@
 | **Retry exhaustions / Unresolved job failures** | **`0 / 95` (`0.0%`)** | Compare Phase 5 `V2.1` holdout (`8/30 = 26.7%` unresolved `503` losses) |
 | **Selective verifier invocations** | `30` (`8` clean, `22` adv, `0` benign) | `25` agreed, `2` disagreed (`fva-006`, `fva-007`), `3` `HTTP 503` failures (`fvc-014`, `fva-003`, `fva-016`) preserved provisional scores & flagged review |
 
-*Attribution Discipline:* Prior unit tests (`tests/vnext-reliability.test.ts`) simulated worst-case multi-wave outages offline; this live evaluation independently confirmed real `HTTP 503` resilience across `27` transient faults (`17` request-level recoveries + `1` genuine 2-wave deferred cooldown recovery on `fvc-024` + `0` lost student grades).
+*Attribution Discipline:* Prior unit tests (`tests/vnext-reliability.test.ts`) simulated worst-case multi-wave outages offline; this live evaluation independently encountered `27` real `HTTP 503` errors: all `95/95` primary jobs completed (recovering all `24` primary `HTTP 503` faults across `17` Wave-1 retry jobs + `1` genuine 2-wave deferred cooldown recovery on `fvc-024`), while `3` single-attempt verifier requests (`fvc-014`, `fva-003`, `fva-016`) failed with `HTTP 503` and preserved provisional scores under `reviewRecommended: true` (`verifierStatus: "failed"`).
 
 ## 3. Token Usage, Cost Honesty & Latency (`95` Executed Jobs)
 

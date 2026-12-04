@@ -44,6 +44,7 @@ export type FreshEvalOptions = {
   model?: string;
   modelOverride?: LanguageModel;
   pricing?: Pricing;
+  pricingPath?: string;
   outputDir?: string;
   storePath?: string;
   ledgerPath?: string;
@@ -635,9 +636,35 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   const selected = selectFreshSlice(questions, cleanAll, advAll, benignAll, slice);
   const questionMap = new Map(questions.map((q) => [q.id, q]));
 
-  const pricing =
-    options.pricing ??
-    validatePricing(JSON.parse(readFileSync(join(repoRoot, "experiments", "pricing.json"), "utf8")));
+  let pricing = options.pricing;
+  if (!pricing) {
+    if (options.pricingPath) {
+      pricing = validatePricing(JSON.parse(readFileSync(options.pricingPath, "utf8")));
+    } else {
+      const defaultPricing = validatePricing(JSON.parse(readFileSync(join(repoRoot, "experiments", "pricing.json"), "utf8")));
+      if (defaultPricing.model === modelName) {
+        pricing = defaultPricing;
+      } else {
+        const catalogPath = join(repoRoot, "experiments", "pricing-catalog.json");
+        if (existsSync(catalogPath)) {
+          const catalog = JSON.parse(readFileSync(catalogPath, "utf8")) as unknown[];
+          const matched = catalog
+            .map((entry) => validatePricing(entry))
+            .find((entry) => entry.model === modelName);
+          if (matched) pricing = matched;
+        }
+      }
+      if (!pricing) {
+        if (isLive) {
+          throw new Error(`No verified pricing entry matches live model "${modelName}". Provide --pricing <path> or add it to experiments/pricing-catalog.json.`);
+        }
+        pricing = defaultPricing;
+      }
+    }
+  }
+  if (isLive && pricing.model !== modelName) {
+    throw new Error(`Refusing live evaluation with mismatched pricing model "${pricing.model}" for "${modelName}".`);
+  }
   const offlineMock = !isLive && !options.modelOverride ? createOfflineDryRunModel() : null;
 
   let sdkCallsAttempted = resumedEntry?.sdkCallsAttempted ?? 0;
@@ -1315,6 +1342,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
   let budgetCap: number | undefined;
   let outputDir: string | undefined;
   let model: string | undefined;
+  let pricingPath: string | undefined;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -1323,6 +1351,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
     else if (arg === "--allow-repeat-completed") allowRepeatCompleted = true;
     else if (arg === "--resume-run" && argv[i + 1]) resumeRunId = argv[++i];
     else if (arg === "--model" && argv[i + 1]) model = argv[++i];
+    else if (arg === "--pricing" && argv[i + 1]) pricingPath = argv[++i];
     else if ((arg === "--profile" || arg === "--variant") && argv[i + 1]) {
       const next = argv[++i];
       if (next !== "vnext" && next !== "v2.1") {
@@ -1343,7 +1372,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
       outputDir = argv[++i];
     }
   }
-  return { slice, profile, dryRun, allowLive, allowRepeatCompleted, resumeRunId, model, budgetCap, outputDir };
+  return { slice, profile, dryRun, allowLive, allowRepeatCompleted, resumeRunId, model, pricingPath, budgetCap, outputDir };
 }
 
 const isCli = process.argv[1]?.replace(/\\/g, "/").endsWith("src/fresh-eval.ts") ?? false;

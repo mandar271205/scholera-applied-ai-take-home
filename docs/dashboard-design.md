@@ -182,4 +182,31 @@ type FreshDashboardArtifact = {
     syntheticExploratoryEvaluation: boolean; isLiveEvaluation: boolean; model: string; candidateProfile: "vnext" | "v2.1";
   };
 };
+
+// GET /api/s5-comparison -> S5 Three-Arm Comparison Explorer (experiments/s5-dashboard-comparison-artifact.json)
+type S5DashboardComparisonArtifact = {
+  schemaVersion: 1;
+  phase: "S5-ControlledComparisonAndAssessment";
+  provenance: {
+    classification: "fresh_synthetic_rubric_derived";
+    exploratoryComparativeEvidence: true;
+    humanVerified: false;
+    reviewStatus: "pending";
+    publicCorpusSha256: string;
+    fullBundleSha256: string;
+    holdoutReused: false;
+    defaultGraderFrozenAt: "v2.1";
+  };
+  audienceViews: {
+    simpleView: { headline: string; keyTakeaways: string[]; recommendedOperatingMode: string };
+    technicalView: { bundleCaveat: string; rootCausesIdentified: string[] };
+  };
+  arms: {
+    v21_flash_lite_clean60: unknown;
+    vnext_flash_lite_full95: unknown;
+    vnext_36_flash_full95_halted: unknown;
+  };
+  pairedClean60V21VsVNext: { bothExact: number; onlyV21Exact: number; onlyVNextExact: number; neitherExact: number; exactMcNemarP: number };
+  s5BudgetTotals: { v21CleanCalls: number; altSmokeCalls: number; altBenchmarkCalls: number; totalS5LiveCalls: number; authorizedS5Cap: number };
+};
 ```
