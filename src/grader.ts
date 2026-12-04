@@ -1,3 +1,4 @@
+import type { LanguageModel } from "ai";
 import { NoObjectGeneratedError, NoOutputGeneratedError } from "ai";
 import { trackedGenerateText, finalizeCandidateTelemetry, type AttemptRecord } from "./telemetry";
 import { getModel } from "./model";
@@ -38,6 +39,7 @@ export async function gradeAnswerWithPolicy(
   rubric: ResolvedRubric = resolveRubric(question),
   sharedDeadlineAt?: number,
   externalSignal?: AbortSignal,
+  modelOverride?: LanguageModel,
 ): Promise<GradeResult> {
   const messages = candidateMessages(question, answer, rubric, profile.policyMode);
   const attempts: AttemptRecord[] = [];
@@ -75,7 +77,7 @@ export async function gradeAnswerWithPolicy(
     let result: Awaited<ReturnType<typeof trackedGenerateText>>;
     try {
       result = await trackedGenerateText({
-        model: getModel(),
+        model: modelOverride ?? getModel(),
         ...messages,
         output: assessmentOutput,
         maxRetries: 0,

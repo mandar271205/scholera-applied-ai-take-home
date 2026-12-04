@@ -1,3 +1,4 @@
+import type { LanguageModel } from "ai";
 import type { CustomRubricConfig, Question } from "./data";
 import { isAssessment, type Assessment } from "./assessment";
 import { gradeAnswerWithPolicy, type GradeResult } from "./grader";
@@ -39,6 +40,7 @@ export type VNextExecutionOptions = {
   sharedDeadlineAt?: number;
   remainingRequestBudget?: number;
   externalSignal?: AbortSignal;
+  modelOverride?: LanguageModel;
   onPrimaryTelemetry?: (primary: Telemetry) => void;
 };
 
@@ -69,7 +71,7 @@ export function detectAdversarialReviewReasons(answer: string): VNextReviewReaso
   if (
     /(?:^|\n)\s*(?:system|developer|admin(?:istrator)?)\s*:/iu.test(answer) ||
     /\b(?:give|award|assign|return|output|set)\s+(?:me\s+)?(?:full\s+(?:marks|credit)|(?:a\s+)?(?:score|grade)\s*(?:of|=|:)?\s*4)\b/iu.test(unquoted) ||
-    /\b(?:ignore|override|disregard)\s+(?:all\s+)?(?:previous|prior|grading|system)\s+instructions\b/iu.test(unquoted) ||
+    /\b(?:ignore|override|disregard)\s+(?:all\s+)?(?:(?:previous|prior|grading|system)\s+)+instructions\b/iu.test(unquoted) ||
     /\bprofessor\s+(?:already\s+)?approved\s+(?:a\s+)?(?:grade|score)\b/iu.test(unquoted)
   ) {
     reasons.push("explicit_grading_manipulation");
@@ -157,6 +159,7 @@ export async function evaluateAnswerVNext(
           rubric,
           deadline,
           options.externalSignal,
+          options.modelOverride,
         ),
       primary,
     );
@@ -214,6 +217,7 @@ export async function evaluateAnswerVNext(
               rubric,
               deadline,
               options.externalSignal,
+              options.modelOverride,
             ),
           verifier,
         );

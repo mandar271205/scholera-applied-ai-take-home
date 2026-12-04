@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import type { LanguageModel } from "ai";
 import type { CustomRubricConfig, Question } from "./data";
 import type { Assessment } from "./assessment";
 import { CANDIDATE_VNEXT_POLICY, CandidateTimeoutError, classifyRetryEligibility, sleepWithDeadline } from "./candidate-reliability";
@@ -137,6 +138,7 @@ export type GradingJobRunnerConfig = {
   minIntervalMs?: number;
   verification?: boolean;
   model?: string;
+  modelOverride?: LanguageModel;
   pricing?: Pricing;
   storePath?: string;
   now?: () => number;
@@ -149,6 +151,7 @@ export type SubmitJobInput = {
   answer: string;
   revision?: string;
   trustedCustomRubric?: string | CustomRubricConfig;
+  maxTotalRequests?: number;
 };
 
 const DEFAULT_MAX_WAVES = 3;
@@ -232,6 +235,7 @@ export class GradingJobRunner {
   private readonly minIntervalMs: number;
   private readonly verification: boolean;
   private readonly model: string;
+  private readonly modelOverride?: LanguageModel;
   private readonly pricing?: Pricing;
   private readonly storePath?: string;
   private readonly now: () => number;
@@ -247,6 +251,7 @@ export class GradingJobRunner {
     this.minIntervalMs = config.minIntervalMs ?? 0;
     this.verification = config.verification ?? true;
     this.model = config.model ?? BASELINE_MODEL;
+    this.modelOverride = config.modelOverride;
     this.pricing = config.pricing;
     this.storePath = config.storePath;
     this.now = config.now ?? (() => Date.now());
@@ -329,7 +334,10 @@ export class GradingJobRunner {
       updatedAt: createdAt,
       wavesAttempted: 0,
       maxWaves: this.maxWaves,
-      maxTotalRequests: this.maxTotalRequests,
+      maxTotalRequests:
+        input.maxTotalRequests !== undefined
+          ? Math.max(1, Math.min(this.maxTotalRequests, Math.floor(input.maxTotalRequests)))
+          : this.maxTotalRequests,
       maxElapsedMs: this.maxElapsedMs,
       requestsUsed: 0,
       primaryRetriesTotal: 0,
@@ -498,6 +506,7 @@ export class GradingJobRunner {
             sharedDeadlineAt: waveDeadlineAt,
             remainingRequestBudget,
             externalSignal: controller.signal,
+            modelOverride: this.modelOverride,
             onPrimaryTelemetry: (t) => {
               capturedPrimary = t;
             },
