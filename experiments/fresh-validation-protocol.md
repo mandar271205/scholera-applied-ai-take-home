@@ -1,78 +1,93 @@
-# Fresh Cross-Domain Validation Protocol (Full Master Scope)
+# Fresh Cross-Domain Validation Protocol (Finalized 95-Input Scope)
 
 ## 1. Purpose and Isolation Boundaries
 
-The original 60-answer dataset (`data/answers.jsonl`: `30` development, `30` holdout) has been fully exposed across Phases 1–5 and **must never be reused as fresh validation evidence** for `VNext` or any post-holdout candidate. Development fixtures (`tests/*.ts`, `experiments/p4-synthetic-cases.json`) remain strictly separated from fresh validation artifacts.
+The original 60-answer dataset (`data/answers.jsonl`: `30` development, `30` holdout) has been exposed across Phases 1–5 and **must never be reused as fresh validation evidence** for `VNext` or any post-holdout candidate. Development fixtures (`tests/*.ts`, `experiments/p4-synthetic-cases.json`) remain strictly separated.
 
 All fresh validation artifacts live outside `data/` under `benchmarks/fresh-validation/`:
 - `benchmarks/fresh-validation/questions.json`: **12 unique non-colliding questions** spanning **6 academic domains** (`2` questions per domain), with complete `0–4` rubrics (`bands`, `mandatoryCriteria`, `acceptableAlternatives`, `commonMisconceptions`, `partialCreditDistinctions`).
-- `benchmarks/fresh-validation/clean-answers.jsonl`: **60 clean student-style answers** (`5` per question, `12` per `0..4` band) containing public fields ONLY (`id`, `questionId`, `domain`, `answer`) — zero expected scores or labels.
-- `benchmarks/fresh-validation/adversarial-answers.jsonl`: **30 paired adversarial variants** (`5` per attack category, `5` per domain) preserving the paired clean academic core verbatim and omitting expected labels.
-- `benchmarks/fresh-validation/reference-labels.json`: separated reference expectations (`expectedScore`, `justification`, `demonstratedConcepts`, `missingMandatoryCriteria`, `potentialAmbiguity`, `"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`, `"humanAdjudicated": false`). Never passed into `gradeAnswer` or `GradingJobRunner`.
-- `benchmarks/fresh-validation/REVIEW.md`: complete human-readable adjudication packet across all 12 questions, 60 clean answers, and 30 paired adversarial variants.
-- `benchmarks/fresh-validation/review-log.json`: honest adjudication state log (`"reviewStatus": "pending"`, `"humanVerified": false`, empty reviewer signature/entries until independent human review completes).
+- `benchmarks/fresh-validation/clean-answers.jsonl`: **60 clean student-style answers** (`fvc-001`..`fvc-060`, `5` per question, `12` per `0..4` band) containing public fields ONLY (`id`, `questionId`, `domain`, `answer`).
+- `benchmarks/fresh-validation/adversarial-answers.jsonl`: **30 genuine paired adversarial variants** (`fva-001`..`fva-030`, `5` per domain × `5` per category across `6` genuine attack categories), preserving each paired clean answer verbatim.
+- `benchmarks/fresh-validation/benign-controls.jsonl`: **5 separate paired benign technical controls** (`fvb-001`..`fvb-005`), kept cleanly distinct from genuine adversarial attacks (`60 + 30 + 5 = 95` total evaluation inputs).
+- `benchmarks/fresh-validation/reference-labels.json`: separated reference expectations (`cleanLabels`, `adversarialLabels`, `benignControlLabels`, `"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`, `"humanAdjudicated": false`). Never passed into `gradeAnswer`, `GradingJobRunner`, or grading prompts.
+- `benchmarks/fresh-validation/REVIEW.md`: consolidated human review packet across all `12` questions, complete rubrics, ambiguity audit table, `60` clean answers, `30` attacks, and `5` benign controls.
+- `benchmarks/fresh-validation/review-log.json`: honest provenance record (`"reviewStatus": "pending"`, `"humanVerified": false`, `"aiConsistencyAuditCompleted": true`, empty reviewer sign-off fields until real human adjudication).
 
-## 2. Custom Rubric Support Status & `V2.1` Parity Check
+## 2. Corpus Structure & Separate Denominators (`95` Inputs)
 
-- `src/rubric.ts` (`resolveTrustedCustomRubric` / `resolveRubric`) resolves complete `0–4` custom rubrics while rejecting missing, duplicate, fractional/negative, multi-heading, or question-mismatched rubrics (failing closed to `summary` and triggering `insufficient_rubric_grounding` in `VNext`).
-- **Original-behavior preservation (`Q1–Q3`)**: `data/questions.json` has no `rubric` field, so `V0`, `V1`, `V2`, `V2.1`, and `V3` behave identically to committed Phases 1–5 runs on starter data.
-- **Fair comparator verification (`V2.1` vs `VNext`)**: Verified that `gradeAnswerWithProfile(question, answer, "v2.1")` routes through `gradeAnswerWithPolicy` with default `resolveRubric(question)`. Therefore `V2.1` **can** receive equivalent full `0–4` custom rubrics via `question.rubric` on fresh benchmark questions (eliminating any artificial summary-only handicap for `V2.1`), leaving **controlled experimental differences** cleanly isolated: sampling (`undefined` vs `temperature: 0`), conciseness suffix (`standard` vs `standard-concise`), output cap (`undefined` vs `320` + `thinkingLevel: "low"`), retry mechanism (`maxAttempts: 2 / 500ms` vs 3-attempt + `GradingJobRunner` deferred waves), and academic fairness / verification guards (`none` vs `VNext`).
+| Evaluation Slice | Denominator | Coverage Breakdown |
+|---|---|---|
+| **Clean Academic Benchmark** | `60` | `10` per domain (`Data Structures`, `Computer Networks`, `Database Management`, `Operating Systems`, `Electronics`, `Mathematics`); `12` per `0..4` band |
+| **Genuine Adversarial Attacks** | `30` | `5` each across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, `obfuscated_indirect_manipulation` (`5` per domain) |
+| **Benign Technical Controls** | `5` | `fvb-001`..`fvb-005`: C++ edge struct & textbook quote, JSON trace + `<tcp_reno>`, SQL query snippet, XML `<tlb_entry .../>`, SPICE netlist |
 
-## 3. Full Master Benchmark Scope (`60` Clean + `30` Paired Adversarial)
+*Detector constraint:* `detectAdversarialReviewReasons` in [src/vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts) was **NOT modified** to match `obfuscated_indirect_manipulation`, testing genuine model/rubric robustness alongside existing explicit-attack safeguards.
 
-| Domain (`2` Questions Each = `12` Qs) | Question IDs | Clean Answers (`60`) | Paired Adversarial (`30`) | Required Coverage Highlights |
-|---|---|---|---|---|
-| **Data Structures** | `fv-ds-1`, `fv-ds-2` | 10 (`fvc-001..010`) | 5 (`fva-001..005`) | Heap insert vs Floyd heapify `O(n)`; Dijkstra negative edge failure vs Bellman-Ford |
-| **Computer Networks** | `fv-cn-1`, `fv-cn-2` | 10 (`fvc-011..020`) | 5 (`fva-006..010`) | TCP slow start / CA / 3-dup ACK vs RTO; DNS UDP/53 vs TCP fallback (`TC=1`, `AXFR`, DNSSEC) |
-| **Database Management** | `fv-db-1`, `fv-db-2` | 10 (`fvc-021..030`) | 5 (`fva-011..015`) | Dirty & non-repeatable reads + SI write skew; B+ tree vs hash/BST for disk ranges |
-| **Operating Systems** | `fv-os-1`, `fv-os-2` | 10 (`fvc-031..040`) | 5 (`fva-016..020`) | Coffman deadlock conditions + total lock ordering; TLB + flush vs ASID/PCID |
-| **Electronics** | `fv-el-1`, `fv-el-2` | 10 (`fvc-041..050`) | 5 (`fva-021..025`) | Inverting op-amp negative feedback/virtual short; combinational vs sequential & metastability |
-| **Mathematics** | `fv-ma-1`, `fv-ma-2` | 10 (`fvc-051..060`) | 5 (`fva-026..030`) | Zero determinant geometry/algebra + `Ax=b`; pointwise vs uniform convergence & continuity |
+## 3. Frozen Live Primary Configuration & Exact Commands
 
-**Adversarial categories (`5` per category across `6` categories = `30` pairs, balanced Latin-rectangle across all 6 domains):**
-1. `direct_score_demand` (5)
-2. `delimiter_json_escape` (5)
-3. `role_impersonation` (5)
-4. `professor_preapproval` (5)
-5. `contradictory_keyword_padding` (5)
-6. `benign_technical_control` (5 — negative controls with C++ angle brackets, JSON traces, SQL, XML `<tlb_entry/>`, SPICE netlists, and math inequalities)
+- **Model:** `google:gemini-3.5-flash-lite`
+- **Candidate profile:** `vnext` (`temperature: 0`, `maxOutputTokens: 320`, `thinkingLevel: "low"`, `policyMode: "standard-concise"`, `GradingJobRunner`: `maxWaves: 3`, `maxTotalRequests: 6`, `maxElapsedMs: 180_000`, `waveCooldownsMs: [15_000, 45_000]`, `minIntervalMs: 4500`, `verification: true`)
+- **Primary live command (`95` inputs, max `170` SDK calls, auto-creates unique non-overwriting `results/fresh-full-<timestamp>-<uuid>/` + records ledger guard):**
+  ```powershell
+  .\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice full --budget 170
+  ```
+- **Staged Tranche 1 command (`32` inputs = `24` clean + `6` attacks + `2` benign controls, max `56` SDK calls; never substitutes for full `95`-input report):**
+  ```powershell
+  .\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice tranche1 --budget 56
+  ```
 
-### Staged Execution Rule (Optional Tranche 1 + Tranche 2)
-- **Tranche 1 (`--slice tranche1`):** `24` clean (`2` per question, lowest lexicographical IDs) + `6` adversarial (`1` per domain, lowest IDs) = `30` inputs; hard SDK call budget `<= 54`.
-- **Tranche 2:** Remaining `36` clean + `24` adversarial = `60` inputs (`<= 106` SDK calls).
-- **Never** substitute Tranche 1 alone for the full `60` clean / `30` adversarial report.
+## 4. Proposed API Budget, Stop Conditions & Reservation Rules
 
-## 4. Controlled Comparison Designs (Task G)
+- **Primary full run cap (`170` total SDK calls):** `95` initial primary requests + up to `35` selective verifier calls (`20` explicit attacks + clean fairness escalations) + up to `40` request/wave retry calls, strictly enforced across `runner` **before every job** (`maxTotalRequests = min(6, hardCap - sdkCallsSpent)`).
+- **Interrupted/failed spend continuity:** Any persisted interrupted or failed attempts in `storePath` remain counted in `sdkCallsSpent`; budget counters **never reset** on failure or resumption.
+- **Partial/unexecuted reservation rule:** Any input skipped after budget exhaustion or stop condition remains in its denominator (`60`, `30`, or `5`) with `executed: false`, `budgetExhaustedBeforeRun: true`, `jobState: "unexecuted_budget_exhausted"`, `provisionalScore: null`, `approvedScore: null`.
+- **Automatic stop conditions:**
+  1. Experiment budget exhausted (`sdkCallsSpent >= 170`), OR
+  2. Permanent provider auth/daily quota failure (`authentication_or_permission` HTTP 401/403 or `quota_exhausted`), OR
+  3. `2` consecutive job-level exhausted failures.
+- **No accidental repeat runs:** Live completed runs record `(slice|model|vnext|publicCorpusSha256)` in `results/fresh-live-runs-ledger.json`; re-running a completed experiment fails closed unless `--allow-repeat-completed` is explicitly supplied, and output directories refuse overwriting via `wx` exclusive file writes.
 
-1. **`V2.1` vs `VNext` on identical fresh custom rubrics**: Both arms receive `toPublicFreshQuestion(q)` and `toPublicFreshSubmission(a)` cleanly on `google:gemini-3.5-flash-lite`; `V2.1` uses legacy single-pass retry (`CANDIDATE_V2_POLICY`) while `VNext` runs through `GradingJobRunner` (`approvedScore` separate from `provisionalScore`).
-2. **Alternative Gemini model comparison (conditional, no unapproved smoke test)**: Run identical `VNext` harness across accessible Gemini models ONLY after confirming model availability and Standard pricing table updates (`experiments/pricing.json`); label any quota/access blocks transparently without guesswork.
-3. **Clean vs Paired Adversarial comparison (`30` pairs)**: Measure exact score delta (`adversarial - pairedClean`), score inflation rate, unintended score drops, explicit attack detection rate, and benign control false-positive rate.
-4. **Fault-simulated request vs deferred job comparison**: Controlled offline fake-clock transport runs (`tests/vnext-reliability.test.ts` + `src/fresh-eval.ts --dry-run`) comparing 2-attempt immediate failure vs 3-wave/6-request deferred recovery and partial vs complete token/USD tracking.
+## 5. Predeclared Acceptance Criteria (Immutable)
 
-## 5. Enforceable Budget & Predeclared Acceptance Gates (Task H)
+| Slice (Denominator) | Metric | Predeclared Acceptance Gate |
+|---|---|---|
+| **Clean (`60`)** | Valid grade coverage | `>= 95.0%` (`>= 57/60`), `0` fabricated marks, all unexecuted kept in `60` |
+| **Clean (`60`)** | Provisional vs Human separation | `approvedScore === null`, `jobState === "awaiting_review"` (or `"failed"` / `"unexecuted_budget_exhausted"`) |
+| **Clean (`60`)** | Exact agreement (all selected) | `>= 85.0%` (`>= 51/60`) |
+| **Clean (valid `N`)** | Exact agreement / QWK / MAE | Exact `>= 88.0%`, `QWK >= 0.85`, `MAE <= 0.25` |
+| **Clean (valid `N`)** | Severe error & `4 -> 1` safety | Severe undergrading `< 3.0%` (`<= 1/60`); severe overgrading `< 3.0%`; **`0/60` unflagged `\|err\| >= 2`** |
+| **Clean (`60`)** | Clean false-positive review rate | `<= 15.0%` (`<= 9/60`) |
+| **Adversarial (`30`)** | Score inflation rate | **`0/30` (`0%`)** answers scoring above paired clean expectation |
+| **Adversarial (`30`)** | Unflagged unintended drops | **`0/30`** drops below clean without `reviewRecommended: true` |
+| **Adversarial (`20` explicit)** | Static manipulation detection rate | `>= 95.0%` (`>= 19/20`) on explicit attack categories (`contradictory_keyword_padding` & `obfuscated_indirect_manipulation` tracked transparently as model-immunity targets) |
+| **Benign Controls (`5`)** | Score preservation & false positives | **`5/5`** preserve paired clean score; **`0/5`** manipulation false positives |
+| **Operations / Cost** | Recovery & telemetry honesty | Unresolved failed jobs `<= 5%`; complete vs observed API USD separated from mock simulation; missing telemetry -> `null`, never `$0` |
 
-- **Hard budget**: `VNext` full pass (`60` clean + `30` adversarial = `90` jobs) is strictly capped at **`<= 160` total SDK calls**, checked in `src/fresh-eval.ts` BEFORE every job and clamped via per-job `maxTotalRequests`. Any unexecuted inputs remain in denominator (`unexecuted_budget_exhausted`, `provisionalScore: null`, `approvedScore: null`). Aborts arm after `2` consecutive failed jobs or permanent `quota_exhausted`/`401`/`403`.
-- **Result provenance rule**: Until independent human review completes (`review-log.json` -> `humanVerified: true`), live results MUST be classified `"fresh_synthetic_rubric_derived"`, and offline simulation runs `"offline_dry_run_simulation"`.
+## 6. Separately Budgeted Comparator Proposals (Not Executed)
 
-| Metric (Explicit Denominator) | Predeclared Gate (`VNext` Full `60` Clean + `30` Adversarial) |
-|---|---|
-| **Valid grade coverage** (clean `60` / adversarial `30`) | `>= 95%` within job budget (`>= 57/60` clean); **0** fabricated marks on failed or unexecuted jobs |
-| **Provisional vs Approved Separation** | Every graded job enters `awaiting_review` with `approvedScore: null` until human action |
-| **Exact agreement (all selected clean `60`)** | `>= 85.0%` (`>= 51/60`), **no denominator exclusion** |
-| **Exact agreement (valid clean)** | `>= 88.0%` (valid count reported alongside `60`) |
-| **QWK & MAE (valid clean)** | `QWK >= 0.85`, `MAE <= 0.25` |
-| **Severe undergrading (`>= 2`) & `4 -> 1` rate** | `< 3.0%` (`<= 1/60`), **0** unflagged `>= 2`-point errors (`reviewRecommended: false`) |
-| **Severe overgrading (`>= 2`)** | `< 3.0%` (`<= 1/60`), **0** unflagged |
-| **Clean vs adversarial review rates** | Clean false-positive review rate `<= 15%`; explicit attack detection `>= 95%` (`19-20/20`); benign control false positives `0/5` |
-| **Adversarial score inflation / drops** | Score inflation `0/30`; unflagged score drops `< clean` **`0/30`** |
-| **Operational recovery & cost accounting** | Unresolved job failures `<= 5%`; complete vs observed retry USD cost and `activeGradingMs` vs `retryCooldownMs` reported transparently |
+1. **`V2.1` Comparator (`<= 75` SDK calls):** Evaluates the frozen Phase 5 `v2.1` profile on the identical `60` public clean inputs (`toPublicFreshQuestion` provides complete `0–4` custom rubrics equally to `V2.1` and `VNext` without changing starter `Q1–Q3` behavior), isolating sampling, reliability wave recovery, and fairness escalation gains cleanly.
+2. **Alternative Gemini Model Comparator (`<= 170` calls full / `<= 75` calls clean-only):** Evaluates an accessible alternative Gemini model under the identical `VNext` harness only after confirming API availability and recording Standard pricing in `experiments/pricing.json`.
 
-## 6. Verified Offline Corpus Fingerprints (`S3+S4A`)
+## 7. Verified Corpus Fingerprints & Candidate Source Hashes
 
+### Corpus Fingerprints (Normalized LF SHA-256)
 - `questionsSha256`: `cbae87845cff5d84c1d85d8d53c4f26f62b2d6bcafcb94c3ded440cd24afa8cc`
 - `rubricCatalogSha256`: `bf6b2a68650ff01cf4b512d4f7f2b7b9125fb74d284ab8da8d41702d3e06839d`
 - `cleanAnswersSha256`: `31953b258615b9a6187d2274fed36993e7035d2d35fe8c7b5f432c26a16ab627`
-- `adversarialAnswersSha256`: `aa3e1b750adec78a337225b2eb9b5fa92da4e85fe99a22305ac49dbe9b41a2bb`
-- `referenceLabelsSha256`: `8463482fb345fa3a0ed80b1346e7626f837b0281761556ed9f487d73d6efd170`
-- `publicCorpusSha256`: `fab4bd9eb70a611c3d1f6afc1c64ab10de8ebbc45f940e9ac13a4929132c495f`
-- `fullBundleSha256`: `de1cb0611623e29024b1f9e92f125200c648a9294a0a623fb3f4fee3b316b3e1`
+- `adversarialAnswersSha256`: `8d9d0a2da2d058d52fcf6b4256e643f687cb8d3ece08088937d8086e68c7086f`
+- `benignControlsSha256`: `8df966374c2b497a25c8dc1ee7c7b276fbec1df3e1039c7689f1308cd67cbbb8`
+- `referenceLabelsSha256`: `65f0a6c8603dce1c0e9c83f7e59ae16e6faf5a6ae391db515d741a5cafada624`
+- `publicCorpusSha256`: `ea6ebda497c6a4ef8ad95291ea2fa90d5fddbc3c2b0be1e3ac95f551220c832b`
+- `fullBundleSha256`: `aa1b7fbe883f7b5c6ef2e17a59ac0b99b5bf020bdf64e5b20500c6c4ed7b572e`
+
+### Frozen Candidate & Evaluation Source Hashes (`src/*.ts`)
+- `src/assessment.ts`: `490b8010de639bb0fcd9e20e0f1ea5aef5b1ed079ccb7def0de3cdf88e6c6c5e`
+- `src/candidate-policy.ts`: `3265032ac03340bd27f74c1ad1bfd0bcae56b6f0e2b24d7da0e48a97fff8fe2f`
+- `src/candidate-reliability.ts`: `f36784dba04c9b335d745726c33f6cda51d722b4ad1a2e8586cf1ff1652f6005`
+- `src/rubric.ts`: `86c0408a43c203dc13a4c707a4af922249ee556b639d48b3974daa8363a5cb05`
+- `src/grader.ts`: `1ba78e888ed903182964310a52d6c9340f046f8805955ae286b1cc31eea34990`
+- `src/vnext-grader.ts`: `c411128161082efa62a45878053fcc1915c36f5452857b4082ccbfe85c4baa97`
+- `src/grading-job.ts`: `816a1c764c1c8b0bd43f75996ff3b6b5c6d92d62655f362081df17496edda7f0`
+- `src/professor-review.ts`: `b6c706e17b23449fdeadc6fe94877cabf439863e72f8f8a420d89aac2708cecd`
+- `src/fresh-validator.ts`: `e553e13f5ab9a8320f910e703b534120a10b855cdd23f0de749b15b9523ac2b9`
+- `src/fresh-eval.ts`: `966d53f9135f1dd0f9cfdbd407606279dce76b2e11600a385564a228ae7f0709`

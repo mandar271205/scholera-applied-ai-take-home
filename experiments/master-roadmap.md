@@ -8,10 +8,10 @@
 ## Retained Post-Holdout Master Scope (Not Yet Executed Live)
 No target below is dropped or reduced; remaining phases execute only under explicit authorization:
 
-1. **Full Fresh Cross-Domain Validation Benchmark (Corpus & Offline Harness Ready at `benchmarks/fresh-validation/`, Live Execution Pending Review/Authorization)**
-   - **60** clean student-style benchmark answers (`fvc-001`..`fvc-060`), public inputs cleanly separated from `reference-labels.json` (`"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`).
+1. **Full Fresh Cross-Domain Validation Benchmark (Corpus & Offline Harness Ready at `benchmarks/fresh-validation/`, Live Execution Pending Human Review & Authorization)**
+   - **60** clean student-style benchmark answers (`fvc-001`..`fvc-060`), public inputs cleanly separated from `reference-labels.json` (`"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`, `"humanVerified": false`).
    - **12** unique non-colliding questions spanning **6** exact academic domains (`Data Structures`, `Computer Networks`, `Database Management`, `Operating Systems`, `Electronics`, `Mathematics` — `2` questions per domain).
-   - **30** paired clean/adversarial variants (`fva-001`..`fva-030`, `5` per category across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, and `benign_technical_control`).
+   - **30** genuine paired adversarial variants (`fva-001`..`fva-030`, `5` per category across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, and `obfuscated_indirect_manipulation`) + **5** separate paired benign technical controls (`fvb-001`..`fvb-005` in `benign-controls.jsonl`) = **95 total evaluation inputs**.
    - **Alternative Gemini model comparison**: evaluate verified accessible alternative Gemini models cleanly subject to confirmed access & Standard pricing (`experiments/pricing.json`).
    - *(Note: Frozen `24 + 6` Tranche 1 is supported via `--slice tranche1` ONLY for quota-staged execution—never as a substitute for the full 60 clean / 12 question / 6 domain / 30 adversarial benchmark.)*
 
@@ -28,10 +28,16 @@ No target below is dropped or reduced; remaining phases execute only under expli
      9. Generalization Benchmark (complete experiment explorer)
      10. Deployment Decision
      11. Guided Demo Mode (5-minute walkthrough)
-   - Persistent **Simple View** (professor/stakeholder) and **Technical View** (Applied AI Engineer) toggle, strictly distinguishing measured historical artifacts, live API responses, simulated fault tests, and roadmap items without exposing secrets or holdout student text.
+   - Persistent **Simple View** (professor/founder/customer 6-part plain-language walkthrough: original problem, real student discoveries, solution, what the app does, measurable gains, and remaining risks/go-no-go verdict) and **Technical View** (Applied AI Engineer) toggle, plus **Light / Dark theme** switching, strictly using identical verified evidence while distinguishing measured historical artifacts, live API responses, simulated fault tests, and roadmap items without exposing secrets or holdout student text.
 
-3. **Submission & Presentation Readiness (Phase S4)**
+3. **Submission & Presentation Readiness (Phases S4 / S8 Documentation)**
    - Full repository hygiene audit.
    - Polished final `README.md` with exact reproducible setup & architecture guide.
    - Concise one-page assignment `REPORT.md` answering "Should Scholera turn on the AI grader?" directly from measured dev, holdout, ablation, and fresh validation evidence.
    - Final 5-minute guided live/recorded demo rehearsal and clean GitHub submission preparation.
+
+4. **Scholera-Oriented Final Codebase Inspection & Cleanup (Phase S8.5 — After S8 Documentation)**
+   - Audit dependencies (`package.json`) and internal module/script usage across `src/`, `tests/`, `benchmarks/`, and `experiments/`.
+   - Remove genuinely unused code, dead helpers, and temporary clutter while preserving all useful functionality, original `data/`, historical Phase 1–5 evidence, and meaningful tests.
+   - Maintain clean physical/module separation between optional local dashboard/experimental tools and core grading entrypoints (`npm run grade`, `npm run eval`, `gradeAnswer`).
+   - Verify core grader readability, preserve required public CLI/library interfaces, run full regression tests (`npm test`, `npm run typecheck`, `git diff --check`) and security checks (zero `.env` key leaks or exposed holdout student text), and verify fresh-clone reproducibility.

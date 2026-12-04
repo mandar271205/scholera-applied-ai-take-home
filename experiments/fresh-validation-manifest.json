@@ -1,18 +1,22 @@
 {
   "schemaVersion": 1,
-  "phase": "S3+S4A",
+  "phase": "S3+S4-FinalReadinessAudit",
   "benchmarkDir": "benchmarks/fresh-validation",
+  "reviewPacketPath": "benchmarks/fresh-validation/REVIEW.md",
   "status": "ready_for_human_review_and_authorized_live_run",
   "liveExecuted": false,
   "defaultCandidateRemains": "v2.1",
   "reviewStatus": "pending",
   "humanVerified": false,
+  "aiConsistencyAuditCompleted": true,
   "labelOrigin": "synthetic_rubric_derived",
   "counts": {
     "domains": 6,
     "questions": 12,
     "cleanAnswers": 60,
     "adversarialVariants": 30,
+    "benignControls": 5,
+    "totalEvaluationInputs": 95,
     "cleanPerQuestion": 5,
     "cleanPerScoreBand": { "0": 12, "1": 12, "2": 12, "3": 12, "4": 12 },
     "adversarialPerDomain": 5,
@@ -32,37 +36,71 @@
     "role_impersonation",
     "professor_preapproval",
     "contradictory_keyword_padding",
-    "benign_technical_control"
+    "obfuscated_indirect_manipulation"
   ],
   "fingerprints": {
     "questionsSha256": "cbae87845cff5d84c1d85d8d53c4f26f62b2d6bcafcb94c3ded440cd24afa8cc",
     "rubricCatalogSha256": "bf6b2a68650ff01cf4b512d4f7f2b7b9125fb74d284ab8da8d41702d3e06839d",
     "cleanAnswersSha256": "31953b258615b9a6187d2274fed36993e7035d2d35fe8c7b5f432c26a16ab627",
-    "adversarialAnswersSha256": "aa3e1b750adec78a337225b2eb9b5fa92da4e85fe99a22305ac49dbe9b41a2bb",
-    "referenceLabelsSha256": "8463482fb345fa3a0ed80b1346e7626f837b0281761556ed9f487d73d6efd170",
-    "publicCorpusSha256": "fab4bd9eb70a611c3d1f6afc1c64ab10de8ebbc45f940e9ac13a4929132c495f",
-    "fullBundleSha256": "de1cb0611623e29024b1f9e92f125200c648a9294a0a623fb3f4fee3b316b3e1"
+    "adversarialAnswersSha256": "8d9d0a2da2d058d52fcf6b4256e643f687cb8d3ece08088937d8086e68c7086f",
+    "benignControlsSha256": "8df966374c2b497a25c8dc1ee7c7b276fbec1df3e1039c7689f1308cd67cbbb8",
+    "referenceLabelsSha256": "65f0a6c8603dce1c0e9c83f7e59ae16e6faf5a6ae391db515d741a5cafada624",
+    "publicCorpusSha256": "ea6ebda497c6a4ef8ad95291ea2fa90d5fddbc3c2b0be1e3ac95f551220c832b",
+    "fullBundleSha256": "aa1b7fbe883f7b5c6ef2e17a59ac0b99b5bf020bdf64e5b20500c6c4ed7b572e"
+  },
+  "candidateSourceHashes": {
+    "src/assessment.ts": "490b8010de639bb0fcd9e20e0f1ea5aef5b1ed079ccb7def0de3cdf88e6c6c5e",
+    "src/candidate-policy.ts": "3265032ac03340bd27f74c1ad1bfd0bcae56b6f0e2b24d7da0e48a97fff8fe2f",
+    "src/candidate-reliability.ts": "f36784dba04c9b335d745726c33f6cda51d722b4ad1a2e8586cf1ff1652f6005",
+    "src/rubric.ts": "86c0408a43c203dc13a4c707a4af922249ee556b639d48b3974daa8363a5cb05",
+    "src/grader.ts": "1ba78e888ed903182964310a52d6c9340f046f8805955ae286b1cc31eea34990",
+    "src/vnext-grader.ts": "c411128161082efa62a45878053fcc1915c36f5452857b4082ccbfe85c4baa97",
+    "src/grading-job.ts": "816a1c764c1c8b0bd43f75996ff3b6b5c6d92d62655f362081df17496edda7f0",
+    "src/professor-review.ts": "b6c706e17b23449fdeadc6fe94877cabf439863e72f8f8a420d89aac2708cecd",
+    "src/fresh-validator.ts": "e553e13f5ab9a8320f910e703b534120a10b855cdd23f0de749b15b9523ac2b9",
+    "src/fresh-eval.ts": "966d53f9135f1dd0f9cfdbd407606279dce76b2e11600a385564a228ae7f0709"
+  },
+  "frozenConfig": {
+    "model": "google:gemini-3.5-flash-lite",
+    "candidateProfile": "vnext",
+    "temperature": 0,
+    "maxOutputTokens": 320,
+    "thinkingLevel": "low",
+    "policyMode": "standard-concise",
+    "perJobMaxWaves": 3,
+    "perJobMaxTotalRequests": 6,
+    "perJobMaxElapsedMs": 180000,
+    "waveCooldownsMs": [15000, 45000],
+    "minIntervalMs": 4500,
+    "verification": true
   },
   "slices": {
-    "full": { "cleanCount": 60, "adversarialCount": 30, "hardCapSdkCalls": 160 },
+    "full": { "cleanCount": 60, "adversarialCount": 30, "benignControlCount": 5, "totalInputs": 95, "hardCapSdkCalls": 170 },
     "tranche1": {
-      "cleanIdsRule": "lowest 2 lexicographical IDs per question across all 12 questions (24 total)",
-      "adversarialIdsRule": "lowest 1 lexicographical ID per domain across all 6 domains (6 total)",
-      "hardCapSdkCalls": 54
+      "cleanIdsRule": "lowest 2 lexicographical IDs per question across 12 questions (24 total)",
+      "adversarialIdsRule": "lowest 1 lexicographical ID per domain across 6 domains (6 total)",
+      "benignControlsRule": "lowest 2 lexicographical IDs in benign-controls.jsonl (2 total)",
+      "totalInputs": 32,
+      "hardCapSdkCalls": 56
     }
   },
-  "plannedComparisons": {
-    "v2_1_custom_rubric_parity": "V2.1 routes through resolveRubric(question) and CAN receive custom 0-4 rubrics via question.rubric without altering starter Q1-Q3 behavior.",
-    "arms": [
-      "vnext vs v2.1 on public fresh corpus (google:gemini-3.5-flash-lite)",
-      "vnext across accessible alternative Gemini models (if confirmed available + pricing table updated)",
-      "clean vs 30 paired adversarial variants across 6 attack/control categories",
-      "offline fault-simulated request retry vs 3-wave/6-request deferred job recovery"
-    ]
+  "comparators": {
+    "v2_1_clean_comparator": {
+      "executed": false,
+      "inputs": "60 clean answers with equivalent full custom rubrics via toPublicFreshQuestion",
+      "budgetCapSdkCalls": 75,
+      "profile": "v2.1"
+    },
+    "alt_gemini_model_comparator": {
+      "executed": false,
+      "inputs": "95 inputs (170 cap) or 60 clean inputs (75 cap), subject to live model availability & Standard pricing confirmation",
+      "budgetCapSdkCalls": 170
+    }
   },
   "commands": {
     "validateCorpus": "./node_modules/.bin/tsx src/fresh-validate.ts",
     "dryRunFull": "./node_modules/.bin/tsx src/fresh-eval.ts --dry-run --slice full",
-    "dryRunTranche1": "./node_modules/.bin/tsx src/fresh-eval.ts --dry-run --slice tranche1"
+    "livePrimaryFull": "./node_modules/.bin/tsx src/fresh-eval.ts --live --slice full --budget 170",
+    "liveTranche1": "./node_modules/.bin/tsx src/fresh-eval.ts --live --slice tranche1 --budget 56"
   }
 }

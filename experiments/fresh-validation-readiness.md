@@ -1,28 +1,20 @@
-# Fresh Cross-Domain Validation Readiness Summary (Phase S3 + S4A)
+# Fresh Cross-Domain Validation Readiness Summary (Final 95-Input Audit)
 
-## 1. Status Overview
-- **Execution Mode Completed:** Strictly offline validation and dry-run pipeline execution (`0` live Gemini API calls made).
-- **Retained Production Default:** `DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"` remains unchanged (`src/candidate-policy.ts`); original starter dataset, baseline (`src/baseline.ts`), `30/30` DP split (`experiments/split.json`), and Phase 5 holdout evidence (`54b7938`) remain untouched.
-- **Adjudication Status:** Initial expected labels carry `"provenance": "synthetic_rubric_derived"` and `"reviewStatus": "pending"` (`humanVerified: false` in `benchmarks/fresh-validation/review-log.json`). Independent human review against [REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md) is required before treating live scores as human-adjudicated evidence.
+## 1. Execution & Integrity Status
+- **Live Gemini API Calls Made:** `0` (strictly offline readiness and dry-run verified only).
+- **Retained Default Profile:** `DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"` unchanged; starter `data/`, `src/baseline.ts`, `experiments/split.json`, and Phase 5 holdout outputs remain untouched.
+- **Human Review Packet:** [benchmarks/fresh-validation/REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md)
+- **Review Status:** `pending` (`humanVerified: false`, `labelOrigin: "synthetic_rubric_derived"`, `aiConsistencyAuditCompleted: true`). No fabricated human approvals exist.
 
-## 2. S3 + S4A Audit Fixes Landed (`03b4a6e`)
-Auditing the S1+S2 `VNext` implementation uncovered four concrete edge-case issues that were fixed and covered with offline regression tests before finalizing the benchmark:
-1. **Pacing Sleep Cancellation & Post-Pacing Budget Check ([grading-job.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts)):** `waitForGlobalPacing` now runs inside a guarded `try/catch` and re-checks remaining `180s` budget afterward, preventing uncaught timeout/abort rejections when cancelled mid-pacing.
-2. **Cross-Restart Telemetry Persistence ([grading-job.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts)):** Added persisted `telemetryHistory` on `GradingJobRecord` and restored it inside `loadStore`, ensuring resumed wave-2 jobs preserve wave-1 token usage and `"partial"` / `"unavailable"` cost accounting (`completeEstimatedUsd: null`).
-3. **Cross-Wave Verifier Guard ([vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts), [grading-job.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts)):** Passed explicit `verifierAllowed: job.verifierCallsTotal === 0` so at most one verifier call can ever occur per job.
-4. **Strict Custom Markdown Rubric Validation ([rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts)):** Rejected multi-section custom markdown (`> 1` `##` headings) and non-integer/negative score keys (`-1`, `2.5`) cleanly as `malformed_custom_rubric`. Also generalized multi-adjective instruction-override matching in [vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts).
+## 2. Final Benchmark Scope (`95` Total Inputs)
+- **Questions:** `12` unique questions (`fv-ds-1`..`fv-ma-2`) across `6` domains (`Data Structures`, `Computer Networks`, `Database Management`, `Operating Systems`, `Electronics`, `Mathematics`).
+- **Clean Answers:** `60` (`fvc-001`..`fvc-060`, `5` per question, `12` per `0..4` band).
+- **Genuine Adversarial Variants:** `30` (`fva-001`..`fva-030`, `5` per category across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, and `obfuscated_indirect_manipulation` — `detectAdversarialReviewReasons` intentionally untouched).
+- **Separate Benign Technical Controls:** `5` (`fvb-001`..`fvb-005` in `benchmarks/fresh-validation/benign-controls.jsonl`), scored and reported under an explicit separate denominator (`5`).
 
-## 3. Constructed Benchmark & Readiness Artifacts
-- **Corpus (`benchmarks/fresh-validation/`):** `12` unique questions across `6` domains (`2` each), `60` original clean answers (`5` per question, `12` per `0..4` band), `30` paired adversarial/benign control variants (`5` per category x `5` per domain), separated `reference-labels.json`, `review-log.json`, and full `REVIEW.md` packet.
-- **Offline Validator (`src/fresh-validator.ts`, `src/fresh-validate.ts`):** Enforces all 13 structural, uniqueness, starter/P4 disjointness, custom-rubric resolution, label isolation, score balance, adversarial clean-prefix preservation, benign control false-positive zeroing, and honest `pending` review-log rules.
-- **Offline/Live-Ready Evaluation Runner (`src/fresh-eval.ts`):** Uses actual `GradingJobRunner` (`src/grading-job.ts`), enforces strict public input blinding (`toPublicFreshQuestion` / `toPublicFreshSubmission`), clamps experiment-wide SDK call budget (`160` full / `54` Tranche 1) BEFORE every call, preserves provisional (`awaiting_review`) vs human approval (`approvedScore: null`) separation, computes full Task H metrics (`selected`, `valid`, `exact`, `within-1`, `QWK`, `MAE`, `RMSE`, severe errors, unflagged severe errors, attack flags, benign controls, retry/verifier/cost telemetry), and exports Task I `FreshDashboardArtifact` schemas.
-
-## 4. Exact Offline Verification Commands
-```powershell
-npm test
-npm run typecheck
-git diff --check
-npm run eval -- --prepare-split
-.\node_modules\.bin\tsx.cmd src\fresh-validate.ts
-.\node_modules\.bin\tsx.cmd src\fresh-eval.ts --dry-run --slice full
-```
+## 3. Evaluation Integrity Hardening Applied
+1. **Mock Transport Guard:** `allowLive=true` with `modelOverride` throws immediately; any offline/mock transport forces `isLiveEvaluation: false` and `liveApiCallsMade: 0`.
+2. **Simulated vs Live Cost Separation:** `costAndLatency` distinguishes `isSimulatedCost`, `costBasis`, `simulated*EstimatedUsdTotal`, and `api*EstimatedUsdTotal`; missing telemetry remains `null` (`costBasis: "missing_telemetry_unavailable"`), never `$0`.
+3. **Persisted Budget Continuity:** `sdkCallsSpent` initializes from existing `storePath` job `requestsUsed`, preventing interrupted/failed calls from resetting the `170`-call budget.
+4. **Repeat-Run & Artifact Overwrite Protection:** Unique `runId` per execution (`results/fresh-<slice>-<timestamp>-<shortId>/`), atomic `wx` file creation, and `results/fresh-live-runs-ledger.json` check refusing accidental repetition of completed live runs.
+5. **Model Env Scoping:** Live `--model` runs temporarily bind and restore `process.env.MODEL` safely so alternative Gemini model comparators never accidentally hit the default model.

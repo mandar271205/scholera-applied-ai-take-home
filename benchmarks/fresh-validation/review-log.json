@@ -9,7 +9,9 @@
   "totalQuestions": 12,
   "totalCleanAnswers": 60,
   "totalAdversarialVariants": 30,
-  "totalItemsPendingReview": 90,
-  "reviewerNotes": "Pending independent human adjudication against benchmarks/fresh-validation/REVIEW.md prior to any live fresh validation evaluation.",
+  "totalBenignControls": 5,
+  "totalItemsPendingReview": 95,
+  "aiConsistencyAuditCompleted": true,
+  "reviewerNotes": "Initial expected labels are agent-derived from custom rubrics plus AI consistency check; independent human review against benchmarks/fresh-validation/REVIEW.md remains pending prior to any live fresh validation evaluation.",
   "entries": []
 }
