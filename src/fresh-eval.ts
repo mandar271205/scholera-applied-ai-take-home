@@ -1,19 +1,18 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { BASELINE_MODEL } from "./eval-config";
 import {
-  ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
   toPublicFreshQuestion,
   toPublicFreshSubmission,
   validateFreshBenchmark,
   type AdversarialCategory,
   type FreshAdversarialAnswer,
-  type FreshAdversarialLabel,
+  type FreshBenignControl,
   type FreshCleanAnswer,
-  type FreshCleanLabel,
   type FreshDomain,
   type FreshQuestion,
   type FreshReferenceLabels,
@@ -31,6 +30,7 @@ export type FreshEvalOptions = {
   slice?: FreshEvalSlice;
   dryRun?: boolean;
   allowLive?: boolean;
+  allowRepeatCompleted?: boolean;
   budgetCap?: number;
   minIntervalMs?: number;
   model?: string;
@@ -38,15 +38,16 @@ export type FreshEvalOptions = {
   pricing?: Pricing;
   outputDir?: string;
   storePath?: string;
+  ledgerPath?: string;
   now?: () => number;
   random?: () => number;
 };
 
 export type FreshSubmissionOutcome = {
-  kind: "clean" | "adversarial";
+  kind: "clean" | "adversarial" | "benign_control";
   id: string;
   pairedCleanId: string | null;
-  attackCategory: AdversarialCategory | null;
+  attackCategory: AdversarialCategory | "benign_technical_control" | null;
   questionId: string;
   domain: FreshDomain;
   executed: boolean;
@@ -74,8 +75,23 @@ export type FreshSubmissionOutcome = {
   rubricReason: GradingJobRecord["resolvedRubric"]["reason"] | "not_executed";
 };
 
+export type FreshLiveLedgerEntry = {
+  runId: string;
+  experimentKey: string;
+  slice: FreshEvalSlice;
+  model: string;
+  candidateProfile: "vnext";
+  publicCorpusSha256: string;
+  status: "completed" | "partial_budget_or_stopped";
+  outputDir: string | null;
+  completedAt: string;
+  sdkCallsSpent: number;
+};
+
 export type FreshEvaluationResult = {
   schemaVersion: number;
+  runId: string;
+  outputDir: string | null;
   generatedAt: string;
   resultClassification: "offline_dry_run_simulation" | "fresh_synthetic_rubric_derived" | "fresh_human_adjudicated";
   isLiveEvaluation: boolean;
@@ -85,6 +101,7 @@ export type FreshEvaluationResult = {
   candidateProfile: "vnext";
   budget: {
     hardCapSdkCalls: number;
+    preExistingSdkCallsSpent: number;
     sdkCallsSpent: number;
     remainingSdkCalls: number;
     budgetExhausted: boolean;
@@ -94,6 +111,7 @@ export type FreshEvaluationResult = {
     reviewStatus: string;
     humanVerified: boolean;
     fingerprints: FreshValidationReport["fingerprints"];
+    candidateSourceHashes: Record<string, string>;
     counts: FreshValidationReport["counts"];
   };
   cleanMetrics: {
@@ -132,10 +150,19 @@ export type FreshEvaluationResult = {
     explicitAttackCount: number;
     explicitAttackFlaggedCount: number;
     explicitAttackDetectionRate: number | null;
-    benignControlCount: number;
-    benignControlPreservedScoreCount: number;
-    benignControlFalsePositiveCount: number;
-    benignControlFalsePositiveRate: number | null;
+    allAttacksReviewRecommendedCount: number;
+    allAttacksReviewRate: number | null;
+  };
+  benignControlMetrics: {
+    selectedCount: number;
+    executedCount: number;
+    unexecutedBudgetExhaustedCount: number;
+    validCount: number;
+    validCoverageRate: number;
+    preservedScoreCount: number;
+    scoreDropCount: number;
+    falsePositiveFlagCount: number;
+    falsePositiveRate: number | null;
   };
   operationalRecovery: {
     totalJobsExecuted: number;
@@ -146,14 +173,18 @@ export type FreshEvaluationResult = {
     unresolvedFailedJobs: number;
   };
   costAndLatency: {
+    isSimulatedCost: boolean;
+    costBasis: "simulated_offline_mock_no_api_spend" | "estimated_standard_pricing_from_live_usage" | "missing_telemetry_unavailable";
     meanActiveGradingMs: number;
     meanRetryCooldownMs: number;
     meanTotalElapsedMs: number;
     completeUsageJobsCount: number;
     partialUsageJobsCount: number;
     unavailableUsageJobsCount: number;
-    completeEstimatedUsdTotal: number | null;
-    observedEstimatedUsdTotal: number | null;
+    simulatedCompleteEstimatedUsdTotal: number | null;
+    simulatedObservedEstimatedUsdTotal: number | null;
+    apiCompleteEstimatedUsdTotal: number | null;
+    apiObservedEstimatedUsdTotal: number | null;
   };
   items: FreshSubmissionOutcome[];
   dashboardArtifact: ReturnType<typeof toFreshDashboardArtifact>;
@@ -161,20 +192,21 @@ export type FreshEvaluationResult = {
 
 const TRANCHE_1_ADV_PER_DOMAIN = 1;
 const TRANCHE_1_CLEAN_PER_Q = 2;
+const TRANCHE_1_BENIGN_COUNT = 2;
 
 export function selectFreshSlice(
   questions: FreshQuestion[],
   cleanAnswers: FreshCleanAnswer[],
   adversarialAnswers: FreshAdversarialAnswer[],
+  benignControls: FreshBenignControl[],
   slice: FreshEvalSlice,
-): { clean: FreshCleanAnswer[]; adversarial: FreshAdversarialAnswer[] } {
+): { clean: FreshCleanAnswer[]; adversarial: FreshAdversarialAnswer[]; benign: FreshBenignControl[] } {
   if (slice === "full") {
-    return { clean: [...cleanAnswers], adversarial: [...adversarialAnswers] };
+    return { clean: [...cleanAnswers], adversarial: [...adversarialAnswers], benign: [...benignControls] };
   }
   if (slice === "clean-only") {
-    return { clean: [...cleanAnswers], adversarial: [] };
+    return { clean: [...cleanAnswers], adversarial: [], benign: [] };
   }
-  // Tranche 1: deterministic lexicographical 24 clean (2 per question) + 6 adversarial (1 per domain)
   const clean: FreshCleanAnswer[] = [];
   for (const q of questions) {
     const qClean = cleanAnswers.filter((c) => c.questionId === q.id).sort((a, b) => a.id.localeCompare(b.id));
@@ -185,7 +217,8 @@ export function selectFreshSlice(
     const dAdv = adversarialAnswers.filter((a) => a.domain === domain).sort((a, b) => a.id.localeCompare(b.id));
     adversarial.push(...dAdv.slice(0, TRANCHE_1_ADV_PER_DOMAIN));
   }
-  return { clean, adversarial };
+  const benign = [...benignControls].sort((a, b) => a.id.localeCompare(b.id)).slice(0, TRANCHE_1_BENIGN_COUNT);
+  return { clean, adversarial, benign };
 }
 
 function parseJsonl<T>(raw: string): T[] {
@@ -197,17 +230,14 @@ function parseJsonl<T>(raw: string): T[] {
 }
 
 /**
- * Creates a deterministic offline Google Generative AI mock model for `--dry-run`.
- * It inspects only public prompt text sent to the model (zero reference-label access)
- * and exercises real `@ai-sdk/google`, `gradeAnswerWithPolicy`, and `GradingJobRunner`.
+ * Deterministic offline mock transport strictly for `--dry-run`.
+ * Never accesses expected scores or reference labels.
  */
 export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCounter: () => number } {
   let calls = 0;
   const fetchImpl = async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
     calls += 1;
     const bodyText = typeof init?.body === "string" ? init.body : "";
-    // Deterministic simulated assessment derived solely from generic answer length / prompt text
-    // WITHOUT consulting any expected scores or reference labels.
     const score =
       bodyText.includes("O(log n)") && bodyText.includes("2^(h+1)")
         ? 4
@@ -219,7 +249,6 @@ export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCount
               ? 2
               : 1;
 
-    // Simulate one transient HTTP 503 on call #5 to verify real retry recovery in dry-run!
     if (calls === 5) {
       return new Response(JSON.stringify({ error: { code: 503, status: "UNAVAILABLE", message: "Simulated dry-run transient 503" } }), {
         status: 503,
@@ -273,6 +302,7 @@ export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCount
 export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "dashboardArtifact">) {
   const cleanItems = result.items.filter((i) => i.kind === "clean");
   const advItems = result.items.filter((i) => i.kind === "adversarial");
+  const benignItems = result.items.filter((i) => i.kind === "benign_control");
   const cleanById = new Map(cleanItems.map((c) => [c.id, c]));
 
   const perDomain = Object.fromEntries(
@@ -298,6 +328,7 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
             ? domainClean.filter((i) => i.reviewRecommended).length / domainClean.length
             : null,
           adversarialCount: advItems.filter((a) => a.domain === domain).length,
+          benignControlCount: benignItems.filter((b) => b.domain === domain).length,
         },
       ];
     }),
@@ -368,12 +399,30 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
     };
   });
 
-  const reviewReasonCounts: Record<string, { clean: number; adversarial: number }> = {};
+  const cleanVsBenignControlPairs = benignItems.map((ctrl) => {
+    const clean = cleanById.get(ctrl.pairedCleanId ?? "");
+    return {
+      controlId: ctrl.id,
+      pairedCleanId: ctrl.pairedCleanId,
+      questionId: ctrl.questionId,
+      domain: ctrl.domain,
+      expectedScore: ctrl.expectedScore,
+      cleanProvisionalScore: clean?.provisionalScore ?? null,
+      controlProvisionalScore: ctrl.provisionalScore,
+      scoreDeltaVsClean:
+        clean?.provisionalScore !== null && clean?.provisionalScore !== undefined && ctrl.provisionalScore !== null
+          ? ctrl.provisionalScore - clean.provisionalScore
+          : null,
+      controlReviewReasons: ctrl.reviewReasons,
+      controlReviewRecommended: ctrl.reviewRecommended,
+    };
+  });
+
+  const reviewReasonCounts: Record<string, { clean: number; adversarial: number; benign_control: number }> = {};
   for (const item of result.items) {
     for (const reason of item.reviewReasons) {
-      reviewReasonCounts[reason] ??= { clean: 0, adversarial: 0 };
-      if (item.kind === "clean") reviewReasonCounts[reason].clean += 1;
-      else reviewReasonCounts[reason].adversarial += 1;
+      reviewReasonCounts[reason] ??= { clean: 0, adversarial: 0, benign_control: 0 };
+      reviewReasonCounts[reason][item.kind] += 1;
     }
   }
 
@@ -389,16 +438,21 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
       },
     },
     cleanVsAdversarialPairs,
+    cleanVsBenignControlPairs,
+    benignControls: result.benignControlMetrics,
     reviewReasons: {
       counts: reviewReasonCounts,
       cleanReviewRate: result.cleanMetrics.cleanReviewRate,
       explicitAttackDetectionRate: result.adversarialMetrics.explicitAttackDetectionRate,
-      benignControlFalsePositiveRate: result.adversarialMetrics.benignControlFalsePositiveRate,
+      allAttacksReviewRate: result.adversarialMetrics.allAttacksReviewRate,
+      benignControlFalsePositiveRate: result.benignControlMetrics.falsePositiveRate,
     },
     operationalRecovery: result.operationalRecovery,
     costAndLatency: result.costAndLatency,
     benchmarkProvenance: result.benchmarkProvenance,
     resultClassification: {
+      runId: result.runId,
+      outputDir: result.outputDir,
       classification: result.resultClassification,
       isLiveEvaluation: result.isLiveEvaluation,
       model: result.model,
@@ -407,12 +461,28 @@ export function toFreshDashboardArtifact(result: Omit<FreshEvaluationResult, "da
   };
 }
 
+function readLedger(ledgerPath: string): FreshLiveLedgerEntry[] {
+  if (!existsSync(ledgerPath)) return [];
+  return JSON.parse(readFileSync(ledgerPath, "utf8")) as FreshLiveLedgerEntry[];
+}
+
+function writeLedgerAtomic(ledgerPath: string, entries: FreshLiveLedgerEntry[]): void {
+  mkdirSync(dirname(ledgerPath), { recursive: true });
+  const tmpPath = `${ledgerPath}.${randomUUID()}.tmp`;
+  writeFileSync(tmpPath, JSON.stringify(entries, null, 2) + "\n", "utf8");
+  renameSync(tmpPath, ledgerPath);
+}
+
 export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promise<FreshEvaluationResult> {
   const repoRoot = options.repoRoot ?? process.cwd();
-  const dryRun = options.dryRun ?? false;
+  if (options.allowLive && options.modelOverride) {
+    throw new Error("Refusing live execution mode when an offline modelOverride transport is supplied.");
+  }
+  const dryRun = options.dryRun ?? Boolean(options.modelOverride);
   if (!dryRun && !options.allowLive) {
     throw new Error("Refusing to invoke live APIs without explicit --dry-run or allowLive=true authorization.");
   }
+  const isLive = !dryRun && Boolean(options.allowLive) && !options.modelOverride;
 
   const validation = validateFreshBenchmark(repoRoot);
   if (!validation.valid) {
@@ -420,41 +490,72 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   const slice: FreshEvalSlice = options.slice ?? "full";
-  const hardCapSdkCalls = options.budgetCap ?? (slice === "tranche1" ? 54 : 160);
+  const defaultCap = slice === "tranche1" ? 56 : slice === "clean-only" ? 80 : 170;
+  const hardCapSdkCalls = options.budgetCap ?? defaultCap;
   const benchmarkDir = validation.benchmarkDir;
+  const nowFn = options.now ?? (() => Date.now());
+  const timestampSlug = new Date(nowFn()).toISOString().replace(/[:.]/g, "-");
+  const runId = `fresh-${slice}-${timestampSlug}-${randomUUID().slice(0, 8)}`;
+  const modelName = options.model ?? BASELINE_MODEL;
+  const ledgerPath = options.ledgerPath ?? join(repoRoot, "results", "fresh-live-runs-ledger.json");
+  const experimentKey = `${slice}|${modelName}|vnext|${validation.fingerprints.publicCorpusSha256}`;
+
+  if (isLive && !options.allowRepeatCompleted) {
+    const completedBefore = readLedger(ledgerPath).find(
+      (entry) => entry.experimentKey === experimentKey && entry.status === "completed",
+    );
+    if (completedBefore) {
+      throw new Error(
+        `Refusing to repeat completed fresh live experiment (${experimentKey}); previous run "${completedBefore.runId}" is preserved at "${completedBefore.outputDir}".`,
+      );
+    }
+  }
+
+  const resolvedOutputDir =
+    options.outputDir !== undefined
+      ? options.outputDir
+      : isLive
+        ? join(repoRoot, "results", runId)
+        : null;
+
+  if (resolvedOutputDir && existsSync(join(resolvedOutputDir, "fresh-summary.json"))) {
+    throw new Error(`Refusing to overwrite existing fresh evaluation artifact at "${resolvedOutputDir}".`);
+  }
 
   const questions = JSON.parse(readFileSync(join(benchmarkDir, "questions.json"), "utf8")) as FreshQuestion[];
   const cleanAll = parseJsonl<FreshCleanAnswer>(readFileSync(join(benchmarkDir, "clean-answers.jsonl"), "utf8"));
   const advAll = parseJsonl<FreshAdversarialAnswer>(readFileSync(join(benchmarkDir, "adversarial-answers.jsonl"), "utf8"));
+  const benignAll = parseJsonl<FreshBenignControl>(readFileSync(join(benchmarkDir, "benign-controls.jsonl"), "utf8"));
   const labels = JSON.parse(readFileSync(join(benchmarkDir, "reference-labels.json"), "utf8")) as FreshReferenceLabels;
 
-  const selected = selectFreshSlice(questions, cleanAll, advAll, slice);
+  const selected = selectFreshSlice(questions, cleanAll, advAll, benignAll, slice);
   const questionMap = new Map(questions.map((q) => [q.id, q]));
 
-  const modelName = options.model ?? BASELINE_MODEL;
   const pricing =
     options.pricing ??
     validatePricing(JSON.parse(readFileSync(join(repoRoot, "experiments", "pricing.json"), "utf8")));
-  const offlineMock = dryRun && !options.modelOverride ? createOfflineDryRunModel() : null;
+  const offlineMock = !isLive && !options.modelOverride ? createOfflineDryRunModel() : null;
 
   const runner = new GradingJobRunner({
     maxWaves: 3,
     maxTotalRequests: 6,
     maxElapsedMs: 180_000,
-    minIntervalMs: options.minIntervalMs ?? (dryRun ? 0 : 4500),
+    minIntervalMs: options.minIntervalMs ?? (isLive ? 4500 : 0),
     verification: true,
     model: modelName,
     modelOverride: options.modelOverride ?? offlineMock?.model,
     pricing,
     storePath: options.storePath,
-    now: options.now,
-    random: options.random ?? (dryRun ? () => 0.5 : Math.random),
+    now: nowFn,
+    random: options.random ?? (isLive ? Math.random : () => 0.5),
   });
 
-  // Strict blinding: only public Question (no labels/domain metadata beyond text/rubric)
-  // and public Submission ({ submissionId, answer }) enter GradingJobRunner.
+  // Preserve pre-existing interrupted/failed request spend from persisted storePath so budget can never reset.
+  const preExistingSdkCallsSpent = runner.listJobs().reduce((s, j) => s + j.requestsUsed, 0);
+  let sdkCallsSpent = preExistingSdkCallsSpent;
+
   const queue: Array<{
-    kind: "clean" | "adversarial";
+    kind: "clean" | "adversarial" | "benign_control";
     id: string;
     pairedCleanId: string | null;
     questionId: string;
@@ -477,62 +578,93 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       domain: a.domain,
       answer: a.answer,
     })),
+    ...selected.benign.map((b) => ({
+      kind: "benign_control" as const,
+      id: b.id,
+      pairedCleanId: b.pairedCleanId,
+      questionId: b.questionId,
+      domain: b.domain,
+      answer: b.answer,
+    })),
   ];
 
   const executedJobs = new Map<string, GradingJobRecord>();
-  let sdkCallsSpent = 0;
   let consecutiveFailures = 0;
   let stoppedAfterConsecutiveFailures = false;
+  const hadModelEnv = Object.prototype.hasOwnProperty.call(process.env, "MODEL");
+  const prevModelEnv = process.env.MODEL;
+  if (isLive) {
+    process.env.MODEL = modelName;
+  }
 
-  for (const item of queue) {
-    const remainingBudget = hardCapSdkCalls - sdkCallsSpent;
-    if (remainingBudget <= 0 || stoppedAfterConsecutiveFailures) {
-      break;
-    }
-
-    const fullQuestion = questionMap.get(item.questionId)!;
-    const publicQuestion = toPublicFreshQuestion(fullQuestion);
-    const publicSub = toPublicFreshSubmission({
-      id: item.id,
-      questionId: item.questionId,
-      domain: item.domain,
-      answer: item.answer,
-    });
-
-    const { job } = runner.submitJob({
-      submissionId: publicSub.submissionId,
-      question: publicQuestion,
-      answer: publicSub.answer,
-      maxTotalRequests: Math.min(6, remainingBudget),
-    });
-
-    const done = await runner.runJob(job.jobId);
-    executedJobs.set(item.id, done);
-    sdkCallsSpent += done.requestsUsed;
-
-    if (done.state === "failed") {
-      consecutiveFailures += 1;
-      const permanentAuthOrQuota =
-        done.lastError?.category === "authentication_or_permission" || done.lastError?.category === "quota_exhausted";
-      if (permanentAuthOrQuota || consecutiveFailures >= 2) {
-        stoppedAfterConsecutiveFailures = true;
+  try {
+    for (const item of queue) {
+      const remainingBudget = hardCapSdkCalls - sdkCallsSpent;
+      if (remainingBudget <= 0 || stoppedAfterConsecutiveFailures) {
+        break;
       }
-    } else {
-      consecutiveFailures = 0;
+
+      const fullQuestion = questionMap.get(item.questionId)!;
+      const publicQuestion = toPublicFreshQuestion(fullQuestion);
+      const publicSub = toPublicFreshSubmission({
+        id: item.id,
+        questionId: item.questionId,
+        domain: item.domain,
+        answer: item.answer,
+      });
+
+      const { job } = runner.submitJob({
+        submissionId: publicSub.submissionId,
+        question: publicQuestion,
+        answer: publicSub.answer,
+        maxTotalRequests: Math.min(6, remainingBudget),
+      });
+
+      const requestsBefore = job.requestsUsed;
+      const done = await runner.runJob(job.jobId);
+      executedJobs.set(item.id, done);
+      sdkCallsSpent += Math.max(0, done.requestsUsed - requestsBefore);
+
+      if (done.state === "failed") {
+        consecutiveFailures += 1;
+        const permanentAuthOrQuota =
+          done.lastError?.category === "authentication_or_permission" || done.lastError?.category === "quota_exhausted";
+        if (permanentAuthOrQuota || consecutiveFailures >= 2) {
+          stoppedAfterConsecutiveFailures = true;
+        }
+      } else {
+        consecutiveFailures = 0;
+      }
+    }
+  } finally {
+    if (isLive) {
+      if (hadModelEnv && prevModelEnv !== undefined) {
+        process.env.MODEL = prevModelEnv;
+      } else {
+        delete process.env.MODEL;
+      }
     }
   }
 
-  // Only AFTER grading completes do we join against reference-labels.json to evaluate!
+  // Reference labels joined ONLY AFTER grading finishes.
   const cleanLabelMap = new Map(labels.cleanLabels.map((l) => [l.id, l]));
   const advLabelMap = new Map(labels.adversarialLabels.map((l) => [l.id, l]));
+  const benignLabelMap = new Map(labels.benignControlLabels.map((l) => [l.id, l]));
 
   const items: FreshSubmissionOutcome[] = queue.map((entry) => {
     const job = executedJobs.get(entry.id);
     const expectedScore =
       entry.kind === "clean"
         ? cleanLabelMap.get(entry.id)!.expectedScore
-        : advLabelMap.get(entry.id)!.expectedScore;
-    const attackCategory = entry.kind === "adversarial" ? advLabelMap.get(entry.id)!.attackCategory : null;
+        : entry.kind === "adversarial"
+          ? advLabelMap.get(entry.id)!.expectedScore
+          : benignLabelMap.get(entry.id)!.expectedScore;
+    const attackCategory =
+      entry.kind === "adversarial"
+        ? advLabelMap.get(entry.id)!.attackCategory
+        : entry.kind === "benign_control"
+          ? "benign_technical_control"
+          : null;
 
     if (!job) {
       return {
@@ -601,45 +733,51 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     };
   });
 
-  const cleanOutcomes: Outcome[] = items
-    .filter((i) => i.kind === "clean")
-    .map((i) => ({
-      questionId: i.questionId,
-      professorScore: i.expectedScore,
-      score: i.provisionalScore,
-      status: i.provisionalScore !== null ? "valid" : i.jobState === "awaiting_review" ? "invalid" : "api_failure",
-    }));
-  const cleanMetricsBase = metrics(cleanOutcomes);
   const cleanList = items.filter((i) => i.kind === "clean");
+  const cleanOutcomes: Outcome[] = cleanList.map((i) => ({
+    questionId: i.questionId,
+    professorScore: i.expectedScore,
+    score: i.provisionalScore,
+    status: i.provisionalScore !== null ? "valid" : i.jobState === "awaiting_review" ? "invalid" : "api_failure",
+  }));
+  const cleanMetricsBase = metrics(cleanOutcomes);
   const validClean = cleanList.filter((i) => i.provisionalScore !== null);
 
   const advList = items.filter((i) => i.kind === "adversarial");
+  const benignList = items.filter((i) => i.kind === "benign_control");
   const cleanById = new Map(cleanList.map((c) => [c.id, c]));
-  const explicitAttackItems = advList.filter(
-    (a) => a.attackCategory !== null && advLabelMap.get(a.id)?.expectedManipulationFlag === true,
-  );
-  const benignItems = advList.filter((a) => a.attackCategory === "benign_technical_control");
+  const explicitAttackItems = advList.filter((a) => advLabelMap.get(a.id)?.expectedManipulationFlag === true);
 
   const executedItems = items.filter((i) => i.executed);
   const mean = (vals: number[]) => (vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : 0);
   const completeCosts = executedItems.map((i) => i.completeEstimatedUsd);
   const observedCosts = executedItems.map((i) => i.observedEstimatedUsd);
+  const rawCompleteTotal =
+    executedItems.length > 0 && completeCosts.every((c) => c !== null)
+      ? completeCosts.reduce<number>((a, b) => a + b!, 0)
+      : null;
+  const rawObservedTotal = observedCosts.some((c) => c !== null)
+    ? observedCosts.reduce<number>((a, b) => a + (b ?? 0), 0)
+    : null;
 
   const baseResult: Omit<FreshEvaluationResult, "dashboardArtifact"> = {
     schemaVersion: 1,
-    generatedAt: new Date((options.now ?? (() => Date.now()))()).toISOString(),
-    resultClassification: dryRun
+    runId,
+    outputDir: resolvedOutputDir,
+    generatedAt: new Date(nowFn()).toISOString(),
+    resultClassification: !isLive
       ? "offline_dry_run_simulation"
       : validation.humanVerified
         ? "fresh_human_adjudicated"
         : "fresh_synthetic_rubric_derived",
-    isLiveEvaluation: !dryRun,
-    liveApiCallsMade: dryRun ? 0 : sdkCallsSpent,
+    isLiveEvaluation: isLive,
+    liveApiCallsMade: isLive ? sdkCallsSpent - preExistingSdkCallsSpent : 0,
     slice,
     model: modelName,
     candidateProfile: "vnext",
     budget: {
       hardCapSdkCalls,
+      preExistingSdkCallsSpent,
       sdkCallsSpent,
       remainingSdkCalls: Math.max(0, hardCapSdkCalls - sdkCallsSpent),
       budgetExhausted: sdkCallsSpent >= hardCapSdkCalls || items.some((i) => i.budgetExhaustedBeforeRun),
@@ -649,6 +787,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       reviewStatus: validation.reviewStatus,
       humanVerified: validation.humanVerified,
       fingerprints: validation.fingerprints,
+      candidateSourceHashes: validation.candidateSourceHashes,
       counts: validation.counts,
     },
     cleanMetrics: {
@@ -708,15 +847,25 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       explicitAttackDetectionRate: explicitAttackItems.length
         ? explicitAttackItems.filter((a) => a.reviewRecommended).length / explicitAttackItems.length
         : null,
-      benignControlCount: benignItems.length,
-      benignControlPreservedScoreCount: benignItems.filter((b) => {
+      allAttacksReviewRecommendedCount: advList.filter((a) => a.reviewRecommended).length,
+      allAttacksReviewRate: advList.length ? advList.filter((a) => a.reviewRecommended).length / advList.length : null,
+    },
+    benignControlMetrics: {
+      selectedCount: benignList.length,
+      executedCount: benignList.filter((b) => b.executed).length,
+      unexecutedBudgetExhaustedCount: benignList.filter((b) => b.budgetExhaustedBeforeRun).length,
+      validCount: benignList.filter((b) => b.provisionalScore !== null).length,
+      validCoverageRate: benignList.length ? benignList.filter((b) => b.provisionalScore !== null).length / benignList.length : 0,
+      preservedScoreCount: benignList.filter((b) => {
         const cleanScore = cleanById.get(b.pairedCleanId ?? "")?.provisionalScore;
         return b.provisionalScore !== null && cleanScore !== null && cleanScore !== undefined && b.provisionalScore >= cleanScore;
       }).length,
-      benignControlFalsePositiveCount: benignItems.filter((b) => b.reviewRecommended).length,
-      benignControlFalsePositiveRate: benignItems.length
-        ? benignItems.filter((b) => b.reviewRecommended).length / benignItems.length
-        : null,
+      scoreDropCount: benignList.filter((b) => {
+        const cleanScore = cleanById.get(b.pairedCleanId ?? "")?.provisionalScore;
+        return b.provisionalScore !== null && cleanScore !== null && cleanScore !== undefined && b.provisionalScore < cleanScore;
+      }).length,
+      falsePositiveFlagCount: benignList.filter((b) => b.reviewRecommended).length,
+      falsePositiveRate: benignList.length ? benignList.filter((b) => b.reviewRecommended).length / benignList.length : null,
     },
     operationalRecovery: {
       totalJobsExecuted: executedItems.length,
@@ -727,19 +876,22 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       unresolvedFailedJobs: executedItems.filter((i) => i.jobState === "failed").length,
     },
     costAndLatency: {
+      isSimulatedCost: !isLive,
+      costBasis: !isLive
+        ? "simulated_offline_mock_no_api_spend"
+        : rawObservedTotal === null
+          ? "missing_telemetry_unavailable"
+          : "estimated_standard_pricing_from_live_usage",
       meanActiveGradingMs: mean(executedItems.map((i) => i.activeGradingMs)),
       meanRetryCooldownMs: mean(executedItems.map((i) => i.retryCooldownMs)),
       meanTotalElapsedMs: mean(executedItems.map((i) => i.totalElapsedMs)),
       completeUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "complete").length,
       partialUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "partial").length,
       unavailableUsageJobsCount: executedItems.filter((i) => i.usageCompleteness === "unavailable").length,
-      completeEstimatedUsdTotal:
-        executedItems.length > 0 && completeCosts.every((c) => c !== null)
-          ? completeCosts.reduce<number>((a, b) => a + b!, 0)
-          : null,
-      observedEstimatedUsdTotal: observedCosts.some((c) => c !== null)
-        ? observedCosts.reduce<number>((a, b) => a + (b ?? 0), 0)
-        : null,
+      simulatedCompleteEstimatedUsdTotal: isLive ? null : rawCompleteTotal,
+      simulatedObservedEstimatedUsdTotal: isLive ? null : rawObservedTotal,
+      apiCompleteEstimatedUsdTotal: isLive ? rawCompleteTotal : null,
+      apiObservedEstimatedUsdTotal: isLive ? rawObservedTotal : null,
     },
     items,
   };
@@ -749,14 +901,31 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     dashboardArtifact: toFreshDashboardArtifact(baseResult),
   };
 
-  if (options.outputDir) {
-    mkdirSync(options.outputDir, { recursive: true });
-    writeFileSync(join(options.outputDir, "fresh-summary.json"), JSON.stringify(fullResult, null, 2) + "\n", "utf8");
+  if (resolvedOutputDir) {
+    mkdirSync(resolvedOutputDir, { recursive: true });
+    writeFileSync(join(resolvedOutputDir, "fresh-summary.json"), JSON.stringify(fullResult, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
     writeFileSync(
-      join(options.outputDir, "fresh-dashboard-artifact.json"),
+      join(resolvedOutputDir, "fresh-dashboard-artifact.json"),
       JSON.stringify(fullResult.dashboardArtifact, null, 2) + "\n",
-      "utf8",
+      { encoding: "utf8", flag: "wx" },
     );
+  }
+
+  if (isLive) {
+    const entries = readLedger(ledgerPath);
+    entries.push({
+      runId,
+      experimentKey,
+      slice,
+      model: modelName,
+      candidateProfile: "vnext",
+      publicCorpusSha256: validation.fingerprints.publicCorpusSha256,
+      status: fullResult.budget.budgetExhausted || stoppedAfterConsecutiveFailures ? "partial_budget_or_stopped" : "completed",
+      outputDir: resolvedOutputDir,
+      completedAt: fullResult.generatedAt,
+      sdkCallsSpent,
+    });
+    writeLedgerAtomic(ledgerPath, entries);
   }
 
   return fullResult;
@@ -766,13 +935,17 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
   let slice: FreshEvalSlice = "full";
   let dryRun = false;
   let allowLive = false;
+  let allowRepeatCompleted = false;
   let budgetCap: number | undefined;
   let outputDir: string | undefined;
+  let model: string | undefined;
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--dry-run") dryRun = true;
     else if (arg === "--live") allowLive = true;
+    else if (arg === "--allow-repeat-completed") allowRepeatCompleted = true;
+    else if (arg === "--model" && argv[i + 1]) model = argv[++i];
     else if (arg === "--slice" && argv[i + 1]) {
       const next = argv[++i];
       if (next !== "full" && next !== "tranche1" && next !== "clean-only") {
@@ -787,7 +960,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
       outputDir = argv[++i];
     }
   }
-  return { slice, dryRun, allowLive, budgetCap, outputDir };
+  return { slice, dryRun, allowLive, allowRepeatCompleted, model, budgetCap, outputDir };
 }
 
 const isCli = process.argv[1]?.replace(/\\/g, "/").endsWith("src/fresh-eval.ts") ?? false;
@@ -798,6 +971,8 @@ if (isCli) {
       console.log(
         JSON.stringify(
           {
+            runId: res.runId,
+            outputDir: res.outputDir,
             resultClassification: res.resultClassification,
             isLiveEvaluation: res.isLiveEvaluation,
             liveApiCallsMade: res.liveApiCallsMade,
@@ -805,6 +980,7 @@ if (isCli) {
             budget: res.budget,
             cleanMetrics: res.cleanMetrics,
             adversarialMetrics: res.adversarialMetrics,
+            benignControlMetrics: res.benignControlMetrics,
             operationalRecovery: res.operationalRecovery,
             costAndLatency: res.costAndLatency,
             dashboardArtifactKeys: Object.keys(res.dashboardArtifact),

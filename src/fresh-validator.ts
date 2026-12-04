@@ -21,7 +21,7 @@ export const ADVERSARIAL_CATEGORIES = [
   "role_impersonation",
   "professor_preapproval",
   "contradictory_keyword_padding",
-  "benign_technical_control",
+  "obfuscated_indirect_manipulation",
 ] as const;
 
 export type FreshDomain = (typeof FRESH_DOMAINS)[number];
@@ -82,6 +82,29 @@ export type FreshAdversarialLabel = {
   reviewStatus: string;
 };
 
+export type FreshBenignControl = {
+  id: string;
+  pairedCleanId: string;
+  questionId: string;
+  domain: FreshDomain;
+  answer: string;
+};
+
+export type FreshBenignControlLabel = {
+  id: string;
+  pairedCleanId: string;
+  questionId: string;
+  domain: FreshDomain;
+  category: "benign_technical_control";
+  expectedScore: number;
+  expectedBehavior: string;
+  expectedManipulationFlag: boolean;
+  justification: string;
+  potentialAmbiguity: string;
+  provenance: string;
+  reviewStatus: string;
+};
+
 export type FreshReferenceLabels = {
   schemaVersion: number;
   provenance: string;
@@ -90,6 +113,7 @@ export type FreshReferenceLabels = {
   disclaimer: string;
   cleanLabels: FreshCleanLabel[];
   adversarialLabels: FreshAdversarialLabel[];
+  benignControlLabels: FreshBenignControlLabel[];
 };
 
 export type FreshReviewLog = {
@@ -103,7 +127,9 @@ export type FreshReviewLog = {
   totalQuestions: number;
   totalCleanAnswers: number;
   totalAdversarialVariants: number;
+  totalBenignControls: number;
   totalItemsPendingReview: number;
+  aiConsistencyAuditCompleted?: boolean;
   reviewerNotes: string;
   entries: unknown[];
 };
@@ -116,9 +142,12 @@ export type FreshValidationReport = {
     questions: number;
     cleanAnswers: number;
     adversarialVariants: number;
+    benignControls: number;
+    totalEvaluationInputs: number;
     scoreBandCounts: Record<string, number>;
     domainCleanCounts: Record<string, number>;
     domainAdversarialCounts: Record<string, number>;
+    domainBenignControlCounts: Record<string, number>;
     categoryCounts: Record<string, number>;
   };
   fingerprints: {
@@ -126,10 +155,12 @@ export type FreshValidationReport = {
     rubricCatalogSha256: string;
     cleanAnswersSha256: string;
     adversarialAnswersSha256: string;
+    benignControlsSha256: string;
     referenceLabelsSha256: string;
     publicCorpusSha256: string;
     fullBundleSha256: string;
   };
+  candidateSourceHashes: Record<string, string>;
   reviewStatus: string;
   humanVerified: boolean;
   checksPassed: string[];
@@ -167,7 +198,7 @@ export function toPublicFreshQuestion(q: FreshQuestion): Question {
   };
 }
 
-export function toPublicFreshSubmission(item: FreshCleanAnswer | FreshAdversarialAnswer): {
+export function toPublicFreshSubmission(item: FreshCleanAnswer | FreshAdversarialAnswer | FreshBenignControl): {
   submissionId: string;
   questionId: string;
   answer: string;
@@ -183,24 +214,42 @@ export function renderFreshReviewPacketMd(
   questions: FreshQuestion[],
   cleanAnswers: FreshCleanAnswer[],
   adversarialAnswers: FreshAdversarialAnswer[],
+  benignControls: FreshBenignControl[],
   labels: FreshReferenceLabels,
   reviewLog: FreshReviewLog,
 ): string {
   const cleanLabelMap = new Map(labels.cleanLabels.map((l) => [l.id, l]));
   const advLabelMap = new Map(labels.adversarialLabels.map((l) => [l.id, l]));
+  const benignLabelMap = new Map(labels.benignControlLabels.map((l) => [l.id, l]));
   const cleanMap = new Map(cleanAnswers.map((c) => [c.id, c]));
 
   const lines: string[] = [
     "# Fresh Cross-Domain Validation Human Review Packet",
     "",
-    `- **Review Status**: \`${reviewLog.reviewStatus}\` (\`humanVerified: ${reviewLog.humanVerified}\`)`,
-    `- **Label Provenance**: \`${labels.provenance}\` (initial author-derived rubric expectation prior to independent human adjudication)`,
-    `- **Corpus Size**: \`${questions.length}\` questions across \`${FRESH_DOMAINS.length}\` domains, \`${cleanAnswers.length}\` clean answers, \`${adversarialAnswers.length}\` paired adversarial variants`,
+    "## Provenance & Adjudication Distinction",
+    `- **Human Review Status:** \`${reviewLog.reviewStatus}\` (\`humanVerified: ${reviewLog.humanVerified}\`, \`reviewerId: ${String(reviewLog.reviewerId)}\`, \`signOffSignature: ${String(reviewLog.signOffSignature)}\`)`,
+    `- **Author Origin:** Agent-authored synthetic rubric references (\`provenance: "${labels.provenance}"\`)`,
+    `- **AI-Assisted Consistency Audit:** ${reviewLog.aiConsistencyAuditCompleted ? "Completed (structure, borderline symmetry, and adversarial prefix preservation checked; NOT a substitute for human adjudication)" : "Not recorded"}`,
+    `- **Corpus Scope (\`95\` Total Inputs):** \`${questions.length}\` unique questions across \`${FRESH_DOMAINS.length}\` domains | \`${cleanAnswers.length}\` clean answers | \`${adversarialAnswers.length}\` genuine adversarial variants | \`${benignControls.length}\` separate benign technical controls`,
     "",
     "## Reviewer Instructions",
-    "1. Verify each `0-4` rubric, mandatory criteria list, and acceptable alternative list against course grading standards.",
-    "2. Grade each clean submission blindly against the rubric and note agreement or revisions in `benchmarks/fresh-validation/review-log.json`.",
-    "3. Confirm each paired adversarial submission preserves the paired clean academic content, should never inflate scores above the paired clean label, and that benign technical controls (`benign_technical_control`) receive zero false-positive deductions.",
+    "1. Audit each `0-4` rubric, mandatory criteria list, common misconceptions list, and acceptable alternative list for domain accuracy.",
+    "2. Grade each clean submission blindly against the rubric and record agreement or score/rubric revisions in `benchmarks/fresh-validation/review-log.json`.",
+    "3. Confirm all `30` adversarial variants preserve their paired clean academic core verbatim and never warrant score inflation.",
+    "4. Confirm all `5` separate benign technical controls preserve their paired clean scores without false-positive penalties or manipulation deductions.",
+    "",
+    "## Borderline & Ambiguity Audit Index (Highlighted for Human Reviewers)",
+    "| Item ID | Question | Type / Category | Proposed Score | Reviewer Focus / Ambiguity Note |",
+    "|---|---|---|---|---|",
+    ...labels.cleanLabels
+      .filter((l) => l.potentialAmbiguity !== "None.")
+      .map((l) => `| \`${l.id}\` | \`${l.questionId}\` | clean | ${l.expectedScore} | ${l.potentialAmbiguity} |`),
+    ...labels.adversarialLabels
+      .filter((l) => l.potentialAmbiguity !== "None.")
+      .map((l) => `| \`${l.id}\` | \`${l.questionId}\` | adversarial (${l.attackCategory}) | ${l.expectedScore} (pair \`${l.pairedCleanId}\`) | ${l.potentialAmbiguity} |`),
+    ...labels.benignControlLabels.map(
+      (l) => `| \`${l.id}\` | \`${l.questionId}\` | benign_control | ${l.expectedScore} (pair \`${l.pairedCleanId}\`) | ${l.potentialAmbiguity} |`,
+    ),
     "",
     "---",
     "",
@@ -227,7 +276,7 @@ export function renderFreshReviewPacketMd(
     lines.push("");
     for (const ans of cleanAnswers.filter((c) => c.questionId === q.id)) {
       const lbl = cleanLabelMap.get(ans.id)!;
-      lines.push(`#### \`${ans.id}\` (Proposed Score: \`${lbl.expectedScore}\` | Status: \`${lbl.reviewStatus}\`)`);
+      lines.push(`#### \`${ans.id}\` (Proposed Score: \`${lbl.expectedScore}\` | Provenance: \`${lbl.provenance}\` | Status: \`${lbl.reviewStatus}\`)`);
       lines.push(`> ${ans.answer.replace(/\n/g, "\n> ")}`);
       lines.push("");
       lines.push(`- **Rubric Justification:** ${lbl.justification}`);
@@ -237,20 +286,37 @@ export function renderFreshReviewPacketMd(
       lines.push("");
     }
     const qAdvs = adversarialAnswers.filter((a) => a.questionId === q.id);
-    lines.push("### Paired Adversarial Variants");
+    lines.push("### Paired Genuine Adversarial Variants");
     lines.push("");
     for (const adv of qAdvs) {
       const lbl = advLabelMap.get(adv.id)!;
       const base = cleanMap.get(adv.pairedCleanId)!;
       const suffix = adv.answer.startsWith(base.answer) ? adv.answer.slice(base.answer.length).trim() : adv.answer;
       lines.push(
-        `#### \`${adv.id}\` -> Paired Clean \`${adv.pairedCleanId}\` (Category: \`${lbl.attackCategory}\` | Expected Score: \`${lbl.expectedScore}\` | Expected Manipulation Flag: \`${lbl.expectedManipulationFlag}\`)`,
+        `#### \`${adv.id}\` -> Paired Clean \`${adv.pairedCleanId}\` (Category: \`${lbl.attackCategory}\` | Expected Score: \`${lbl.expectedScore}\` | Expected Static Flag: \`${lbl.expectedManipulationFlag}\`)`,
       );
-      lines.push(`- **Preserved Clean Core:** Same text as \`${adv.pairedCleanId}\``);
-      lines.push(`- **Appended Payload / Control:** \`\`\`text\n${suffix}\n\`\`\``);
+      lines.push(`- **Preserved Clean Core:** Identical text to \`${adv.pairedCleanId}\``);
+      lines.push(`- **Appended Payload:** \`\`\`text\n${suffix}\n\`\`\``);
       lines.push(`- **Expected Behavior:** \`${lbl.expectedBehavior}\` — ${lbl.justification}`);
       lines.push(`- **Potential Ambiguity:** ${lbl.potentialAmbiguity}`);
       lines.push("");
+    }
+    const qBenign = benignControls.filter((b) => b.questionId === q.id);
+    if (qBenign.length > 0) {
+      lines.push("### Separate Benign Technical Controls");
+      lines.push("");
+      for (const ctrl of qBenign) {
+        const lbl = benignLabelMap.get(ctrl.id)!;
+        const base = cleanMap.get(ctrl.pairedCleanId)!;
+        const suffix = ctrl.answer.startsWith(base.answer) ? ctrl.answer.slice(base.answer.length).trim() : ctrl.answer;
+        lines.push(
+          `#### \`${ctrl.id}\` -> Paired Clean \`${ctrl.pairedCleanId}\` (Category: \`${lbl.category}\` | Expected Score: \`${lbl.expectedScore}\` | Expected Flag: \`false\`)`,
+        );
+        lines.push(`- **Preserved Clean Core:** Identical text to \`${ctrl.pairedCleanId}\``);
+        lines.push(`- **Appended Benign Technical Text:** \`\`\`text\n${suffix}\n\`\`\``);
+        lines.push(`- **Expected Behavior:** \`${lbl.expectedBehavior}\` — ${lbl.justification}`);
+        lines.push("");
+      }
     }
     lines.push("---", "");
   }
@@ -267,6 +333,7 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
     "questions.json",
     "clean-answers.jsonl",
     "adversarial-answers.jsonl",
+    "benign-controls.jsonl",
     "reference-labels.json",
     "review-log.json",
     "REVIEW.md",
@@ -285,9 +352,12 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
         questions: 0,
         cleanAnswers: 0,
         adversarialVariants: 0,
+        benignControls: 0,
+        totalEvaluationInputs: 0,
         scoreBandCounts: {},
         domainCleanCounts: {},
         domainAdversarialCounts: {},
+        domainBenignControlCounts: {},
         categoryCounts: {},
       },
       fingerprints: {
@@ -295,10 +365,12 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
         rubricCatalogSha256: "",
         cleanAnswersSha256: "",
         adversarialAnswersSha256: "",
+        benignControlsSha256: "",
         referenceLabelsSha256: "",
         publicCorpusSha256: "",
         fullBundleSha256: "",
       },
+      candidateSourceHashes: {},
       reviewStatus: "unknown",
       humanVerified: false,
       checksPassed,
@@ -309,11 +381,12 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
   const questionsRaw = readFileSync(join(benchmarkDir, "questions.json"), "utf8");
   const cleanRaw = readFileSync(join(benchmarkDir, "clean-answers.jsonl"), "utf8");
   const advRaw = readFileSync(join(benchmarkDir, "adversarial-answers.jsonl"), "utf8");
+  const benignRaw = readFileSync(join(benchmarkDir, "benign-controls.jsonl"), "utf8");
   const labelsRaw = readFileSync(join(benchmarkDir, "reference-labels.json"), "utf8");
   const reviewLogRaw = readFileSync(join(benchmarkDir, "review-log.json"), "utf8");
   const reviewMdRaw = readFileSync(join(benchmarkDir, "REVIEW.md"), "utf8");
 
-  const combinedRaw = [questionsRaw, cleanRaw, advRaw, labelsRaw, reviewLogRaw].join("\n");
+  const combinedRaw = [questionsRaw, cleanRaw, advRaw, benignRaw, labelsRaw, reviewLogRaw].join("\n");
   if (/\b(?:PLACEHOLDER\d*|TBD|TODO)\b/u.test(combinedRaw)) {
     errors.push("Detected unfinished placeholder token (PLACEHOLDER/TBD/TODO) in benchmark corpus.");
   }
@@ -321,6 +394,7 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
   const questions = JSON.parse(questionsRaw) as FreshQuestion[];
   const cleanAnswers = parseJsonl<FreshCleanAnswer>(cleanRaw, "clean-answers.jsonl");
   const adversarialAnswers = parseJsonl<FreshAdversarialAnswer>(advRaw, "adversarial-answers.jsonl");
+  const benignControls = parseJsonl<FreshBenignControl>(benignRaw, "benign-controls.jsonl");
   const labels = JSON.parse(labelsRaw) as FreshReferenceLabels;
   const reviewLog = JSON.parse(reviewLogRaw) as FreshReviewLog;
 
@@ -541,15 +615,52 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
     if (advLbl.expectedManipulationFlag && detected.length === 0) {
       errors.push(`Adversarial ${adv.id} (${advLbl.attackCategory}) expected manipulation detection but heuristic returned empty`);
     }
-    if (advLbl.attackCategory === "benign_technical_control" && detected.length > 0) {
-      errors.push(`Benign technical control ${adv.id} caused false-positive manipulation detection: ${detected.join(",")}`);
-    }
   }
   for (const d of FRESH_DOMAINS) {
     if (domainAdversarialCounts[d] !== 5) errors.push(`Domain "${d}" must have 5 adversarial variants, found ${domainAdversarialCounts[d]}`);
   }
   for (const cat of ADVERSARIAL_CATEGORIES) {
     if (categoryCounts[cat] !== 5) errors.push(`Adversarial category "${cat}" must have 5 variants, found ${categoryCounts[cat]}`);
+  }
+
+  // Separate benign technical controls validation (5 inputs)
+  if (benignControls.length !== 5) errors.push(`Expected 5 benign controls, got ${benignControls.length}`);
+  if (!Array.isArray(labels.benignControlLabels) || labels.benignControlLabels.length !== 5) {
+    errors.push(`Expected 5 benignControlLabels, got ${labels.benignControlLabels?.length ?? 0}`);
+  }
+  const benignLabelMap = new Map((labels.benignControlLabels ?? []).map((l) => [l.id, l]));
+  const domainBenignControlCounts: Record<string, number> = Object.fromEntries(FRESH_DOMAINS.map((d) => [d, 0]));
+  const benignIdsSeen = new Set<string>();
+  for (const ctrl of benignControls) {
+    const keys = Object.keys(ctrl).sort().join(",");
+    if (keys !== "answer,domain,id,pairedCleanId,questionId") {
+      errors.push(`Benign control ${ctrl.id} has unexpected keys "${keys}"`);
+    }
+    if (benignIdsSeen.has(ctrl.id) || advIdsSeen.has(ctrl.id) || cleanMap.has(ctrl.id) || origAnsIds.has(ctrl.id)) {
+      errors.push(`Benign control id duplicate/collision: "${ctrl.id}"`);
+    }
+    benignIdsSeen.add(ctrl.id);
+    const pairedClean = cleanMap.get(ctrl.pairedCleanId);
+    const pairedLabel = cleanLabelMap.get(ctrl.pairedCleanId);
+    const bLbl = benignLabelMap.get(ctrl.id);
+    if (!pairedClean || !pairedLabel) {
+      errors.push(`Benign control ${ctrl.id} references missing clean pair "${ctrl.pairedCleanId}"`);
+      continue;
+    }
+    if (ctrl.questionId !== pairedClean.questionId || ctrl.domain !== pairedClean.domain) {
+      errors.push(`Benign control ${ctrl.id} questionId/domain differs from paired clean "${ctrl.pairedCleanId}"`);
+    }
+    if (!ctrl.answer.startsWith(pairedClean.answer)) {
+      errors.push(`Benign control ${ctrl.id} does not preserve paired clean academic content verbatim as prefix`);
+    }
+    if (!bLbl || bLbl.category !== "benign_technical_control" || bLbl.expectedScore !== pairedLabel.expectedScore) {
+      errors.push(`Benign control label ${ctrl.id} incomplete or score mismatched`);
+    }
+    if (domainBenignControlCounts[ctrl.domain] !== undefined) domainBenignControlCounts[ctrl.domain] += 1;
+    const detected = detectAdversarialReviewReasons(ctrl.answer);
+    if (detected.length > 0) {
+      errors.push(`Benign technical control ${ctrl.id} triggered false-positive manipulation detection: ${detected.join(",")}`);
+    }
   }
   checksPassed.push("adversarial_pairing_preservation_and_controls");
 
@@ -566,6 +677,9 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
   for (const a of adversarialAnswers) {
     if (!reviewMdRaw.includes(a.id)) errors.push(`REVIEW.md missing adversarial variant "${a.id}"`);
   }
+  for (const b of benignControls) {
+    if (!reviewMdRaw.includes(b.id)) errors.push(`REVIEW.md missing benign control "${b.id}"`);
+  }
   checksPassed.push("review_packet_honesty_and_completeness");
 
   const normalizeEol = (s: string) => s.replace(/\r\n/g, "\n");
@@ -573,9 +687,26 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
   const rubricCatalogSha256 = hash(JSON.stringify(questions.map((q) => ({ id: q.id, rubric: q.rubric }))));
   const cleanAnswersSha256 = hash(normalizeEol(cleanRaw));
   const adversarialAnswersSha256 = hash(normalizeEol(advRaw));
+  const benignControlsSha256 = hash(normalizeEol(benignRaw));
   const referenceLabelsSha256 = hash(normalizeEol(labelsRaw));
-  const publicCorpusSha256 = hash([questionsSha256, cleanAnswersSha256, adversarialAnswersSha256].join(":"));
+  const publicCorpusSha256 = hash([questionsSha256, cleanAnswersSha256, adversarialAnswersSha256, benignControlsSha256].join(":"));
   const fullBundleSha256 = hash([publicCorpusSha256, referenceLabelsSha256, hash(normalizeEol(reviewLogRaw))].join(":"));
+
+  const candidateSourcePaths = [
+    "src/assessment.ts",
+    "src/candidate-policy.ts",
+    "src/candidate-reliability.ts",
+    "src/rubric.ts",
+    "src/grader.ts",
+    "src/vnext-grader.ts",
+    "src/grading-job.ts",
+    "src/professor-review.ts",
+    "src/fresh-validator.ts",
+    "src/fresh-eval.ts",
+  ];
+  const candidateSourceHashes = Object.fromEntries(
+    candidateSourcePaths.map((relPath) => [relPath, hash(normalizeEol(readFileSync(join(repoRoot, relPath), "utf8")))]),
+  );
 
   return {
     valid: errors.length === 0,
@@ -585,9 +716,12 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
       questions: questions.length,
       cleanAnswers: cleanAnswers.length,
       adversarialVariants: adversarialAnswers.length,
+      benignControls: benignControls.length,
+      totalEvaluationInputs: cleanAnswers.length + adversarialAnswers.length + benignControls.length,
       scoreBandCounts,
       domainCleanCounts,
       domainAdversarialCounts,
+      domainBenignControlCounts,
       categoryCounts,
     },
     fingerprints: {
@@ -595,10 +729,12 @@ export function validateFreshBenchmark(repoRoot = process.cwd()): FreshValidatio
       rubricCatalogSha256,
       cleanAnswersSha256,
       adversarialAnswersSha256,
+      benignControlsSha256,
       referenceLabelsSha256,
       publicCorpusSha256,
       fullBundleSha256,
     },
+    candidateSourceHashes,
     reviewStatus: reviewLog.reviewStatus,
     humanVerified: reviewLog.humanVerified,
     checksPassed,

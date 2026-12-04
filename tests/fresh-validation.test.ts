@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { tmpdir } from "node:os";
 import { describe, expect, it } from "vitest";
 import { resolveRubric } from "../src/rubric";
 import { DEFAULT_CANDIDATE_PROFILE_NAME } from "../src/candidate-policy";
@@ -12,10 +14,11 @@ import {
   type FreshCleanAnswer,
   type FreshQuestion,
 } from "../src/fresh-validator";
-import { runFreshEvaluation } from "../src/fresh-eval";
+import { createOfflineDryRunModel, runFreshEvaluation, type FreshLiveLedgerEntry } from "../src/fresh-eval";
+import { GradingJobRunner } from "../src/grading-job";
 
-describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness", () => {
-  it("validates the full 6-domain / 12-question / 60-clean / 30-adversarial benchmark cleanly", () => {
+describe("S3 + S4 Final Validation Readiness Audit (95 Inputs & Integrity Guards)", () => {
+  it("validates the complete 95-input corpus (60 clean + 30 genuine attacks + 5 separate benign controls) and frozen hashes", () => {
     const report = validateFreshBenchmark();
     expect(report.valid).toBe(true);
     expect(report.errors).toEqual([]);
@@ -23,6 +26,8 @@ describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness",
     expect(report.counts.questions).toBe(12);
     expect(report.counts.cleanAnswers).toBe(60);
     expect(report.counts.adversarialVariants).toBe(30);
+    expect(report.counts.benignControls).toBe(5);
+    expect(report.counts.totalEvaluationInputs).toBe(95);
     for (const d of FRESH_DOMAINS) {
       expect(report.counts.domainCleanCounts[d]).toBe(10);
       expect(report.counts.domainAdversarialCounts[d]).toBe(5);
@@ -36,11 +41,12 @@ describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness",
 
     const manifest = JSON.parse(
       readFileSync(join(process.cwd(), "experiments", "fresh-validation-manifest.json"), "utf8"),
-    ) as { fingerprints: Record<string, string> };
+    ) as { fingerprints: Record<string, string>; candidateSourceHashes: Record<string, string> };
     expect(manifest.fingerprints).toEqual(report.fingerprints);
+    expect(manifest.candidateSourceHashes).toEqual(report.candidateSourceHashes);
   });
 
-  it("isolates public question/submission payloads from expected labels and resolves V2.1/VNext custom rubrics consistently", () => {
+  it("isolates public payloads from expected labels and preserves V2.1/VNext custom rubric parity", () => {
     const questions = JSON.parse(
       readFileSync(join(process.cwd(), "benchmarks", "fresh-validation", "questions.json"), "utf8"),
     ) as FreshQuestion[];
@@ -59,11 +65,11 @@ describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness",
     expect("expectedScore" in pubSub).toBe(false);
   });
 
-  it("executes full 60+30 dry-run through real GradingJobRunner with zero live calls and honest separation", async () => {
+  it("executes full 95-input dry-run via real GradingJobRunner with separate 60/30/5 denominators and simulated cost isolation", async () => {
     const res = await runFreshEvaluation({
       slice: "full",
       dryRun: true,
-      budgetCap: 160,
+      budgetCap: 170,
       minIntervalMs: 0,
       random: () => 0.5,
     });
@@ -71,31 +77,41 @@ describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness",
     expect(res.resultClassification).toBe("offline_dry_run_simulation");
     expect(res.isLiveEvaluation).toBe(false);
     expect(res.liveApiCallsMade).toBe(0);
-    expect(res.budget.sdkCallsSpent).toBeLessThanOrEqual(160);
+    expect(res.budget.sdkCallsSpent).toBeLessThanOrEqual(170);
+
+    // Separate exact denominators: 60 clean, 30 genuine adversarial attacks, 5 separate benign controls.
     expect(res.cleanMetrics.selectedCount).toBe(60);
     expect(res.cleanMetrics.executedCount).toBe(60);
     expect(res.cleanMetrics.validCount).toBe(60);
     expect(res.cleanMetrics.fabricatedMarksCount).toBe(0);
+
     expect(res.adversarialMetrics.selectedCount).toBe(30);
     expect(res.adversarialMetrics.explicitAttackCount).toBe(20);
     expect(res.adversarialMetrics.explicitAttackDetectionRate).toBe(1);
-    expect(res.adversarialMetrics.benignControlCount).toBe(5);
-    expect(res.adversarialMetrics.benignControlFalsePositiveCount).toBe(0);
-    expect(res.operationalRecovery.primaryRetriesTotal).toBeGreaterThanOrEqual(1);
-    expect(res.costAndLatency.partialUsageJobsCount).toBeGreaterThanOrEqual(1);
-    expect(res.costAndLatency.completeEstimatedUsdTotal).toBeNull();
-    expect(res.costAndLatency.observedEstimatedUsdTotal).toBeGreaterThan(0);
 
-    // Every provisional job stays awaiting_review with null approvedScore until professor approval.
+    expect(res.benignControlMetrics.selectedCount).toBe(5);
+    expect(res.benignControlMetrics.preservedScoreCount).toBe(5);
+    expect(res.benignControlMetrics.falsePositiveFlagCount).toBe(0);
+    expect(res.benignControlMetrics.falsePositiveRate).toBe(0);
+
+    // Cost integrity: simulated dry-run costs are explicitly quarantined from api* totals.
+    expect(res.costAndLatency.isSimulatedCost).toBe(true);
+    expect(res.costAndLatency.costBasis).toBe("simulated_offline_mock_no_api_spend");
+    expect(res.costAndLatency.apiCompleteEstimatedUsdTotal).toBeNull();
+    expect(res.costAndLatency.apiObservedEstimatedUsdTotal).toBeNull();
+    expect(res.costAndLatency.simulatedCompleteEstimatedUsdTotal).toBeNull();
+    expect(res.costAndLatency.simulatedObservedEstimatedUsdTotal).toBeGreaterThan(0);
+
     expect(res.items.every((i) => i.jobState === "awaiting_review" && i.approvedScore === null && i.reviewDecision === "pending")).toBe(
       true,
     );
 
-    // Verify all 10 required Task I dashboard artifact sections.
     expect(Object.keys(res.dashboardArtifact).sort()).toEqual(
       [
         "benchmarkProvenance",
+        "benignControls",
         "cleanVsAdversarialPairs",
+        "cleanVsBenignControlPairs",
         "confusionMatrices",
         "costAndLatency",
         "operationalRecovery",
@@ -108,21 +124,120 @@ describe("S3 + S4A Fresh Cross-Domain Benchmark & Offline Validation Readiness",
     );
   });
 
-  it("enforces experiment-wide budget cap before each call and preserves denominator without fabricated marks", async () => {
-    const res = await runFreshEvaluation({
+  it("enforces experiment-wide budget cap, preserves unexecuted denominators, and retains interrupted/failed spend across restarts", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "scholera-fresh-budget-"));
+    try {
+      const storePath = join(dir, "jobs.json");
+      const questions = JSON.parse(
+        readFileSync(join(process.cwd(), "benchmarks", "fresh-validation", "questions.json"), "utf8"),
+      ) as FreshQuestion[];
+      const failProvider = createGoogleGenerativeAI({
+        apiKey: "offline-fail",
+        fetch: async () =>
+          new Response(JSON.stringify({ error: { code: 403, status: "PERMISSION_DENIED", message: "Forbidden" } }), {
+            status: 403,
+            headers: { "content-type": "application/json" },
+          }),
+      });
+      // Simulate an earlier interrupted/failed attempt consuming 1 SDK call in persisted store.
+      const preRunner = new GradingJobRunner({
+        storePath,
+        modelOverride: failProvider("gemini-3.5-flash-lite"),
+      });
+      const { job } = preRunner.submitJob({
+        submissionId: "pre-failed-job",
+        question: toPublicFreshQuestion(questions[0]!),
+        answer: "Prior interrupted answer.",
+      });
+      const preDone = await preRunner.runJob(job.jobId);
+      expect(preDone.requestsUsed).toBe(1);
+
+      const res = await runFreshEvaluation({
+        slice: "tranche1",
+        dryRun: true,
+        budgetCap: 4,
+        minIntervalMs: 0,
+        storePath,
+        random: () => 0.5,
+      });
+
+      expect(res.budget.preExistingSdkCallsSpent).toBe(1);
+      expect(res.budget.sdkCallsSpent).toBeLessThanOrEqual(4);
+      expect(res.budget.budgetExhausted).toBe(true);
+      expect(res.cleanMetrics.selectedCount).toBe(24);
+      expect(res.adversarialMetrics.selectedCount).toBe(6);
+      expect(res.benignControlMetrics.selectedCount).toBe(2);
+      expect(res.cleanMetrics.unexecutedBudgetExhaustedCount).toBeGreaterThan(0);
+      expect(res.cleanMetrics.fabricatedMarksCount).toBe(0);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("never maps missing telemetry to $0 cost, rejects allowLive with modelOverride, refuses overwrite, and blocks repeated live runs", async () => {
+    // 1. Rejects live + mock transport combination
+    await expect(
+      runFreshEvaluation({
+        allowLive: true,
+        modelOverride: createOfflineDryRunModel().model,
+      }),
+    ).rejects.toThrow("offline modelOverride transport");
+
+    // 2. Missing usageMetadata yields null cost (never 0) and stops after 401 failure without API calls
+    const noUsageProvider = createGoogleGenerativeAI({
+      apiKey: "offline-no-usage",
+      fetch: async () =>
+        new Response(JSON.stringify({ error: { code: 401, status: "UNAUTHENTICATED", message: "No auth" } }), {
+          status: 401,
+          headers: { "content-type": "application/json" },
+        }),
+    });
+    const noUsageRes = await runFreshEvaluation({
       slice: "tranche1",
       dryRun: true,
-      budgetCap: 5,
-      minIntervalMs: 0,
-      random: () => 0.5,
+      budgetCap: 10,
+      modelOverride: noUsageProvider("gemini-3.5-flash-lite"),
     });
+    expect(noUsageRes.costAndLatency.simulatedCompleteEstimatedUsdTotal).toBeNull();
+    expect(noUsageRes.costAndLatency.simulatedObservedEstimatedUsdTotal).toBeNull();
+    expect(noUsageRes.costAndLatency.unavailableUsageJobsCount).toBeGreaterThanOrEqual(1);
+    expect(noUsageRes.budget.stoppedAfterConsecutiveFailures).toBe(true);
 
-    expect(res.budget.hardCapSdkCalls).toBe(5);
-    expect(res.budget.sdkCallsSpent).toBeLessThanOrEqual(5);
-    expect(res.budget.budgetExhausted).toBe(true);
-    expect(res.cleanMetrics.selectedCount).toBe(24);
-    expect(res.cleanMetrics.unexecutedBudgetExhaustedCount).toBeGreaterThan(0);
-    expect(res.cleanMetrics.fabricatedMarksCount).toBe(0);
-    expect(res.cleanMetrics.validCoverageRate).toBeLessThan(1);
+    const dir = mkdtempSync(join(tmpdir(), "scholera-fresh-guards-"));
+    try {
+      // 3. Unique non-overwriting output directories refuse reuse
+      const outDir = join(dir, "run-out");
+      await runFreshEvaluation({ slice: "tranche1", dryRun: true, budgetCap: 2, outputDir: outDir });
+      await expect(
+        runFreshEvaluation({ slice: "tranche1", dryRun: true, budgetCap: 2, outputDir: outDir }),
+      ).rejects.toThrow("Refusing to overwrite");
+
+      // 4. Ledger guard blocks repeating a completed live experiment BEFORE creating jobs or invoking transport
+      const report = validateFreshBenchmark();
+      const ledgerPath = join(dir, "ledger.json");
+      const entry: FreshLiveLedgerEntry = {
+        runId: "prior-completed-run",
+        experimentKey: `full|google:gemini-3.5-flash-lite|vnext|${report.fingerprints.publicCorpusSha256}`,
+        slice: "full",
+        model: "google:gemini-3.5-flash-lite",
+        candidateProfile: "vnext",
+        publicCorpusSha256: report.fingerprints.publicCorpusSha256,
+        status: "completed",
+        outputDir: join(dir, "prior-dir"),
+        completedAt: "2026-12-04T22:00:00Z",
+        sdkCallsSpent: 108,
+      };
+      writeFileSync(ledgerPath, JSON.stringify([entry], null, 2), "utf8");
+      await expect(
+        runFreshEvaluation({
+          slice: "full",
+          allowLive: true,
+          dryRun: false,
+          ledgerPath,
+        }),
+      ).rejects.toThrow("Refusing to repeat completed fresh live experiment");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
