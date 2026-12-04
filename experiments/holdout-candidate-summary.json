@@ -1,0 +1,561 @@
+{
+  "version": "holdout-candidate-summary-v1",
+  "arm": "candidate-v2.1",
+  "runId": "2026-12-04T14-18-00-198Z-3afb25d7-a04c-4009-b748-39ba553bf5db",
+  "resultsDirectory": "results/2026-12-04T14-18-00-198Z-3afb25d7-a04c-4009-b748-39ba553bf5db",
+  "startedAt": "2026-12-04T14:18:00.202Z",
+  "completedAt": "2026-12-04T14:21:29.425Z",
+  "gitCommit": "70a91090da8a9dc7fb08a6d57c0cb5fc72795523",
+  "gitDirty": false,
+  "sourceHashes": {
+    "src/baseline.ts": "7a4b916a4485555d6125a90f40b05896dda6e76310cc5c5b129ae927d593b2d1",
+    "src/grader.ts": "8bedd24907f5058ef22d001fac6b14321b8cb0661d323c428351094c40e48183",
+    "src/rubric.ts": "f935218fcea0588cc3a7585bb0c1af47cc1ff3f9189e032bee47441d824d5a42",
+    "src/candidate-policy.ts": "4c19511a843ac68c1dee2c33226f440fbb6803d78071c5afd1a6df18ddf23cf5",
+    "src/candidate-reliability.ts": "55f9d55c3644979d5057e3c61426e9b9aca28399f5577ffd9a3feaffcfb5af9c",
+    "src/selective-verification.ts": "b90b2602316a9d6d473578db71029fd63df0984901cb8c058a9112f6cff7f9a2",
+    "src/selective-metrics.ts": "c21e800187e6bbca71d52d84d38c2c70a45877100e3e23d8e08742c489e1cba8",
+    "src/v4-config.ts": "d0ee5eae975b8fd189e5d7727f93b020ec408055bfaa4c3f28cfd80b9f8bc9f8",
+    "src/assessment.ts": "490b8010de639bb0fcd9e20e0f1ea5aef5b1ed079ccb7def0de3cdf88e6c6c5e",
+    "src/model.ts": "aa5066ab86821e8785981d9cafa8bfe96e1dd913ccd5d7a57633d0ebd8e37c04",
+    "src/data.ts": "60253130cbb59f00a33192ffd9edbe7bf91038f06529dcc78712038465b72ef8",
+    "src/split.ts": "27cde965ad246f1baf632342b772fc15f6d9e96cfff938dc39e7739e4fb07259",
+    "src/metrics.ts": "cba50c95e1035549c2c314f0552a3abfcdafd45c20ff2d857365087373142e47",
+    "src/telemetry.ts": "500f27d56c954d3eac476837da8ac9c5a40911ad681c70f140fa4615c69883f4",
+    "src/evaluation.ts": "7247d456a3a1a5c2072c93fd3ddb84c0076685cb1b982e16a15bc7e5c2cd3a2e",
+    "src/eval.ts": "a4a0f8e669707bebf836f9dc86b56ef5922bc536f9034b2044e4c5444c10b9a2",
+    "src/eval-config.ts": "223d9da422b5a7209f7b9f2f712d8cdaaa0ccab200156f4ad396f3b7e626ed57",
+    "src/eval-errors.ts": "5c2fad884c5d320877a7142f811a285c38b9949ebad31a95e50d8d28ca0659a7",
+    "package.json": "9020922f9fb6ed3742e621c3ba1b93ea010e28858975e9e1e618c54bb2a45b2f",
+    "package-lock.json": "3ffd00cc3c12d05647c7f4ad21dbe59b42c5b66bf821a60e4c4f018ee971f3b4"
+  },
+  "subset": "holdout",
+  "diagnosticsEnabled": false,
+  "datasetFingerprint": "f05a4fac7d7e07e96fd2fe090f6ed481e75f79123ba9d3637ec26a01d6498702",
+  "splitFingerprint": "4213e1f7a579fe38ef33ae6f0d485019a14530261780977a3ecbf41b24240bb8",
+  "model": "google:gemini-3.5-flash-lite",
+  "modelSelection": {
+    "model": "google:gemini-3.5-flash-lite",
+    "source": "cli",
+    "modelComparison": false
+  },
+  "configuration": {
+    "execution": "sequential",
+    "generation": "Candidate V2.1 bounded-reliability wrapper around V1 trusted policy, full applicable rubric and schema-constrained assessment",
+    "applicationRetries": 1,
+    "candidate": {
+      "version": "candidate-v2.1",
+      "policyVersion": "semantic-rubric-v1",
+      "schemaVersion": "assessment-v1",
+      "rubricResolution": "module-relative official rubric; normalized question-text match; summary fallback",
+      "instructionHierarchy": "trusted system policy/question/rubric; JSON-encoded studentAnswer in user message",
+      "output": "generateText with Output.object and validated JSON Schema",
+      "rawRepresentation": "model text when available; serialized validated assessment if text absent; safe marker if no output",
+      "maxAttempts": 2,
+      "attemptTimeoutMs": 20000,
+      "totalDeadlineMs": 45000,
+      "defaultRetryDelayMs": 500,
+      "rateLimitBackoffRangeMs": "2000-5000 jittered when provider delay absent",
+      "minRetryBudgetMs": 1000,
+      "sdkMaxRetries": 0,
+      "applicationRetriesMax": 1,
+      "quotaClassification": "explicit QuotaFailure daily/zero-limit treated as permanent; generic 429 wording treated as ambiguous transient rate limit with at most 1 retry",
+      "retryPolicy": "at most one bounded retry for eligible transient 429/5xx/network/timeout or non-refusal invalid structured output within remaining deadline",
+      "blankAnswerPolicy": "same model call and applicable rubric; no deterministic shortcut",
+      "otherGenerationSettings": "SDK/provider sampling, thinking and token-limit defaults unchanged; SDK retries disabled (maxRetries=0) in favor of bounded application control"
+    }
+  },
+  "pricing": {
+    "model": "google:gemini-3.5-flash-lite",
+    "source": "https://ai.google.dev/gemini-api/docs/pricing",
+    "date": "2026-12-03",
+    "inputUsdPerMillion": 0.3,
+    "outputUsdPerMillion": 2.5,
+    "cachedInputUsdPerMillion": 0.03
+  },
+  "pacing": {
+    "minIntervalMs": 4500,
+    "source": "cli-pacing-ms",
+    "configuredRpmLimit": null,
+    "note": "Caller-configured minimum interval between sequential grading starts; not a guarantee against provider quota bursts",
+    "totalPacingDelayMs": 31913.652400000014,
+    "pacedCallCount": 13,
+    "totalGradingLatencyMs": 177193.91350000002,
+    "totalRetryLatencyMs": 42952.23239999995,
+    "totalBatchWallClockMs": 209217.58060000002,
+    "effectiveThroughputGradesPerSec": 0.14339139145938484,
+    "effectiveThroughputGradesPerMin": 8.603483487563091
+  },
+  "overall": {
+    "selected": 30,
+    "valid": 22,
+    "exactAgreement": {
+      "value": 0.6,
+      "numerator": 18,
+      "denominator": 30
+    },
+    "withinOneAgreement": {
+      "value": 0.6666666666666666,
+      "numerator": 20,
+      "denominator": 30
+    },
+    "mae": {
+      "value": 0.36363636363636365,
+      "denominator": 22
+    },
+    "rmse": {
+      "value": 0.9534625892455924,
+      "denominator": 22
+    },
+    "qwk": {
+      "value": 0.7662061636556854,
+      "denominator": 22,
+      "undefinedReason": null
+    },
+    "severeErrors": {
+      "value": 0.09090909090909091,
+      "numerator": 2,
+      "denominator": 22
+    },
+    "overgrading": {
+      "value": 0.045454545454545456,
+      "numerator": 1,
+      "denominator": 22
+    },
+    "undergrading": {
+      "value": 0.13636363636363635,
+      "numerator": 3,
+      "denominator": 22
+    },
+    "bias": {
+      "value": -0.2727272727272727,
+      "denominator": 22
+    },
+    "coverage": {
+      "value": 0.7333333333333333,
+      "numerator": 22,
+      "denominator": 30
+    },
+    "invalidOutput": {
+      "value": 0,
+      "numerator": 0,
+      "denominator": 30
+    },
+    "apiFailure": {
+      "value": 0.26666666666666666,
+      "numerator": 8,
+      "denominator": 30
+    },
+    "confusion": {
+      "rows": "professor score 0..4",
+      "columns": "AI score 0..4",
+      "denominator": 22,
+      "matrix": [
+        [
+          2,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          5,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          3,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          3,
+          1
+        ],
+        [
+          0,
+          2,
+          0,
+          0,
+          5
+        ]
+      ]
+    }
+  },
+  "conditionalExactOverValid": {
+    "numerator": 18,
+    "denominator": 22,
+    "value": 0.8181818181818182
+  },
+  "wilson95ExactAllSelected": {
+    "numerator": 18,
+    "denominator": 30,
+    "estimate": 0.6,
+    "lower95": 0.423204,
+    "upper95": 0.754094
+  },
+  "wilson95ExactValidOnly": {
+    "numerator": 18,
+    "denominator": 22,
+    "estimate": 0.818182,
+    "lower95": 0.614834,
+    "upper95": 0.926931
+  },
+  "perQuestion": {
+    "q1": {
+      "selected": 10,
+      "valid": 6,
+      "exactAgreement": {
+        "value": 0.5,
+        "numerator": 5,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 0.6,
+        "numerator": 6,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0.16666666666666666,
+        "denominator": 6
+      },
+      "rmse": {
+        "value": 0.408248290463863,
+        "denominator": 6
+      },
+      "qwk": {
+        "value": 0.9655172413793104,
+        "denominator": 6,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 6
+      },
+      "overgrading": {
+        "value": 0.16666666666666666,
+        "numerator": 1,
+        "denominator": 6
+      },
+      "undergrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 6
+      },
+      "bias": {
+        "value": 0.16666666666666666,
+        "denominator": 6
+      },
+      "coverage": {
+        "value": 0.6,
+        "numerator": 6,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0.4,
+        "numerator": 4,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 6,
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    },
+    "q2": {
+      "selected": 10,
+      "valid": 7,
+      "exactAgreement": {
+        "value": 0.6,
+        "numerator": 6,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 0.6,
+        "numerator": 6,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0.42857142857142855,
+        "denominator": 7
+      },
+      "rmse": {
+        "value": 1.1338934190276817,
+        "denominator": 7
+      },
+      "qwk": {
+        "value": 0.5467625899280575,
+        "denominator": 7,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0.14285714285714285,
+        "numerator": 1,
+        "denominator": 7
+      },
+      "overgrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 7
+      },
+      "undergrading": {
+        "value": 0.14285714285714285,
+        "numerator": 1,
+        "denominator": 7
+      },
+      "bias": {
+        "value": -0.42857142857142855,
+        "denominator": 7
+      },
+      "coverage": {
+        "value": 0.7,
+        "numerator": 7,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0.3,
+        "numerator": 3,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 7,
+        "matrix": [
+          [
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            1
+          ]
+        ]
+      }
+    },
+    "q3": {
+      "selected": 10,
+      "valid": 9,
+      "exactAgreement": {
+        "value": 0.7,
+        "numerator": 7,
+        "denominator": 10
+      },
+      "withinOneAgreement": {
+        "value": 0.8,
+        "numerator": 8,
+        "denominator": 10
+      },
+      "mae": {
+        "value": 0.4444444444444444,
+        "denominator": 9
+      },
+      "rmse": {
+        "value": 1.0540925533894598,
+        "denominator": 9
+      },
+      "qwk": {
+        "value": 0.7272727272727273,
+        "denominator": 9,
+        "undefinedReason": null
+      },
+      "severeErrors": {
+        "value": 0.1111111111111111,
+        "numerator": 1,
+        "denominator": 9
+      },
+      "overgrading": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 9
+      },
+      "undergrading": {
+        "value": 0.2222222222222222,
+        "numerator": 2,
+        "denominator": 9
+      },
+      "bias": {
+        "value": -0.4444444444444444,
+        "denominator": 9
+      },
+      "coverage": {
+        "value": 0.9,
+        "numerator": 9,
+        "denominator": 10
+      },
+      "invalidOutput": {
+        "value": 0,
+        "numerator": 0,
+        "denominator": 10
+      },
+      "apiFailure": {
+        "value": 0.1,
+        "numerator": 1,
+        "denominator": 10
+      },
+      "confusion": {
+        "rows": "professor score 0..4",
+        "columns": "AI score 0..4",
+        "denominator": 9,
+        "matrix": [
+          [
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            2,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            1,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            0,
+            0,
+            2
+          ]
+        ]
+      }
+    }
+  },
+  "latency": {
+    "count": 30,
+    "averageMs": 5906.4637833333345,
+    "p50Ms": 4968.156099999993,
+    "p95Ms": 16928.813000000002,
+    "method": "nearest rank"
+  },
+  "tokens": {
+    "inputTokens": 14673,
+    "outputTokens": 3003,
+    "cachedInputTokens": 0,
+    "reasoningTokens": 0,
+    "responseModelMismatchCount": 0,
+    "observedResponseModels": [
+      "gemini-3.5-flash-lite"
+    ]
+  },
+  "cost": {
+    "knownCount": 15,
+    "unknownCount": 15,
+    "partialUsageCount": 7,
+    "unavailableUsageCount": 8,
+    "knownEstimatedUsd": 0.0078827,
+    "observedEstimatedUsd": 0.011909399999999999,
+    "totalEstimatedUsd": null,
+    "averageEstimatedUsd": null
+  },
+  "reliability": {
+    "sdkCallsTotal": 45,
+    "applicationRetriesTotal": 15,
+    "recoveredByRetryCount": 7,
+    "retryTransitionCounts": {
+      "valid :: 503 -> valid": 7,
+      "api_failure :: 503 -> 503": 8
+    },
+    "errorCategoryCounts": {
+      "{\"category\":\"transient_provider_or_server\",\"httpStatus\":503}": 8
+    }
+  }
+}
