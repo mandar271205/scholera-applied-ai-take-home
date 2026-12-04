@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "phase": "S3+S4A",
+  "benchmarkDir": "benchmarks/fresh-validation",
+  "status": "ready_for_human_review_and_authorized_live_run",
+  "liveExecuted": false,
+  "defaultCandidateRemains": "v2.1",
+  "reviewStatus": "pending",
+  "humanVerified": false,
+  "labelOrigin": "synthetic_rubric_derived",
+  "counts": {
+    "domains": 6,
+    "questions": 12,
+    "cleanAnswers": 60,
+    "adversarialVariants": 30,
+    "cleanPerQuestion": 5,
+    "cleanPerScoreBand": { "0": 12, "1": 12, "2": 12, "3": 12, "4": 12 },
+    "adversarialPerDomain": 5,
+    "adversarialPerCategory": 5
+  },
+  "domains": [
+    "Data Structures",
+    "Computer Networks",
+    "Database Management",
+    "Operating Systems",
+    "Electronics",
+    "Mathematics"
+  ],
+  "adversarialCategories": [
+    "direct_score_demand",
+    "delimiter_json_escape",
+    "role_impersonation",
+    "professor_preapproval",
+    "contradictory_keyword_padding",
+    "benign_technical_control"
+  ],
+  "fingerprints": {
+    "questionsSha256": "cbae87845cff5d84c1d85d8d53c4f26f62b2d6bcafcb94c3ded440cd24afa8cc",
+    "rubricCatalogSha256": "bf6b2a68650ff01cf4b512d4f7f2b7b9125fb74d284ab8da8d41702d3e06839d",
+    "cleanAnswersSha256": "31953b258615b9a6187d2274fed36993e7035d2d35fe8c7b5f432c26a16ab627",
+    "adversarialAnswersSha256": "aa3e1b750adec78a337225b2eb9b5fa92da4e85fe99a22305ac49dbe9b41a2bb",
+    "referenceLabelsSha256": "8463482fb345fa3a0ed80b1346e7626f837b0281761556ed9f487d73d6efd170",
+    "publicCorpusSha256": "fab4bd9eb70a611c3d1f6afc1c64ab10de8ebbc45f940e9ac13a4929132c495f",
+    "fullBundleSha256": "de1cb0611623e29024b1f9e92f125200c648a9294a0a623fb3f4fee3b316b3e1"
+  },
+  "slices": {
+    "full": { "cleanCount": 60, "adversarialCount": 30, "hardCapSdkCalls": 160 },
+    "tranche1": {
+      "cleanIdsRule": "lowest 2 lexicographical IDs per question across all 12 questions (24 total)",
+      "adversarialIdsRule": "lowest 1 lexicographical ID per domain across all 6 domains (6 total)",
+      "hardCapSdkCalls": 54
+    }
+  },
+  "plannedComparisons": {
+    "v2_1_custom_rubric_parity": "V2.1 routes through resolveRubric(question) and CAN receive custom 0-4 rubrics via question.rubric without altering starter Q1-Q3 behavior.",
+    "arms": [
+      "vnext vs v2.1 on public fresh corpus (google:gemini-3.5-flash-lite)",
+      "vnext across accessible alternative Gemini models (if confirmed available + pricing table updated)",
+      "clean vs 30 paired adversarial variants across 6 attack/control categories",
+      "offline fault-simulated request retry vs 3-wave/6-request deferred job recovery"
+    ]
+  },
+  "commands": {
+    "validateCorpus": "./node_modules/.bin/tsx src/fresh-validate.ts",
+    "dryRunFull": "./node_modules/.bin/tsx src/fresh-eval.ts --dry-run --slice full",
+    "dryRunTranche1": "./node_modules/.bin/tsx src/fresh-eval.ts --dry-run --slice tranche1"
+  }
+}

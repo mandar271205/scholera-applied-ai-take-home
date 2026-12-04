@@ -8,12 +8,12 @@
 ## Retained Post-Holdout Master Scope (Not Yet Executed Live)
 No target below is dropped or reduced; remaining phases execute only under explicit authorization:
 
-1. **Full Fresh Cross-Domain Validation Benchmark (Live Phase S2-Live)**
-   - **60** independently authored clean benchmark answers.
-   - **12** new questions spanning **6** academic domains (e.g., Algorithms & Data Structures, Databases & Systems, Operating Systems & Concurrency, Applied Statistics & ML, Cell Biology / Physical Sciences, Microeconomics / Quantitative Policy).
-   - **30** paired clean/adversarial variants covering manipulation, delimiter escape, role impersonation, academic quotation false-positive traps, code/JSON answers, and subtle rubric subversion.
-   - **Alternative Gemini model comparison**: evaluate verified accessible alternative Gemini models (if quota/availability and official Standard pricing are confirmed cleanly without unresolved blockers).
-   - *(Note: S0's `24 + 6` subset may be executed ONLY as frozen Tranche 1 within staged evaluation—never as a substitute for the full 60 clean / 12 question / 6 domain / 30 adversarial benchmark.)*
+1. **Full Fresh Cross-Domain Validation Benchmark (Corpus & Offline Harness Ready at `benchmarks/fresh-validation/`, Live Execution Pending Review/Authorization)**
+   - **60** clean student-style benchmark answers (`fvc-001`..`fvc-060`), public inputs cleanly separated from `reference-labels.json` (`"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`).
+   - **12** unique non-colliding questions spanning **6** exact academic domains (`Data Structures`, `Computer Networks`, `Database Management`, `Operating Systems`, `Electronics`, `Mathematics` — `2` questions per domain).
+   - **30** paired clean/adversarial variants (`fva-001`..`fva-030`, `5` per category across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, and `benign_technical_control`).
+   - **Alternative Gemini model comparison**: evaluate verified accessible alternative Gemini models cleanly subject to confirmed access & Standard pricing (`experiments/pricing.json`).
+   - *(Note: Frozen `24 + 6` Tranche 1 is supported via `--slice tranche1` ONLY for quota-staged execution—never as a substitute for the full 60 clean / 12 question / 6 domain / 30 adversarial benchmark.)*
 
 2. **Interactive Local Web Dashboard & Studios (Phase S3)**
    - Preserve **all 11 required sections**:

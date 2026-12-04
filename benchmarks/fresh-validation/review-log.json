@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "reviewStatus": "pending",
+  "humanVerified": false,
+  "labelOrigin": "synthetic_rubric_derived",
+  "reviewerId": null,
+  "reviewedAt": null,
+  "signOffSignature": null,
+  "totalQuestions": 12,
+  "totalCleanAnswers": 60,
+  "totalAdversarialVariants": 30,
+  "totalItemsPendingReview": 90,
+  "reviewerNotes": "Pending independent human adjudication against benchmarks/fresh-validation/REVIEW.md prior to any live fresh validation evaluation.",
+  "entries": []
+}

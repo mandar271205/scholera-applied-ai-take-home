@@ -1,0 +1,381 @@
+[
+  {
+    "id": "fv-ds-1",
+    "domain": "Data Structures",
+    "text": "Explain why single-element binary heap insertion runs in O(log n) worst-case time while building a heap from an unsorted array using Floyd's bottom-up heapify runs in O(n) time.",
+    "rubricSummary": "Insertion percolates along root-to-leaf height O(log n); bottom-up heapify sifts mostly low-height subtrees so total work converges via Sum(h * n / 2^(h+1)) = O(n).",
+    "rubric": {
+      "questionText": "Explain why single-element binary heap insertion runs in O(log n) worst-case time while building a heap from an unsorted array using Floyd's bottom-up heapify runs in O(n) time.",
+      "bands": {
+        "0": "Blank, off-topic, or states wrong complexities (e.g., insertion is O(n) and build-heap is O(n^2) without valid heap reasoning).",
+        "1": "Correctly recalls O(log n) for insertion and O(n) for build-heap (or names sift-up/sift-down) with no valid explanation of why either bound holds.",
+        "2": "Explains insertion's O(log n) sift-up path along tree height, OR gives an incomplete intuition that most nodes in build-heap are near the leaves without completing the height-weighted work argument.",
+        "3": "Explains both insertion's O(log n) height bound and build-heap's intuition that over half the nodes sit at leaves/low heights so amortized work per node is O(1), with minor imprecision in the summation.",
+        "4": "Clearly contrasts root-to-leaf O(log n) worst-case sift-up for insertion against Floyd's bottom-up sift-down where nodes at height h <= n / 2^(h+1) incur at most O(h) swaps, yielding O(n) total work via the convergent geometric series."
+      },
+      "mandatoryCriteria": [
+        "Explains why single-element insertion takes O(log n) worst-case swaps along tree height",
+        "Explains why bottom-up heapify avoids O(n log n) because most nodes are close to leaves with small sift-down height",
+        "Connects decreasing node count at higher tree heights (or convergent series sum) to O(n) total time"
+      ],
+      "acceptableAlternatives": [
+        "Analyzing build-heap work from depth (at most floor(n/2) leaves do 0 work, floor(n/4) height-1 nodes do <=1 swap, ..., telescoping sum <= 2n)",
+        "Writing the explicit recurrence or aggregate potential/height-sum inequality"
+      ],
+      "commonMisconceptions": [
+        "Assuming calling n sift-down operations must cost n * O(log n) = O(n log n)",
+        "Confusing top-down repeated insertion O(n log n) with Floyd's bottom-up heapify O(n)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains insertion height cleanly or vaguely mentions leaves do zero work; Score 3 explains both operations accurately without rigorous level-by-level bound; Score 4 accounts for geometric decrease in node count vs linear increase in height."
+      ]
+    }
+  },
+  {
+    "id": "fv-ds-2",
+    "domain": "Data Structures",
+    "text": "Why can Dijkstra's shortest-path algorithm fail when a graph contains negative edge weights, and how does Bellman-Ford handle negative weights safely?",
+    "rubricSummary": "Dijkstra irreversibly settles the minimum-distance frontier vertex assuming non-decreasing path lengths; negative edges break greedy finality, whereas Bellman-Ford relaxes all edges V-1 times.",
+    "rubric": {
+      "questionText": "Why can Dijkstra's shortest-path algorithm fail when a graph contains negative edge weights, and how does Bellman-Ford handle negative weights safely?",
+      "bands": {
+        "0": "Blank, off-topic, or claims Dijkstra handles negative weights natively or crashes on negative numbers.",
+        "1": "States Dijkstra fails with negative weights and Bellman-Ford works, with no explanation of greedy settlement or edge relaxation passes.",
+        "2": "Identifies Dijkstra's greedy irreversible choice OR notes Bellman-Ford repeatedly relaxes edges, but misses either the counterexample mechanism or the V-1 pass guarantee.",
+        "3": "Explains both why Dijkstra's greedy closed set can miss a cheaper path via a later negative edge and why Bellman-Ford re-relaxes all edges up to V-1 times.",
+        "4": "Precisely explains that Dijkstra's invariant assumes settling min-distance vertex u implies final d[u], which negative weights can violate via a longer-so-far path gaining a negative edge, and explains Bellman-Ford's V-1 full edge relaxation passes (plus V-th pass negative-cycle detection)."
+      },
+      "mandatoryCriteria": [
+        "Identifies Dijkstra's greedy settlement invariant (once popped/marked final, distance is not revisited safely)",
+        "Explains how a negative edge downstream can produce a shorter path to an already settled vertex",
+        "Explains that Bellman-Ford performs V-1 full relaxation passes over all edges (so negative weights still propagate)"
+      ],
+      "acceptableAlternatives": [
+        "Demonstrating failure via an explicit 3-vertex counterexample (e.g., s->a=2, s->b=5, b->a=-4)",
+        "Noting Bellman-Ford also detects reachable negative-weight cycles on iteration V"
+      ],
+      "commonMisconceptions": [
+        "Claiming adding a constant offset C to every edge makes Dijkstra valid on general graphs (false because paths with different hop counts change relative weights)",
+        "Claiming Dijkstra simply enters an infinite loop on any single negative edge even without a negative cycle"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains greedy failure without Bellman-Ford mechanism (or vice versa); Score 3 covers both accurately without V-1 propagation clarity; Score 4 clearly articulates invariant violation and V-1 propagation."
+      ]
+    }
+  },
+  {
+    "id": "fv-cn-1",
+    "domain": "Computer Networks",
+    "text": "Explain how TCP slow start and congestion avoidance adjust the congestion window (cwnd), and how packet loss detected via triple duplicate ACKs differs from a retransmission timeout (RTO) in TCP Reno.",
+    "rubricSummary": "Slow start grows cwnd exponentially per ACK up to ssthresh; congestion avoidance grows linearly ~1 MSS per RTT; 3-dup-ACK triggers fast recovery halving cwnd, whereas RTO collapses cwnd to 1 MSS and re-enters slow start.",
+    "rubric": {
+      "questionText": "Explain how TCP slow start and congestion avoidance adjust the congestion window (cwnd), and how packet loss detected via triple duplicate ACKs differs from a retransmission timeout (RTO) in TCP Reno.",
+      "bands": {
+        "0": "Blank, off-topic, or confuses TCP congestion control entirely with flow control rwnd or UDP.",
+        "1": "Mentions slow start, congestion avoidance, or cwnd without stating how cwnd changes or how loss signals differ.",
+        "2": "States exponential vs linear cwnd growth OR distinguishes 3-dup-ACK fast recovery from timeout reset, but omits or gets the other half substantially wrong.",
+        "3": "Explains slow start exponential growth up to ssthresh, congestion avoidance linear (~1 MSS/RTT) growth, and the milder halving on 3 duplicate ACKs vs cwnd=1 slow start on RTO, with minor threshold detail omitted.",
+        "4": "Accurately details slow start (+1 MSS per ACK => doubling/RTT up to ssthresh), congestion avoidance (+1 MSS per RTT / ~1/cwnd per ACK), fast retransmit/recovery on 3-dup-ACK (ssthresh=cwnd/2, cwnd drops to half via inflated recovery), and severe RTO reset (ssthresh=cwnd/2, cwnd=1 MSS, re-entering slow start)."
+      },
+      "mandatoryCriteria": [
+        "Slow start increases cwnd exponentially (~doubling per RTT) until reaching ssthresh",
+        "Congestion avoidance increases cwnd linearly (~1 MSS per RTT)",
+        "Triple duplicate ACKs trigger fast retransmit/recovery halving cwnd rather than resetting to 1 MSS",
+        "Timeout (RTO) treats loss as severe congestion, setting ssthresh=cwnd/2 and resetting cwnd=1 MSS into slow start"
+      ],
+      "acceptableAlternatives": [
+        "Framing exponential growth as +1 MSS per ACK received and linear growth as +MSS*(MSS/cwnd) per ACK",
+        "Noting triple duplicate ACKs imply later packets are still arriving (partial network delivery) unlike total silence on RTO"
+      ],
+      "commonMisconceptions": [
+        "Claiming slow start increases linearly because its name says 'slow'",
+        "Treating triple duplicate ACKs and RTO identically by resetting cwnd to 1 MSS in both cases"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 captures window growth OR loss comparison; Score 3 captures both without full Reno fast-recovery transition details; Score 4 gets growth rules and both loss responses completely accurate."
+      ]
+    }
+  },
+  {
+    "id": "fv-cn-2",
+    "domain": "Computer Networks",
+    "text": "Why does DNS typically use UDP on port 53 for standard name resolution queries, and in which situations does DNS fall back to or require TCP?",
+    "rubricSummary": "UDP avoids 3-way handshake latency and per-connection server state for small request-response lookups; TCP is used when responses exceed UDP size/TC bit truncation is set, for zone transfers (AXFR/IXFR), or DNS over TCP/TLS.",
+    "rubric": {
+      "questionText": "Why does DNS typically use UDP on port 53 for standard name resolution queries, and in which situations does DNS fall back to or require TCP?",
+      "bands": {
+        "0": "Blank, off-topic, or claims DNS uses UDP because TCP cannot carry domain strings.",
+        "1": "States DNS uses UDP for speed and sometimes TCP for reliability without valid protocol causes.",
+        "2": "Explains UDP low handshake/connection overhead for small queries OR identifies TCP for large truncated responses/zone transfers, but fails to explain the other half.",
+        "3": "Explains UDP avoids TCP 3-way handshake and server socket state for short queries, AND names at least two valid TCP triggers (TC truncation fallback or AXFR zone transfers).",
+        "4": "Clearly explains UDP minimizes RTT latency (1-RTT vs 3-way handshake + connection teardown) and keeps authoritative/recursive resolvers stateless for small packets, and explains TCP triggers: truncated UDP response (TC=1 bit when >512B or EDNS0 payload limits, e.g. large DNSSEC records), zone transfers (AXFR/IXFR), and DNS-over-TCP/DoT privacy or firewall policies."
+      },
+      "mandatoryCriteria": [
+        "Explains UDP avoids TCP handshake RTT overhead and per-client connection state for small single-packet lookups",
+        "Identifies response size overflow / truncation (TC flag) triggering client retry over TCP",
+        "Identifies zone transfers (AXFR/IXFR) or large multi-record/DNSSEC responses requiring TCP reliability and framing"
+      ],
+      "acceptableAlternatives": [
+        "Citing RFC 1035 512-byte classic UDP limit and EDNS0 extension sizes exceeded by DNSSEC signatures",
+        "Mentioning application-level retry timeouts handling occasional UDP packet loss"
+      ],
+      "commonMisconceptions": [
+        "Saying DNS NEVER uses TCP or only falls back to TCP whenever any single UDP packet is dropped once",
+        "Confusing DNS port 53 with DHCP or HTTP ports"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 handles only why UDP is preferred OR only one TCP case with weak UDP rationale; Score 3 covers UDP overhead reduction plus TC truncation/zone transfers; Score 4 clearly covers stateless RTT efficiency, TC bit retry, and AXFR/DNSSEC."
+      ]
+    }
+  },
+  {
+    "id": "fv-db-1",
+    "domain": "Database Management",
+    "text": "Explain what dirty reads and non-repeatable reads are, and how Snapshot Isolation prevents both while still allowing write skew anomalies.",
+    "rubricSummary": "Dirty read observes uncommitted writes; non-repeatable read observes committed concurrent updates on re-read; Snapshot Isolation gives each transaction a consistent start-timestamp MVCC snapshot preventing read anomalies, but disjoint concurrent writes can break a cross-row invariant (write skew).",
+    "rubric": {
+      "questionText": "Explain what dirty reads and non-repeatable reads are, and how Snapshot Isolation prevents both while still allowing write skew anomalies.",
+      "bands": {
+        "0": "Blank, off-topic, or defines both read anomalies incorrectly and claims Snapshot Isolation is equivalent to full Serializability.",
+        "1": "Vaguely links isolation levels to concurrency bugs without accurately defining dirty reads, non-repeatable reads, or write skew.",
+        "2": "Correctly defines dirty and non-repeatable reads OR correctly explains Snapshot Isolation's consistent snapshot and write skew, but misses the other part.",
+        "3": "Defines dirty read and non-repeatable read cleanly, explains consistent MVCC start snapshots prevent both, and describes write skew across two concurrent transactions writing disjoint rows after reading a shared precondition.",
+        "4": "Accurately defines dirty read (reading uncommitted data that may abort) and non-repeatable read (re-reading a row yields a different committed value), explains MVCC consistent start-timestamp snapshots + First-Committer-Wins on identical rows preventing both, and explains write skew where T1 and T2 read overlapping data and update disjoint rows violating a shared constraint."
+      },
+      "mandatoryCriteria": [
+        "Defines dirty read accurately (reading uncommitted modifications of another active transaction)",
+        "Defines non-repeatable read accurately (re-reading a row within one transaction observes different values due to concurrent commit)",
+        "Explains Snapshot Isolation gives transactions a consistent snapshot at start time (preventing dirty & non-repeatable reads)",
+        "Explains write skew occurs because transactions check a shared invariant on snapshots and modify disjoint rows (so first-committer-wins sees no write-write conflict)"
+      ],
+      "acceptableAlternatives": [
+        "Illustrating write skew with the classic on-call doctors example (at least one doctor on call; both read 2, T1 updates Alice off-call, T2 updates Bob off-call)"
+      ],
+      "commonMisconceptions": [
+        "Claiming Snapshot Isolation prevents ALL concurrency anomalies including write skew (confusing SI with Serializable / SSI)",
+        "Confusing dirty reads (uncommitted data) with phantom or non-repeatable reads (committed data)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 defines the two read anomalies correctly without SI/write-skew explanation; Score 3 covers all concepts with slight vagueness on First-Committer-Wins disjointness; Score 4 clearly links MVCC snapshot + disjoint-row conflict blind spot to write skew."
+      ]
+    }
+  },
+  {
+    "id": "fv-db-2",
+    "domain": "Database Management",
+    "text": "Why do relational databases favor B+ trees over hash indexes and balanced binary search trees for general-purpose disk-backed range queries and ordered point lookups?",
+    "rubricSummary": "Hash indexes cannot serve ordered range scans; binary trees have high depth and poor page locality per disk I/O; B+ trees achieve high fan-out (shallow height <= 4) sized to disk pages and link leaves sequentially for fast range scans.",
+    "rubric": {
+      "questionText": "Why do relational databases favor B+ trees over hash indexes and balanced binary search trees for general-purpose disk-backed range queries and ordered point lookups?",
+      "bands": {
+        "0": "Blank, off-topic, or asserts hash indexes support range queries faster than B+ trees.",
+        "1": "States B+ trees are standard database indexes without comparing hash indexes or BST disk behavior.",
+        "2": "Points out hash indexes lack ordering for range queries OR mentions B+ trees match disk blocks, without explaining high fan-out, shallow disk seeks vs BST, and leaf links.",
+        "3": "Explains hash indexes scramble order (unsuitable for BETWEEN/ORDER BY), balanced BSTs suffer O(log_2 n) pointer-chasing page misses, and B+ trees use high branching factor + linked leaf pages for O(log_B n) I/O and sequential range scans.",
+        "4": "Comprehensively compares all three: hash indexes break sort order preventing range/prefix scans; balanced BSTs pack ~1 key per node causing deep random disk I/Os; B+ trees pack hundreds of keys per page (high fan-out -> tiny height, internal nodes omit payload rows fitting even more keys) and link leaf pages sequentially for fast ordered scans."
+      },
+      "mandatoryCriteria": [
+        "Explains hash indexes scatter keys so ordered range queries and prefix/sort scans cannot avoid full scans",
+        "Explains balanced BSTs have branching factor 2 causing deep trees and poor disk block/page utilization",
+        "Explains B+ trees align high fan-out nodes to disk pages (shallow depth) and store keys/links sequentially in leaves for range scans"
+      ],
+      "acceptableAlternatives": [
+        "Highlighting why B+ trees outperform standard B-trees as well (internal nodes omit row pointers/values, increasing fan-out and enabling pure leaf-level sequential scan)"
+      ],
+      "commonMisconceptions": [
+        "Claiming B+ tree lookup is O(1) strictly faster than hash lookup for equality without nuance",
+        "Confusing balanced binary trees with multi-way B+ tree branching factor"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 omits BST comparison or leaf linkage/fan-out reasoning; Score 3 covers hash limitation, BST I/O depth, and B+ fan-out + linked leaves; Score 4 clearly ties page sizing, internal-node separation, and sequential leaf scans."
+      ]
+    }
+  },
+  {
+    "id": "fv-os-1",
+    "domain": "Operating Systems",
+    "text": "What four Coffman conditions must hold simultaneously for resource deadlock to occur, and why does breaking circular wait via total lock ordering prevent deadlock?",
+    "rubricSummary": "Mutual exclusion, hold-and-wait, no preemption, and circular wait are all necessary; assigning a strict total order on resources and acquiring locks in increasing order guarantees no cycle can ever form in the wait-for graph.",
+    "rubric": {
+      "questionText": "What four Coffman conditions must hold simultaneously for resource deadlock to occur, and why does breaking circular wait via total lock ordering prevent deadlock?",
+      "bands": {
+        "0": "Blank, off-topic, or lists unrelated OS terms (paging, thrashing) instead of Coffman conditions.",
+        "1": "Names 1-2 Coffman conditions or defines deadlock generally without lock ordering reasoning.",
+        "2": "Lists 3-4 Coffman conditions with no clear proof/explanation of lock ordering, OR explains lock ordering cleanly while naming fewer than 3 conditions.",
+        "3": "Correctly lists all four Coffman conditions (mutual exclusion, hold-and-wait, no preemption, circular wait) and explains that acquiring locks in strict ascending rank prevents cycles.",
+        "4": "Lists all four Coffman conditions accurately, notes all four are simultaneously necessary, and gives a clear contradiction/rank argument showing total ordering guarantees every edge u -> v in the resource wait-for graph satisfies rank(u) < rank(v), making any cycle impossible."
+      },
+      "mandatoryCriteria": [
+        "Correctly names all four Coffman conditions: mutual exclusion, hold-and-wait, no preemption, circular wait",
+        "States that breaking any one condition prevents deadlock, specifically targeting circular wait",
+        "Explains why acquiring resources in a fixed global order prevents cyclic waiting (e.g., wait-for edges strictly increase in rank)"
+      ],
+      "acceptableAlternatives": [
+        "Proof by contradiction: suppose T_1 waits for T_2 ... waits for T_k waits for T_1, then rank(R_1) < rank(R_2) < ... < rank(R_k) < rank(R_1), impossible"
+      ],
+      "commonMisconceptions": [
+        "Confusing livelock/starvation with deadlock",
+        "Claiming total lock ordering stops concurrency altogether or eliminates mutual exclusion"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 misses conditions or wait-for contradiction logic; Score 3 states all 4 conditions and ascending order correctly; Score 4 proves cycle impossibility via strict rank monotonicity."
+      ]
+    }
+  },
+  {
+    "id": "fv-os-2",
+    "domain": "Operating Systems",
+    "text": "Explain how a Translation Lookaside Buffer (TLB) accelerates virtual-to-physical address translation, and why a context switch can incur TLB miss overhead unless ASID/PCID tagging is used.",
+    "rubricSummary": "The TLB is a fast hardware associative cache of recent virtual-to-physical PTEs avoiding multi-level page-table memory walks; without ASID/PCID address-space tags, switching processes forces a TLB flush to prevent stale cross-process hits, causing cold misses.",
+    "rubric": {
+      "questionText": "Explain how a Translation Lookaside Buffer (TLB) accelerates virtual-to-physical address translation, and why a context switch can incur TLB miss overhead unless ASID/PCID tagging is used.",
+      "bands": {
+        "0": "Blank, off-topic, or describes TLB as a CPU instruction data cache for user arrays.",
+        "1": "Describes TLB vaguely as fast memory for virtual memory without explaining page-table walks or context switch flushing.",
+        "2": "Explains TLB caches virtual-to-physical mappings avoiding page walks OR mentions context switch flushes, but omits why flushing happens or how ASID/PCID avoids it.",
+        "3": "Explains TLB caches PTEs in MMU hardware saving multi-level RAM walks, and explains context switches without ASIDs require flushing to isolate address spaces, whereas ASID/PCID tags let entries coexist.",
+        "4": "Accurately explains MMU TLB hit avoids N-level page-table RAM accesses per memory reference, why identical virtual addresses across processes would cause dangerous stale aliasing without ASID/PCID forcing a costly TLB flush (warm-up cold misses), and how ASID/PCID disambiguates cached translations safely across switches."
+      },
+      "mandatoryCriteria": [
+        "Explains TLB caches recent virtual-page-to-physical-frame translations (PTEs) in fast MMU hardware",
+        "Explains that without caching, every memory access requires costly multi-level page-table walks in main memory",
+        "Explains why switching address spaces forces a TLB flush (identical VPNs map differently per process) causing cold misses",
+        "Explains how ASID/PCID tags identify owning address spaces so entries persist across context switches safely"
+      ],
+      "acceptableAlternatives": [
+        "Mentioning huge pages or hardware vs software TLB miss handling alongside the ASID explanation"
+      ],
+      "commonMisconceptions": [
+        "Claiming TLB stores the actual application data bytes rather than address translations (PTEs)",
+        "Assuming threads sharing the same process page table require flushing the TLB identically to distinct processes"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains caching PTEs without context-switch flushing mechanics; Score 3 covers TLB speedup, flushing isolation reason, and ASID tagging; Score 4 clearly includes VPN aliasing risk, cold-miss warmup penalty, and multi-level walk savings."
+      ]
+    }
+  },
+  {
+    "id": "fv-el-1",
+    "domain": "Electronics",
+    "text": "Explain the role of negative feedback in an inverting operational amplifier circuit, including the virtual short concept and how input and feedback resistors set closed-loop voltage gain.",
+    "rubricSummary": "Connecting V_out back to the inverting input via R_f drives differential input voltage V_+ - V_- near zero (virtual short / virtual ground at V_- = 0); since ideal op-amp input current is zero, i_in = V_in / R_in flows through R_f yielding V_out = -(R_f / R_in) * V_in.",
+    "rubric": {
+      "questionText": "Explain the role of negative feedback in an inverting operational amplifier circuit, including the virtual short concept and how input and feedback resistors set closed-loop voltage gain.",
+      "bands": {
+        "0": "Blank, off-topic, or treats negative feedback as disconnecting the output or writes positive non-inverting gain.",
+        "1": "Recalls formula V_out/V_in = -R_f/R_in or mentions op-amp amplification with no explanation of negative feedback or virtual ground.",
+        "2": "Mentions virtual ground OR derives -R_f/R_in mechanically, without explaining how high open-loop gain + negative feedback creates the virtual short or zero input bias current assumption.",
+        "3": "Explains negative feedback forces V_- ~= V_+ (= 0V virtual ground) due to huge open-loop gain, applies KCL with zero op-amp input current, and obtains gain -R_f/R_in.",
+        "4": "Clearly explains negative feedback stabilizes finite closed-loop gain against huge/uncertain open-loop gain A_OL (so V_- approaches V_+ = 0, a virtual short with zero voltage difference but no current entering the op-amp terminals), applies KCL at the inverting node (V_in/R_in + V_out/R_f = 0), and derives V_out/V_in = -R_f/R_in."
+      },
+      "mandatoryCriteria": [
+        "Explains negative feedback feeds output back to the inverting input to regulate differential input V_d toward zero (within linear saturation limits)",
+        "Explains virtual short / virtual ground (V_- ~= V_+ = 0) stems from very large open-loop gain, NOT an actual physical wire",
+        "Uses zero input current into ideal op-amp + KCL at inverting node to derive closed-loop gain -R_f / R_in"
+      ],
+      "acceptableAlternatives": [
+        "Deriving exact finite-A_OL formula V_out/V_in = -(R_f/R_in) / (1 + (1 + R_f/R_in)/A_OL) and taking A_OL -> infinity"
+      ],
+      "commonMisconceptions": [
+        "Assuming 'virtual ground' means current flows directly into the inverting terminal to ground",
+        "Forgetting the negative inversion sign or writing 1 + R_f/R_in (non-inverting gain)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 states formula or virtual ground without linking A_OL feedback and KCL; Score 3 covers negative feedback, virtual ground, zero input current, and -R_f/R_in; Score 4 clearly separates virtual short from physical short and shows KCL derivation."
+      ]
+    }
+  },
+  {
+    "id": "fv-el-2",
+    "domain": "Electronics",
+    "text": "Compare combinational and sequential logic circuits in terms of memory elements and feedback, and explain why setup and hold time violations in a D flip-flop can cause metastability.",
+    "rubricSummary": "Combinational outputs depend solely on current inputs without state feedback; sequential circuits store state via feedback/clocked memory elements so outputs depend on current inputs and history. Changing D inside the clock edge setup/hold aperture prevents bistable latch resolution in bounded time, leaving Q in an unstable metastable intermediate voltage.",
+    "rubric": {
+      "questionText": "Compare combinational and sequential logic circuits in terms of memory elements and feedback, and explain why setup and hold time violations in a D flip-flop can cause metastability.",
+      "bands": {
+        "0": "Blank, off-topic, or reverses definitions (claims combinational circuits store history).",
+        "1": "Mentions combinational vs sequential or clock edges with no clear memory/feedback comparison or metastability mechanism.",
+        "2": "Accurately distinguishes combinational (current inputs only) vs sequential (memory/history/feedback), OR defines setup/hold/metastability partially without completing both halves.",
+        "3": "Explains combinational vs sequential (state + feedback vs acyclic stateless) and defines setup/hold timing windows around the clock edge, noting violations can yield unpredictable/metastable outputs.",
+        "4": "Clearly contrasts acyclic stateless combinational logic against state-retaining feedback/clocked sequential logic, defines setup time (D stable before active clock edge) and hold time (D stable after clock edge), and explains why violating this sampling aperture fails to drive the cross-coupled internal latch cleanly to 0 or 1, producing a metastable mid-rail state that takes unbounded settling time."
+      },
+      "mandatoryCriteria": [
+        "Contrasts combinational logic (output is pure function of current inputs, no memory/state feedback) with sequential logic (uses memory elements/feedback so output depends on input history/state)",
+        "Correctly defines setup time (before clock edge) and hold time (after clock edge) stability requirements for D",
+        "Explains that changing D during that setup/hold window can stall the bistable storage node at an intermediate metastable voltage with uncertain settling time/logic level"
+      ],
+      "acceptableAlternatives": [
+        "Comparing Mealy/Moore sequential feedback paths and noting double-flop synchronizers reduce MTBF failure probability"
+      ],
+      "commonMisconceptions": [
+        "Stating metastability permanently damages the silicon chip or always settles cleanly to logic 0",
+        "Swapping setup (after clock) and hold (before clock) definitions"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains circuit types well without timing/metastability or vice versa; Score 3 covers both parts clearly with basic metastability description; Score 4 captures timing window semantics plus cross-coupled bistable balance / unbounded settling."
+      ]
+    }
+  },
+  {
+    "id": "fv-ma-1",
+    "domain": "Mathematics",
+    "text": "Explain the geometric and algebraic meaning of a matrix determinant being zero for a square matrix A, and what this implies about the solutions to Ax = b.",
+    "rubricSummary": "Geometrically, det(A) = 0 means A collapses n-dimensional volume/area onto a lower-dimensional subspace; algebraically, columns/rows are linearly dependent (rank < n, singular/non-invertible, non-trivial nullspace). Thus Ax = b never has a unique solution: it has zero solutions (b outside column space) or infinitely many solutions (b in column space).",
+    "rubric": {
+      "questionText": "Explain the geometric and algebraic meaning of a matrix determinant being zero for a square matrix A, and what this implies about the solutions to Ax = b.",
+      "bands": {
+        "0": "Blank, off-topic, or states det(A)=0 means Ax=b always has a unique zero solution or matrix A must be the zero matrix.",
+        "1": "Recalls that det(A)=0 means A is singular / has no inverse, without geometric meaning, linear dependence, or Ax=b cases.",
+        "2": "Gives geometric OR algebraic meaning accurately, OR gives Ax=b behavior without connecting volume collapse and rank deficiency.",
+        "3": "Explains geometric dimension/volume collapse, algebraic singularity/linear dependence (non-trivial kernel), and that Ax=b has either no solution or infinitely many solutions depending on b.",
+        "4": "Clearly integrates geometric meaning (signed n-volume scaling factor is 0, flattening space into lower dimension), algebraic meaning (linearly dependent columns/rows, rank(A) < n, non-invertible, 0 is an eigenvalue / ker(A) != {0}), and full dichotomy for Ax = b (inconsistent / no solution if b not in Col(A); infinitely many x_p + nullspace solutions if b in Col(A), in particular non-trivial solutions to Ax = 0)."
+      },
+      "mandatoryCriteria": [
+        "Geometric meaning: transformation collapses n-dimensional volume/area (scaling factor is zero, maps into lower-dimensional subspace)",
+        "Algebraic meaning: A is singular / non-invertible with linearly dependent columns/rows (rank < n, non-trivial nullspace)",
+        "Implication for Ax = b: never a unique solution; either zero solutions (b not in column space) or infinitely many solutions (b in column space)"
+      ],
+      "acceptableAlternatives": [
+        "Mentioning eigenvalue lambda = 0 and Row-Reduction producing at least one free variable / zero row"
+      ],
+      "commonMisconceptions": [
+        "Claiming det(A) = 0 guarantees Ax = b has NO solution regardless of b (ignoring homogeneous b = 0 or b in Col(A))",
+        "Confusing det(A) = 0 with A = 0 (all entries zero)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 omits geometric meaning or assumes det(A)=0 always means no solution; Score 3 covers geometry, algebra, and both Ax=b cases; Score 4 clearly relates Col(A) membership and nullspace coset."
+      ]
+    }
+  },
+  {
+    "id": "fv-ma-2",
+    "domain": "Mathematics",
+    "text": "Explain the difference between pointwise convergence and uniform convergence of a sequence of functions f_n on a closed interval [a, b], and why uniform convergence preserves continuity of the limit.",
+    "rubricSummary": "Pointwise convergence allows N(epsilon, x) to depend on both epsilon and x; uniform convergence requires a single N(epsilon) controlling sup_x |f_n(x) - f(x)| < epsilon simultaneously across all x in [a, b]. An epsilon/3 triangle inequality argument guarantees continuity passes from continuous f_n to limit f.",
+    "rubric": {
+      "questionText": "Explain the difference between pointwise convergence and uniform convergence of a sequence of functions f_n on a closed interval [a, b], and why uniform convergence preserves continuity of the limit.",
+      "bands": {
+        "0": "Blank, off-topic, or claims pointwise convergence always preserves continuity or states both definitions are identical.",
+        "1": "States uniform convergence is 'stronger' than pointwise convergence with no quantifier distinction or continuity proof mechanism.",
+        "2": "Distinguishes pointwise vs uniform convergence via quantifier dependency N(epsilon, x) vs single N(epsilon) / sup-norm, OR gives only a vague intuition on continuity preservation without explaining how uniform control handles varying nearby points.",
+        "3": "Explains quantifier order N(epsilon, x) vs uniform N(epsilon) across [a, b] (giving or referencing discontinuous pointwise counterexample like x^n on [0,1]) and outlines why uniform closeness + continuity of a single fixed f_N keeps |f(x) - f(c)| small.",
+        "4": "Precisely contrasts quantifier order (forall x exists N vs exists N forall x, i.e., sup_{x in [a,b]} |f_n(x) - f(x)| -> 0), illustrates why pointwise fails (e.g. x^n on [0,1]), and presents the epsilon/3 triangle inequality structure: pick N so ||f_N - f||_inf < eps/3, then pick delta from continuity of f_N at c so |f_N(x) - f_N(c)| < eps/3, bounding |f(x) - f(c)| < eps."
+      },
+      "mandatoryCriteria": [
+        "Contrasts pointwise N(epsilon, x) (depends on x) with uniform N(epsilon) (independent of x, bounding supremum norm over [a, b])",
+        "Shows or notes why pointwise convergence of continuous functions can yield a discontinuous limit (varying convergence rate)",
+        "Explains continuity preservation via uniform closeness of f to a single continuous f_N (triangle inequality / epsilon-over-3 mechanism)"
+      ],
+      "acceptableAlternatives": [
+        "Phrasing uniform convergence via ||f_n - f||_infinity -> 0 and showing limit swaps lim_{x->c} lim_{n->inf} f_n(x) = lim_{n->inf} lim_{x->c} f_n(x) are justified by uniform bound"
+      ],
+      "commonMisconceptions": [
+        "Saying uniform convergence means all f_n are continuous or monotonically decreasing",
+        "Writing the same quantifier order for both definitions"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 contrasts N(eps,x) vs N(eps) without continuity argument; Score 3 covers quantifier difference and continuity transfer intuition cleanly; Score 4 provides the clear triangle inequality / single-f_N epsilon-over-3 mechanism."
+      ]
+    }
+  }
+]

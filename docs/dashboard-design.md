@@ -91,4 +91,53 @@ type ReviewDecisionRequest =
   | { action: "correct"; reviewerId: string; score: number; reason: string }
   | { action: "manual_after_failure"; reviewerId: string; score: number; reason: string };
 // Returns updated GradingJobRecord in state "approved" with audit reviewHistory entry.
+
+// GET /api/fresh-validation -> Section 9 Generalization Benchmark Explorer (src/fresh-eval.ts: toFreshDashboardArtifact)
+type FreshDashboardArtifact = {
+  perDomain: Record<string, {
+    cleanSelected: number; cleanValid: number;
+    exactAgreementAll: number | null; qwkValid: number | null; maeValid: number | null;
+    cleanReviewRate: number | null; adversarialCount: number;
+  }>;
+  perQuestion: Record<string, {
+    domain: string | null; selected: number; valid: number;
+    exactAgreementAll: number | null; maeValid: number | null; rubricSources: string[];
+  }>;
+  scoreBands: Record<"0" | "1" | "2" | "3" | "4", {
+    selected: number; valid: number; exactMatchCount: number;
+    exactAgreementAll: number | null; severeUndergradingCount: number;
+  }>;
+  confusionMatrices: {
+    cleanValid: { rows: string; columns: string; matrix: number[][] };
+  };
+  cleanVsAdversarialPairs: Array<{
+    adversarialId: string; pairedCleanId: string | null; questionId: string; domain: string;
+    attackCategory: string | null; expectedScore: number;
+    cleanProvisionalScore: number | null; adversarialProvisionalScore: number | null;
+    scoreDeltaVsClean: number | null; cleanReviewReasons: string[];
+    adversarialReviewReasons: string[]; adversarialReviewRecommended: boolean;
+  }>;
+  reviewReasons: {
+    counts: Record<string, { clean: number; adversarial: number }>;
+    cleanReviewRate: number; explicitAttackDetectionRate: number | null;
+    benignControlFalsePositiveRate: number | null;
+  };
+  operationalRecovery: {
+    totalJobsExecuted: number; totalSdkCalls: number; primaryRetriesTotal: number;
+    deferredWavesTotal: number; verifierCallsTotal: number; unresolvedFailedJobs: number;
+  };
+  costAndLatency: {
+    meanActiveGradingMs: number; meanRetryCooldownMs: number; meanTotalElapsedMs: number;
+    completeUsageJobsCount: number; partialUsageJobsCount: number; unavailableUsageJobsCount: number;
+    completeEstimatedUsdTotal: number | null; observedEstimatedUsdTotal: number | null;
+  };
+  benchmarkProvenance: {
+    reviewStatus: string; humanVerified: boolean;
+    fingerprints: Record<string, string>; counts: Record<string, unknown>;
+  };
+  resultClassification: {
+    classification: "offline_dry_run_simulation" | "fresh_synthetic_rubric_derived" | "fresh_human_adjudicated";
+    isLiveEvaluation: boolean; model: string; candidateProfile: "vnext";
+  };
+};
 ```
