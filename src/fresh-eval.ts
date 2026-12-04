@@ -1,8 +1,8 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { BASELINE_MODEL } from "./eval-config";
 import { CANDIDATE_PROFILES } from "./candidate-policy";
 import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
@@ -23,7 +23,7 @@ import {
   type FreshReferenceLabels,
   type FreshValidationReport,
 } from "./fresh-validator";
-import { GradingJobRunner, type GradingJobRecord } from "./grading-job";
+import { atomicWriteFileSync, GradingJobRunner, type GradingJobRecord } from "./grading-job";
 import { metrics, type Outcome } from "./metrics";
 import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
 import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
@@ -547,10 +547,7 @@ function readLedger(ledgerPath: string): FreshLiveLedgerEntry[] {
 }
 
 function writeLedgerAtomic(ledgerPath: string, entries: FreshLiveLedgerEntry[]): void {
-  mkdirSync(dirname(ledgerPath), { recursive: true });
-  const tmpPath = `${ledgerPath}.${randomUUID()}.tmp`;
-  writeFileSync(tmpPath, JSON.stringify(entries, null, 2) + "\n", "utf8");
-  renameSync(tmpPath, ledgerPath);
+  atomicWriteFileSync(ledgerPath, JSON.stringify(entries, null, 2) + "\n");
 }
 
 export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promise<FreshEvaluationResult> {
@@ -893,7 +890,8 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   const wallEndMs = nowFn();
-  const wallClockDurationMs = Math.max(0, wallEndMs - wallStartMs);
+  const effectiveStartMs = resumedEntry?.startedAt ? Date.parse(resumedEntry.startedAt) : wallStartMs;
+  const wallClockDurationMs = Math.max(0, Number.isFinite(effectiveStartMs) ? wallEndMs - effectiveStartMs : wallEndMs - wallStartMs);
 
   // Reference labels joined ONLY AFTER grading finishes.
   const cleanLabelMap = new Map(labels.cleanLabels.map((l) => [l.id, l]));
@@ -1129,7 +1127,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         : "fresh_synthetic_rubric_derived",
     syntheticExploratoryEvaluation: isLive && !validation.humanVerified,
     isLiveEvaluation: isLive,
-    liveApiCallsMade: isLive ? Math.max(0, sdkCallsSpent - preExistingSdkCallsSpent) : 0,
+    liveApiCallsMade: isLive ? sdkCallsSpent : 0,
     slice,
     model: modelName,
     candidateProfile: profileName,

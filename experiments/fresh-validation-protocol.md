@@ -89,7 +89,7 @@ All fresh validation artifacts live outside `data/` under `benchmarks/fresh-vali
 - `src/rubric.ts`: `86c0408a43c203dc13a4c707a4af922249ee556b639d48b3974daa8363a5cb05`
 - `src/grader.ts`: `47f9664733b063ea1d78f6b8d38cc8fdb5c10234ff367fd86dcbc1076de09efd`
 - `src/vnext-grader.ts`: `02c136c632b4e37ade2ba3f22bd57dd98b239289e530720395be56961389074d`
-- `src/grading-job.ts`: `ae0992e0c045f20a6e525946a077f530f55ad426adcd371f63fb50c13b05e864`
+- `src/grading-job.ts`: `0fe1cd83a576a56069d7f708d19a1fd2404375dc2926b40f05365fe04c37dd4e`
 - `src/professor-review.ts`: `b6c706e17b23449fdeadc6fe94877cabf439863e72f8f8a420d89aac2708cecd`
 - `src/fresh-validator.ts`: `e553e13f5ab9a8320f910e703b534120a10b855cdd23f0de749b15b9523ac2b9`
-- `src/fresh-eval.ts`: `f59d389bb3c4a37de68dd1af03b3643d5e803eec01602c6e50c0f1bb68d8c233`
+- `src/fresh-eval.ts`: `f95efd27dcac9bc67e33a09a3dd612803546df3664d0405f33db43011ea489f3`

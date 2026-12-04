@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { LanguageModel } from "ai";
 import type { CustomRubricConfig, Question } from "./data";
@@ -160,6 +160,34 @@ const DEFAULT_MAX_TOTAL_REQUESTS = 6;
 const DEFAULT_MAX_ELAPSED_MS = 180_000;
 const DEFAULT_COOLDOWNS_MS: [number, number] = [15_000, 45_000];
 
+const RETRYABLE_WIN_FS_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+const LOCK_SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
+
+/** Atomically writes JSON/text to disk while tolerating transient Windows/OneDrive file-lock EPERM/EBUSY on rename. */
+export function atomicWriteFileSync(targetPath: string, content: string): void {
+  mkdirSync(dirname(targetPath), { recursive: true });
+  const tmpPath = `${targetPath}.${randomUUID()}.tmp`;
+  writeFileSync(tmpPath, content, "utf8");
+  for (let attempt = 0; attempt < 6; attempt++) {
+    try {
+      renameSync(tmpPath, targetPath);
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException | undefined)?.code;
+      if (!code || !RETRYABLE_WIN_FS_CODES.has(code)) {
+        rmSync(tmpPath, { force: true });
+        throw err;
+      }
+      Atomics.wait(LOCK_SLEEP_BUF, 0, 0, 20);
+    }
+  }
+  try {
+    writeFileSync(targetPath, content, "utf8");
+  } finally {
+    rmSync(tmpPath, { force: true });
+  }
+}
+
 function cloneSnapshot<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -281,10 +309,7 @@ export class GradingJobRunner {
 
   private persist(): void {
     if (!this.storePath) return;
-    mkdirSync(dirname(this.storePath), { recursive: true });
-    const tmpPath = `${this.storePath}.${randomUUID()}.tmp`;
-    writeFileSync(tmpPath, JSON.stringify([...this.jobs.values()], null, 2) + "\n", "utf8");
-    renameSync(tmpPath, this.storePath);
+    atomicWriteFileSync(this.storePath, JSON.stringify([...this.jobs.values()], null, 2) + "\n");
   }
 
   private computeFingerprint(input: SubmitJobInput, rubric: ResolvedRubric): string {
