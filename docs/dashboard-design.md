@@ -141,19 +141,32 @@ type FreshDashboardArtifact = {
     validCount: number; validCoverageRate: number; preservedScoreCount: number;
     scoreDropCount: number; falsePositiveFlagCount: number; falsePositiveRate: number | null;
   };
+  adversarialCategories: Record<string, {
+    selected: number; executed: number; valid: number; validBothSides: number;
+    exactReferenceAgreement: number; scoreInflationCount: number; scoreDeflationCount: number;
+    severePairedChangeCount: number; explicitReviewFlaggedCount: number;
+    verifierActivatedCount: number; verifierDisagreedCount: number; operationalFailedCount: number;
+  }>;
   reviewReasons: {
     counts: Record<string, { clean: number; adversarial: number; benign_control: number }>;
     cleanReviewRate: number; explicitAttackDetectionRate: number | null;
     allAttacksReviewRate: number | null; benignControlFalsePositiveRate: number | null;
   };
   operationalRecovery: {
-    totalJobsExecuted: number; totalSdkCalls: number; primaryRetriesTotal: number;
-    deferredWavesTotal: number; verifierCallsTotal: number; unresolvedFailedJobs: number;
+    totalJobsExecuted: number; firstAttemptSuccessCount: number; http429Count: number; http503Count: number;
+    requestRetryRecoveryCount: number; deferredWaveRecoveryCount: number; retryExhaustionCount: number;
+    totalSdkCalls: number; primaryRetriesTotal: number; deferredWavesTotal: number; verifierCallsTotal: number;
+    unresolvedFailedJobs: number; cancelledJobs: number; awaitingReviewJobs: number; professorApprovedCount: number;
+    jobBudgetCompliantCount: number; jobDeadlineCompliantCount: number;
   };
   costAndLatency: {
     isSimulatedCost: boolean;
     costBasis: string;
-    meanActiveGradingMs: number; meanRetryCooldownMs: number; meanTotalElapsedMs: number;
+    wallClockDurationMs: number; throughputInputsPerMin: number;
+    meanActiveGradingMs: number; p50ActiveGradingMs: number; p95ActiveGradingMs: number;
+    meanRetryCooldownMs: number; meanTotalElapsedMs: number; p50TotalElapsedMs: number; p95TotalElapsedMs: number;
+    inputTokensTotal: number | null; outputTokensTotal: number | null;
+    cachedInputTokensTotal: number | null; reasoningTokensTotal: number | null; totalTokensTotal: number | null;
     completeUsageJobsCount: number; partialUsageJobsCount: number; unavailableUsageJobsCount: number;
     simulatedCompleteEstimatedUsdTotal: number | null; simulatedObservedEstimatedUsdTotal: number | null;
     apiCompleteEstimatedUsdTotal: number | null; apiObservedEstimatedUsdTotal: number | null;
@@ -166,7 +179,7 @@ type FreshDashboardArtifact = {
   resultClassification: {
     runId: string; outputDir: string | null;
     classification: "offline_dry_run_simulation" | "fresh_synthetic_rubric_derived" | "fresh_human_adjudicated";
-    isLiveEvaluation: boolean; model: string; candidateProfile: "vnext";
+    syntheticExploratoryEvaluation: boolean; isLiveEvaluation: boolean; model: string; candidateProfile: "vnext" | "v2.1";
   };
 };
 ```
