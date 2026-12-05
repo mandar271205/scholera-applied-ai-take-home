@@ -5,6 +5,16 @@ export type MisconceptionCap = {
   maxScore: number;
 };
 
+export type CriterionRequirementKind = "mandatory" | "optional" | "alternative";
+
+export type CriterionRequirementSpec = {
+  id: string;
+  description: string;
+  kind: CriterionRequirementKind;
+  alternativeGroup?: string;
+  requiredFromScore?: number;
+};
+
 export type CustomRubricConfig = {
   questionText?: string;
   bands?: Partial<Record<string, string>>;
@@ -15,6 +25,8 @@ export type CustomRubricConfig = {
   partialCreditDistinctions?: string[];
   misconceptionCaps?: MisconceptionCap[];
   gradingGuidance?: string;
+  criterionSpecs?: CriterionRequirementSpec[];
+  scoreBandRequirements?: Partial<Record<"1" | "2" | "3" | "4", string[]>>;
 };
 
 export type Question = {

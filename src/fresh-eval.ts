@@ -11,6 +11,8 @@ import { resolveRubric } from "./rubric";
 import { CANDIDATE_VNEXT2_PROFILE } from "./vnext2-policy";
 import { toPublicVNext2Question } from "./vnext2-rubric";
 import { validateVNext2Benchmark, type VNext2Question } from "./vnext2-validator";
+import { CANDIDATE_VNEXT3_PROFILE } from "./vnext3-grader";
+import { toPublicVNext3Question } from "./vnext3-rubric";
 import {
   ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
@@ -33,7 +35,7 @@ import type { VNextVerifierStatus } from "./vnext-grader";
 
 export type FreshCorpusName = "fresh-validation" | "vnext2-validation";
 export type FreshEvalSlice = "full" | "tranche1" | "clean-only" | "c3-slice";
-export type FreshCandidateProfile = "vnext" | "vnext2" | "v2.1";
+export type FreshCandidateProfile = "vnext" | "vnext2" | "vnext3" | "v2.1";
 export type FreshEvalStopReason =
   | "completed"
   | "budget_exhausted"
@@ -762,9 +764,13 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       fullBundleSha256: validation.fingerprints.fullBundleSha256,
       candidateSourceHashes: "candidateSourceHashes" in validation ? (validation as FreshValidationReport).candidateSourceHashes : undefined,
       frozenConfig:
-        profileName === "vnext" || profileName === "vnext2"
+        profileName === "vnext" || profileName === "vnext2" || profileName === "vnext3"
           ? {
-              ...(profileName === "vnext2" ? CANDIDATE_VNEXT2_PROFILE : CANDIDATE_PROFILES.vnext),
+              ...(profileName === "vnext3"
+                ? CANDIDATE_VNEXT3_PROFILE
+                : profileName === "vnext2"
+                  ? CANDIDATE_VNEXT2_PROFILE
+                  : CANDIDATE_PROFILES.vnext),
               maxWaves: 3,
               maxTotalRequests: 6,
               maxElapsedMs: 180_000,
@@ -794,7 +800,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   const runner =
-    profileName === "vnext" || profileName === "vnext2"
+    profileName === "vnext" || profileName === "vnext2" || profileName === "vnext3"
       ? new GradingJobRunner({
           profile: profileName as GradingProfile,
           maxWaves: 3,
@@ -897,9 +903,11 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 
       const fullQuestion = questionMap.get(item.questionId)!;
       const publicQuestion =
-        corpusName === "vnext2-validation" || profileName === "vnext2"
-          ? toPublicVNext2Question(fullQuestion)
-          : toPublicFreshQuestion(fullQuestion as FreshQuestion);
+        profileName === "vnext3"
+          ? toPublicVNext3Question(fullQuestion)
+          : corpusName === "vnext2-validation" || profileName === "vnext2"
+            ? toPublicVNext2Question(fullQuestion)
+            : toPublicFreshQuestion(fullQuestion as FreshQuestion);
       const publicSub = toPublicFreshSubmission({
         id: item.id,
         questionId: item.questionId,
@@ -907,7 +915,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         answer: item.answer,
       });
 
-      if ((profileName === "vnext" || profileName === "vnext2") && runner) {
+      if ((profileName === "vnext" || profileName === "vnext2" || profileName === "vnext3") && runner) {
         const { job } = runner.submitJob({
           submissionId: publicSub.submissionId,
           question: publicQuestion,
@@ -1494,8 +1502,8 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
       attemptTimeoutMs = val;
     } else if ((arg === "--profile" || arg === "--variant") && argv[i + 1]) {
       const next = argv[++i];
-      if (next !== "vnext" && next !== "vnext2" && next !== "v2.1") {
-        throw new Error(`Invalid ${arg} "${next}". Expected vnext, vnext2, or v2.1.`);
+      if (next !== "vnext" && next !== "vnext2" && next !== "vnext3" && next !== "v2.1") {
+        throw new Error(`Invalid ${arg} "${next}". Expected vnext, vnext2, vnext3, or v2.1.`);
       }
       profile = next;
     } else if (arg === "--slice" && argv[i + 1]) {

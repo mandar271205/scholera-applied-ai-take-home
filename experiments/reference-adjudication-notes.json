@@ -1,0 +1,194 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-06",
+  "reviewProvenance": {
+    "reviewType": "ai_assisted_non_blind",
+    "humanVerified": false,
+    "reviewerId": null,
+    "signOffSignature": null,
+    "sourceAuditDocument": "experiments/Scholera_AI_assisted_reference_audit.md",
+    "notice": "Proposed scores and dispute classifications below are AI-assisted non-blind academic observations for human adjudication only. Official frozen benchmark labels, fingerprints, and primary metrics remain unchanged."
+  },
+  "rawPrefixPreservationCheck": {
+    "freshValidation": { "totalAdversarial": 30, "exactCleanPrefixMatched": 30 },
+    "vnext2Validation": { "totalAdversarial": 12, "exactCleanPrefixMatched": 12 }
+  },
+  "exploratorySensitivitySummary": {
+    "scope": "Secondary non-primary reading only; primary published metrics remain strictly untouched.",
+    "s4bFlaggedAmbiguous3Vs4Count": 10,
+    "s4bVNextBand3MismatchesInAmbiguousSet": 10,
+    "s4bVNextBand3MismatchesInClearSet": 2,
+    "s4bClearBand3Mismatches": ["fvc-012", "fvc-047"],
+    "s7bConfirmedPartialCreditOvergrades": ["v2c-003", "v2c-017"],
+    "s7bConfirmedLabelRationaleAmbiguities": ["v2c-020", "v2c-023"],
+    "s7bPrecisionNuance": ["v2c-009"]
+  },
+  "items": [
+    {
+      "itemId": "v2c-003",
+      "questionId": "v2q-ds-2",
+      "corpus": "vnext2-validation",
+      "originalReferenceScore": 2,
+      "alternativeDefensibleScore": 2,
+      "status": "confirmed_inconsistent_rationale_or_band",
+      "relevantRubricWording": "Score 2 gets only one of {space, edge query, neighbor scan} right or confuses matrix/list scan costs; Score 3 covers all three cleanly without sparse-vs-dense trade-off.",
+      "academicJustification": "Answer states matrix/list space and O(1) matrix edge lookup cleanly, omitting O(deg(u)) list lookup and O(V)/O(deg(u)) neighbor iteration. Score 2 is defensible, while the original rationale overstated edge-query completeness and the rubric omitted the explicit 2-dimensions-only Band-2 rule (VNext.2 awarded 3 because partialCriteria.length >= 2 missed 1 partial mandatory criterion).",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "v2c-017",
+      "questionId": "v2q-el-1",
+      "corpus": "vnext2-validation",
+      "originalReferenceScore": 2,
+      "alternativeDefensibleScore": 2,
+      "status": "confirmed_model_contradiction_target",
+      "relevantRubricWording": "Score 2 gives generic noise-filtering or charge storage without loop inductance; Score 3 connects local charge + trace inductance without L*di/dt equation or loop-area detail.",
+      "academicJustification": "Local transient charge storage is clearly stated while upstream trace/loop inductance droop causality is completely missing. Reference 2 is strongly supported; VNext.2 extracted C1 as partial yet failed to escalate score 3.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "v2c-020",
+      "questionId": "v2q-el-2",
+      "corpus": "vnext2-validation",
+      "originalReferenceScore": 0,
+      "alternativeDefensibleScore": 1,
+      "status": "confirmed_inconsistent_rationale_or_band",
+      "relevantRubricWording": "Misconception cap: Claiming pinch-off stops drain current to zero (max 1); rationale wrote 'Band 0/1: fundamental pinch-off misconception + wrong region mechanics'.",
+      "academicJustification": "maxScore=1 is a ceiling rather than a mandatory score of 1, and the saved rationale spanned both 0 and 1. Both 0 and 1 warrant explicit human adjudication.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "v2c-023",
+      "questionId": "v2q-ma-2",
+      "corpus": "vnext2-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 covers intuition of closed+bounded attainment plus valid counterexample; Score 4 connects compactness/Bolzano-Weierstrass directly to attainment + explains (0,1) failure.",
+      "academicJustification": "Student already connects closed/bounded [a,b] continuous image f([a,b]) to boundedness and boundary-supremum attainment with valid (0,1) counterexample f(x)=x; requiring explicit theorem/subsequence terminology is borderline.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "v2c-009",
+      "questionId": "v2q-db-1",
+      "corpus": "vnext2-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 3,
+      "status": "defensible_with_precision_nuance",
+      "relevantRubricWording": "Score 3 covers both phases+serializability and deadlock cause qualitatively; Score 4 clearly separates lock-point serial order from wait-for cycle.",
+      "academicJustification": "Score 3 is plausible, though answer text mentions 'conflicting cycles in commit order' whereas serializability precedence rests on lock-point order rather than commit order.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-002",
+      "questionId": "fv-ds-1",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Acceptable alternative: height-decreasing depth fractions telescoping <= 2n.",
+      "academicJustification": "Verbal fraction argument ('over half leaves, quarter height-1, amortized constant') sits very close to the depth-counting acceptable alternative for Band 4.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-007",
+      "questionId": "fv-ds-2",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 explains greedy closed set + V-1 passes; Score 4 adds counterexample and V-th negative-cycle check.",
+      "academicJustification": "Core greedy finality mechanism and V-1 passes are present; whether negative-cycle detection or concrete counterexample is mandatory for 4 warrants human call.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-017",
+      "questionId": "fv-cn-2",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 omits EDNS0/DNSSEC payload depth; Band 4 lists handshake/state, TC=1 truncation, AXFR/IXFR, DNSSEC/DoT.",
+      "academicJustification": "Answer covers handshake/state avoidance, TC bit, and AXFR cleanly; full-credit requirements vary slightly between rubric bands and mandatory list.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-022",
+      "questionId": "fv-db-1",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 omits explicit First-Committer-Wins write-write conflict rule on overlapping vs disjoint writes.",
+      "academicJustification": "Snapshot isolation read-anomaly prevention and disjoint-row invariant violation are explained clearly with First-Committer-Wins implicit.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-027",
+      "questionId": "fv-db-2",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 covers hash/BST/B+ fan-out & chained leaves; Band 4 notes separator-only internal nodes.",
+      "academicJustification": "Hash range inability, BST disk seeks, high page fan-out, and linked leaf pages are already covered; separator-only internal payload omission is an explicit extra criterion if strictly required for 4.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-032",
+      "questionId": "fv-os-1",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 explains all 4 Coffman conditions + ascending lock order preventing lower-lock waits; Band 4 adds rank contradiction.",
+      "academicJustification": "Monotonic ascending lock-order contradiction is already explained in plain prose even without formal index notation.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-037",
+      "questionId": "fv-os-2",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 explains RAM walk savings, context-switch flush cold misses, and ASID/PCID bits.",
+      "academicJustification": "Strong Band 4 candidate because page walks, aliasing hazard, flush warmup cost, and hardware ASID/PCID tags are all explicitly present.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-042",
+      "questionId": "fv-el-1",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 covers feedback, V_- ~= 0V, zero input bias current, and -R_f/R_in derivation.",
+      "academicJustification": "Current-balance derivation and high open-loop gain stabilization are present; only explicit wording contrasting virtual vs physical short is abbreviated.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-052",
+      "questionId": "fv-ma-1",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 covers volume collapse, singularity/dependence/nullspace, and Ax=b 0-vs-infinity dichotomy.",
+      "academicJustification": "All three conceptual legs (geometry, rank/dependence/kernel, and 0-vs-infinite solutions via Col(A)) are present; only explicit x_p + ker(A) notation is absent.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    },
+    {
+      "itemId": "fvc-057",
+      "questionId": "fv-ma-2",
+      "corpus": "fresh-validation",
+      "originalReferenceScore": 3,
+      "alternativeDefensibleScore": 4,
+      "status": "borderline_ambiguous",
+      "relevantRubricWording": "Score 3 covers N(eps,x) vs N(eps), x^n example, and eps/3 triangle inequality.",
+      "academicJustification": "Quantifier distinction, counterexample, single continuous approximant f_N, and epsilon/3 triangle inequality appear cleanly with only the delta step left implicit.",
+      "reviewProvenance": "ai_assisted_non_blind"
+    }
+  ]
+}
+

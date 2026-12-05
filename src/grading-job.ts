@@ -16,9 +16,15 @@ import type { EvidenceSpanCheckResult, VNext2ReviewReason } from "./vnext2-fairn
 import { evaluateAnswerVNext2, toLegacyAssessmentSummary } from "./vnext2-grader";
 import { CANDIDATE_VNEXT2_POLICY, resolveModelReliabilityPolicy } from "./vnext2-policy";
 import { resolveRubricVNext2, type ResolvedVNext2Rubric } from "./vnext2-rubric";
+import {
+  CANDIDATE_VNEXT3_POLICY,
+  evaluateAnswerVNext3,
+  type VNext3ReviewReason,
+} from "./vnext3-grader";
+import { resolveRubricVNext3, type ResolvedVNext3Rubric } from "./vnext3-rubric";
 
-export type GradingProfile = "vnext" | "vnext2";
-export type AnyReviewReason = VNextReviewReason | VNext2ReviewReason;
+export type GradingProfile = "vnext" | "vnext2" | "vnext3";
+export type AnyReviewReason = VNextReviewReason | VNext2ReviewReason | VNext3ReviewReason;
 
 export type JobState =
   | "pending"
@@ -92,7 +98,7 @@ export type GradingJobRecord = {
   profile?: GradingProfile;
   questionSnapshot: Question;
   answerSnapshot: string;
-  resolvedRubric: ResolvedRubric | ResolvedVNext2Rubric;
+  resolvedRubric: ResolvedRubric | ResolvedVNext2Rubric | ResolvedVNext3Rubric;
   trustedCustomRubric?: string | CustomRubricConfig;
   model: string;
   attemptTimeoutMs?: number;
@@ -363,9 +369,11 @@ export class GradingJobRunner {
     const questionSnapshot = cloneSnapshot(input.question);
     const trustedCustomSnapshot = input.trustedCustomRubric !== undefined ? cloneSnapshot(input.trustedCustomRubric) : undefined;
     const resolvedRubric =
-      jobProfile === "vnext2"
-        ? resolveRubricVNext2(questionSnapshot, undefined, trustedCustomSnapshot)
-        : resolveRubric(questionSnapshot, undefined, trustedCustomSnapshot);
+      jobProfile === "vnext3"
+        ? resolveRubricVNext3(questionSnapshot, undefined, trustedCustomSnapshot)
+        : jobProfile === "vnext2"
+          ? resolveRubricVNext2(questionSnapshot, undefined, trustedCustomSnapshot)
+          : resolveRubric(questionSnapshot, undefined, trustedCustomSnapshot);
     const inputFingerprint = this.computeFingerprint(input, resolvedRubric, jobProfile);
 
     const existingId = this.submissionIndex.get(input.submissionId);
@@ -522,7 +530,11 @@ export class GradingJobRunner {
     const effectiveAttemptTimeoutMs = job.attemptTimeoutMs ?? this.attemptTimeoutMs;
     const effectiveReliabilityPolicy = resolveModelReliabilityPolicy(
       job.model,
-      effectiveProfile === "vnext2" ? CANDIDATE_VNEXT2_POLICY : CANDIDATE_VNEXT_POLICY,
+      effectiveProfile === "vnext3"
+        ? CANDIDATE_VNEXT3_POLICY
+        : effectiveProfile === "vnext2"
+          ? CANDIDATE_VNEXT2_POLICY
+          : CANDIDATE_VNEXT_POLICY,
       effectiveAttemptTimeoutMs,
     );
 
@@ -583,15 +595,10 @@ export class GradingJobRunner {
             this.onAttemptStart?.(job.jobId);
           };
 
-          if (effectiveProfile === "vnext2") {
-            const v2Rubric =
-              "metadata" in job.resolvedRubric
-                ? (job.resolvedRubric as ResolvedVNext2Rubric)
-                : resolveRubricVNext2(job.questionSnapshot, undefined, job.trustedCustomRubric);
-            const details = await evaluateAnswerVNext2(job.questionSnapshot, job.answerSnapshot, {
+          if (effectiveProfile === "vnext2" || effectiveProfile === "vnext3") {
+            const evalOpts = {
               verification: this.verification,
               verifierAllowed: job.verifierCallsTotal === 0,
-              rubric: v2Rubric,
               trustedCustomRubric: job.trustedCustomRubric,
               now: this.now,
               random: this.random,
@@ -602,10 +609,26 @@ export class GradingJobRunner {
               externalSignal: controller.signal,
               modelOverride: this.modelOverride,
               onAttemptStart,
-              onPrimaryTelemetry: (t) => {
+              onPrimaryTelemetry: (t: Telemetry) => {
                 capturedPrimary = t;
               },
-            });
+            };
+            const details =
+              effectiveProfile === "vnext3"
+                ? await evaluateAnswerVNext3(job.questionSnapshot, job.answerSnapshot, {
+                    ...evalOpts,
+                    rubric:
+                      "metadata" in job.resolvedRubric && "criterionSpecs" in job.resolvedRubric.metadata
+                        ? (job.resolvedRubric as ResolvedVNext3Rubric)
+                        : resolveRubricVNext3(job.questionSnapshot, undefined, job.trustedCustomRubric),
+                  })
+                : await evaluateAnswerVNext2(job.questionSnapshot, job.answerSnapshot, {
+                    ...evalOpts,
+                    rubric:
+                      "metadata" in job.resolvedRubric
+                        ? (job.resolvedRubric as ResolvedVNext2Rubric)
+                        : resolveRubricVNext2(job.questionSnapshot, undefined, job.trustedCustomRubric),
+                  });
             job.activeGradingMs += this.now() - waveStart;
 
             const waveSdkCalls = details.primaryTelemetry.sdkCalls + (details.verifierTelemetry?.sdkCalls ?? 0);

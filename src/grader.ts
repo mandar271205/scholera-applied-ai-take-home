@@ -293,6 +293,10 @@ export async function gradeAnswerWithProfile(
   answer: string,
   profileName?: string,
 ): Promise<GradeResult> {
+  if (profileName === "vnext3") {
+    const { gradeAnswerVNext3 } = await import("./vnext3-grader");
+    return gradeAnswerVNext3(question, answer);
+  }
   if (profileName === "vnext2") {
     const { gradeAnswerVNext2 } = await import("./vnext2-grader");
     return gradeAnswerVNext2(question, answer);
