@@ -1,77 +1,104 @@
-# Should we turn on the AI grader?
+# Scholera Applied AI Take-Home — Grader Evaluation & Prototype
 
-Professors using Scholera want AI to grade short answers. We have a basic grader. It works, sort of.
+Should professors using Scholera turn on the AI short-answer grader?
 
-Your job is to find out how good it really is, make it better, and tell us whether a professor should turn it on.
+- **One-page decision report:** [REPORT.md](REPORT.md)
+- **5-minute walkthrough script:** [docs/DEMO-WALKTHROUGH.md](docs/DEMO-WALKTHROUGH.md)
+- **Submission checklist:** [docs/SUBMISSION-CHECKLIST.md](docs/SUBMISSION-CHECKLIST.md)
 
-There's no single right answer. We care more about how you figure things out than about your final number.
+---
 
-## What's in here
+## Main Findings & Deployment Decision
 
-- `data/questions.json`: three questions from an intro data structures course
-- `data/rubric.md`: the rubric the professor used. Each answer is scored 0 to 4
-- `data/answers.jsonl`: 60 student answers, each with the professor's score
-- `src/grader.ts`: the grader we have today
-- `src/eval.ts`: grades every answer once and saves the results. That's all it does
-- `tests/`: one small test, so you can see how testing works here
+- **Autonomous grading:** **Rejected (do not turn on).** While `V2.1` cut valid MAE in half compared to Baseline `V0` on the untouched professor-scored holdout (`0.3636` vs `0.7667`, `18/22 = 81.82%` conditional valid exact vs `11/22` matched baseline), overall holdout exactness across all `30` items was **`18/30 (60.00%)` vs `14/30 (46.67%)`** (two-sided McNemar `p = 0.3877`, not statistically significant), **`8/30 (26.67%)`** answers dropped on sustained HTTP `503` outages, and **`2/22`** valid score-`4` answers suffered severe `4 -> 1` undergrading.
+- **Professor-assisted prototype:** **Demonstrable (`VNext`), strictly human-signed.** Extending beyond the core `V2.1` CLI contract, the local `VNext` workflow survived `24/24` primary HTTP `503` faults (`95/95` synthetic completion) and routes provisional marks, manipulation signals, and failed calls through a mandatory [ProfessorReviewService](src/professor-review.ts) queue before final posting.
+- **Frozen defaults preserved:** `gradeAnswer` ([src/grader.ts](src/grader.ts)) remains frozen at **`v2.1`** (`DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"`). All original starter data (`data/questions.json`, `data/answers.jsonl`, `data/rubric.md`) and [src/baseline.ts](src/baseline.ts) remain preserved cleanly.
 
-## Setup
+---
 
-**Start by making your own copy:** click **Use this template** at the top of this page, then clone your copy. Don't fork this repo, and don't push to it.
+## Environment Requirements & Configuration
 
-You need Node 20 or newer and a Gemini API key. Get one for free from Google AI Studio: https://aistudio.google.com/apikey
+- **Node.js:** `>= 20` (`engines.node` in [package.json](package.json); verified under **`Node v26.14.0`** / **`npm 11.21.3`** — Vitest 5 requires a compatible LTS/current Node runtime such as `v26.14.0`).
+- **Environment variables (`.env` — gitignored, never commit keys):**
+  - `GOOGLE_GENERATIVE_AI_API_KEY`: Required only for live Gemini grading calls (`npm run grade`, `npm run eval`, or Live buttons in the Studio). Offline tests, split validation, and dashboard exploration work without a key.
+  - `MODEL`: Verified live model used across evaluations is **`google:gemini-3.5-flash-lite`** (starter `.env.example` defaulted to `google:gemini-2.5-flash-lite`, which returned HTTP 404 for new API keys; alternative testing on `google:gemini-3.6-flash` hit Free Tier `20` RPD quota limits).
+  - Optional local dashboard vars: `HOST` (default `127.0.0.1`), `PORT` (default `4173`), `DASHBOARD_STORE_PATH` (default `.scholera-dashboard-jobs.json`, gitignored).
+
+---
+
+## Quick Start & Verified Commands
+
+### Safe Offline Commands (Zero Gemini API Spend)
 
 ```bash
-npm install
-cp .env.example .env    # then add your key and pick a model
-npm test                # runs without a key
-npm run grade -- q1 "a hash function turns the key into an index"
-npm run eval            # grades all 60 answers once
+npm ci
+npm run typecheck
+npm test
+npm run eval -- --prepare-split
+npx tsx src/fresh-validate.ts
+npx tsx src/vnext2-validate.ts
+npm run dashboard
 ```
 
-**Use the Gemini API.** Any Gemini model is fine, and it's almost free. Set the one you want in `.env`.
+> **Quota & Holdout Warning:** Inspect saved outcomes in [experiments/](experiments/) or the dashboard rather than re-running full evaluation suites. Commands below **consume real Gemini API quota**. Automated tests (`npm test`) run fail-closed offline and never call Gemini even when `.env` contains valid keys.
 
-## What to do
+### Live Grading & Evaluation CLI (Consumes Gemini API Quota)
 
-1. **Measure the current grader.** How often does it agree with the professor? Decide what "agree" should mean here and tell us why.
-2. **Find where it goes wrong.** Look at the actual answers it gets wrong. Group the problems into types, and tell us what causes each one.
-3. **Make it better.** Change whatever you think is worth changing. Show the numbers before and after.
-4. **Track cost and speed.** What does one grade cost, and how long does it take?
-5. **Make the call.** Would you let a professor turn this on tomorrow? If not, what would need to be true first? What did you decide not to build?
+- **Single answer CLI (default `V2.1` contract):**
+  ```bash
+  npm run grade -- q1 "A hash function converts a key into an array index."
+  ```
+- **Dataset evaluation CLI (`src/eval.ts`):**
+  ```bash
+  # Default baseline evaluation on the 30-answer development split (30+ API calls):
+  npm run eval
 
-Use Claude Code, Cursor, or any other AI tool you like. We expect you to. Just check what it writes.
+  # Explicit candidate or baseline development evaluation with cost tracking:
+  npm run eval -- --mode candidate --subset development --model google:gemini-3.5-flash-lite --pricing experiments/pricing.json
 
-## Rules
+  # Untouched holdout requires explicit --allow-holdout (do NOT rerun casually — already frozen/reported):
+  # npm run eval -- --mode candidate --subset holdout --allow-holdout --model google:gemini-3.5-flash-lite --pricing experiments/pricing.json
+  ```
 
-- **Plan for about 5 hours of real work.** You have 4 days, so you don't need to do it all in one sitting. If you run out of time, tell us what you'd do next.
-- **Keep `gradeAnswer` in `src/grader.ts` with the same name, inputs, and output.** We'll run your grader on student answers you haven't seen. If it only works well on these 60, we'll see it.
-- **Don't edit the data files.** If you think something in the data is wrong, say so in your report instead.
+---
 
-## What to send us
+## Core Architecture & Grader Profiles
 
-Email all of these to **patelharshil@scholera-inc.com** in one email, with the subject `Applied AI take-home: <your name>`:
+- **Core assignment path (`gradeAnswer`):** `src/grader.ts` → `src/rubric.ts` (official rubric resolution from `data/rubric.md`, falling back safely to `rubricSummary`) → `src/candidate-policy.ts` (trusted system policy + JSON-isolated user answer) → `src/assessment.ts` (strict `0..4` schema validation) → `src/candidate-reliability.ts` (`20s`/`45s` timeouts, RPM `429` vs daily quota classification).
+- **Starter baseline (`--mode baseline`):** `src/baseline.ts` preserves commit `0a14887` (`rubricSummary` + regex digit extraction) solely for controlled comparison.
 
-1. **A link to your repo.** Make it public, and keep your commit history; we read it.
-2. **A short `REPORT.md`** in the repo, one page at most. Your numbers, what went wrong, what you changed, and your call. Bullet points are fine.
-3. **A demo video**, described below.
+| Profile / Layer | Role & Selection | Summary of Evidence |
+|---|---|---|
+| **Baseline (`V0`)** | [src/baseline.ts](src/baseline.ts) (`--mode baseline`) | `17/30` dev, `14/30 (46.67%)` holdout. |
+| **`V2.1` (Core Default)** | `gradeAnswer()` / `--variant v2.1` | `28/30` dev, `18/30 (60.0%)` overall / `18/22 (81.82%)` valid holdout. |
+| **`VNext` (Studio Default)** | [src/grading-job.ts](src/grading-job.ts) (`profile: "vnext"`) | 3-wave `180s` retry recovery, fairness escalation, unanchored verifier, mandatory human sign-off. `95/95` synthetic completion (`43/60` clean exact) + `40/40` S7B (`21/24` clean exact, `7/12` attack flags). |
+| **`VNext.2` (S7 Experimental)** | Selectable (`--variant vnext2` / Studio dropdown) | Full 7-field custom rubrics, structured `criterionAssessments` with verbatim answer spans (`33/33` verified), Band `0–4` rules, keyword/obfuscation detection (`12/12` offline). Halted at `21/40` live S7B on daily quota. |
+| **`gemini-3.6-flash`** | Alternative model study (`38s` timeout configured) | `5/6` valid on S5 partial run (`11/19` timeouts at `20s`); S7C smoke hit `20` RPD Free Tier quota. Comparison remains blocked on paid RPD. |
 
-## The demo video
+---
 
-**5 minutes at most.** Record your screen and talk over it. No slides, no face needed, no editing. One take is fine.
+## Repository Navigation
 
-We watch this first. If it's good, we open your code.
+- [REPORT.md](REPORT.md) — Concise one-page decision report.
+- `data/` — Original untouched dataset (`questions.json`, `answers.jsonl`, `rubric.md`).
+- `src/` — Core assignment modules, evaluation CLI, assisted workflows, and local dashboard server.
+- `tests/` — Offline Vitest test suites (`18` files, fail-closed against live network calls).
+- `experiments/` — Frozen protocols, holdout comparisons, S5/S7 operational audits, and JSON summaries.
+- `benchmarks/` — Separate synthetic validation corpora (`fresh-validation/` 95 inputs, `vnext2-validation/` 40 inputs; `humanVerified: false`).
+- `dashboard/` — Optional zero-build local web app (`11` sections, Simple & Technical views, Light/Dark themes, Studio, Review queue, Guided Demo).
+- `docs/` — Walkthrough, audit register, dashboard design notes, submission checklist, and screenshots.
 
-Cover these, in this order:
+---
 
-1. **Where it started (30 sec).** How often did the original grader agree with the professor? What did one grade cost, and how long did it take?
-2. **What went wrong (90 sec).** The 3 biggest problems you found. For each one, show a real answer from the data.
-3. **What you changed (60 sec).** What you changed, and the new numbers on answers you didn't tune on.
-4. **Grade one live (45 sec).** Make up a new student answer on the spot, type it in, and run your grader on it.
-5. **One thing your AI tool got wrong (45 sec).** Show the commit or the code. How did you notice?
-6. **Your call (30 sec).** Would you let a professor turn this on tomorrow? Yes or no, and why.
+## Optional Interactive Dashboard
 
-Upload it anywhere we can watch without signing in, like Loom, unlisted YouTube, or Google Drive with link sharing on, and put the link in your email to patelharshil@scholera-inc.com.
+Run `npm run dashboard` and open `http://127.0.0.1:4173`. Opening or browsing the dashboard makes **zero Gemini API calls**. Live grading and review workflows require explicit user clicks, enforce a per-session SDK call budget, and also provide offline simulated outage/manual-review demos.
 
-## Questions
+---
 
-If something here is unclear, make a reasonable choice, write it down in your report, and keep going.
+## Key Limitations
+
+1. **Small internal human-labeled sample:** `30` development and `30` holdout answers share the same 3 questions and instructor (`q1–q3`), yielding wide holdout confidence intervals (`McNemar p = 0.3877` overall).
+2. **Sustained outage & severe undergrading under `V2.1`:** Two valid holdout answers dropped `4 -> 1` and `8/30` failed on `503` bursts.
+3. **Synthetic extensions are not external ground truth:** Both 95-input and 40-input extra corpora carry `synthetic_rubric_derived` labels (`humanVerified: false`), and live `VNext.2` attack testing + `gemini-3.6-flash` comparison were blocked by Free Tier daily quota exhaustion.
+4. **Incomplete cost metadata on failed retries:** Total USD cost for `V2.1` holdout (`$0.011909` partial observed lower bound) and retried batches is `null`/unknown because failed calls return no billing tokens.
