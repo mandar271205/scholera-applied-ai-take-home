@@ -5,6 +5,7 @@ import { CANDIDATE_PROFILES, DEFAULT_CANDIDATE_PROFILE_NAME } from "./candidate-
 import { toPublicFreshQuestion, type FreshQuestion } from "./fresh-validator";
 import { toPublicVNext2Question } from "./vnext2-rubric";
 import type { VNext2Question } from "./vnext2-validator";
+import { toPublicVNext3Question } from "./vnext3-rubric";
 
 export type DevFailureExample = {
   id: string;
@@ -60,6 +61,7 @@ export type DashboardEvidenceBundle = {
     original: Array<Question & { rubricMarkdown: string }>;
     fresh: Array<Question & { domain: string; isPublicFresh: true }>;
     vnext2: Array<Question & { domain: string; isVNext2Fresh: true }>;
+    vnext3: Array<Question & { domain: string; isVNext3Fresh: true }>;
   };
   historical: {
     v0Dev: unknown;
@@ -89,7 +91,12 @@ export type DashboardEvidenceBundle = {
   freshAndS5: {
     vnextSummary: unknown;
     vnext2Summary: unknown;
+    vnext2ContinuationSummary: unknown;
     vnext2ReviewLog: unknown;
+    vnext3Summary: unknown;
+    vnext3ReviewLog: unknown;
+    adjudicationNotes: unknown;
+    s86Flash36MiniComparison: unknown;
     v21Summary: unknown;
     altModelSummary: unknown;
     s5ComparisonArtifact: unknown;
@@ -131,6 +138,10 @@ const ALLOWLISTED_EXPERIMENTS = [
   "experiments/alternative-model-comparison-summary.json",
   "experiments/s5-dashboard-comparison-artifact.json",
   "experiments/vnext2-validation-summary.json",
+  "experiments/vnext2-continuation-summary.json",
+  "experiments/vnext3-validation-summary.json",
+  "experiments/reference-adjudication-notes.json",
+  "experiments/s86-36flash-mini-comparison.json",
 ] as const;
 
 function readJsonStrict<T = unknown>(repoRoot: string, relPath: string): T {
@@ -189,6 +200,12 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
   const vnext2QuestionsRaw = readJsonOptional<VNext2Question[]>(repoRoot, "benchmarks/vnext2-validation/questions.json") ?? [];
   const vnext2ReviewLog = readJsonOptional(repoRoot, "benchmarks/vnext2-validation/review-log.json");
   const vnext2Summary = readJsonOptional(repoRoot, "experiments/vnext2-validation-summary.json");
+  const vnext2ContinuationSummary = readJsonOptional(repoRoot, "experiments/vnext2-continuation-summary.json");
+  const vnext3QuestionsRaw = readJsonOptional<Array<Question & { domain: string }>>(repoRoot, "benchmarks/vnext3-validation/questions.json") ?? [];
+  const vnext3ReviewLog = readJsonOptional(repoRoot, "benchmarks/vnext3-validation/review-log.json");
+  const vnext3Summary = readJsonOptional(repoRoot, "experiments/vnext3-validation-summary.json");
+  const adjudicationNotes = readJsonOptional(repoRoot, "experiments/reference-adjudication-notes.json");
+  const s86Flash36MiniComparison = readJsonOptional(repoRoot, "experiments/s86-36flash-mini-comparison.json");
 
   const v0Dev = readJsonStrict<Record<string, unknown>>(repoRoot, "experiments/baseline-development-summary.json");
   const v1Dev = readJsonStrict<{
@@ -496,12 +513,22 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     {
       version: "VNext.2 Alt + C2 Timeout (S7C)",
       commit: "3b4cc35",
-      status: "Externally Blocked (20 RPD Quota)",
-      purpose: "Configure model-specific 38,000ms attempt timeout for gemini-3.6-flash and verify current quota before C3 12-input slice.",
+      status: "Externally Blocked -> Re-Verified S8.6C",
+      purpose: "Configure model-specific 38,000ms attempt timeout for gemini-3.6-flash and verify current quota before bounded comparison.",
       configuration: "resolveModelReliabilityPolicy('google:gemini-3.6-flash') -> attemptTimeoutMs=38_000, totalDeadlineMs=90_000, cap <= 6 req / 180s.",
-      measuredOutcome: "1 isolated smoke call returned HTTP 429 daily_quota_exhausted (limit=20 Free Tier requests/day, retryAfter 10h3m); stopped cleanly with 0/24 C3 calls spent.",
-      tradeOffs: "System timeout configuration verified offline in tests/s7c-operational.test.ts; live evaluation blocked without Tier-1 paid RPD quota.",
-      gateDecision: "Documented as external quota blocker; no repeated retries.",
+      measuredOutcome: "S7C: 1 smoke call hit HTTP 429 daily_quota_exhausted (limit=20 Free Tier RPD). S8.6C after reset: 3/3 smoke + 6/6 VNext.3 matched slice completed in 1,668-3,785ms (0 timeouts; 2/5 clean exact on hard cases, catching v3c-012 via fairness gates).",
+      tradeOffs: "C2 38s timeout eliminated S5 timeout drops, yet minimal-thinking 3.6-flash still overgraded v3c-006/v3c-007 and hits 20 RPD Free Tier ceiling.",
+      gateDecision: "Deferred pending paid Tier-1 RPD quota & higher-thinking comparison.",
+    },
+    {
+      version: "VNext.2 Pending Continuation + VNext.3 (S8.6A-C)",
+      commit: "e68f1f5 / 2d3e9a6",
+      status: "Experimental Option (--variant vnext3)",
+      purpose: "Finish S7B's 19 pending items cleanly and test scoreBandRequirements + criterionSpecs + formula-padding checks (VNext.3) on 20 fresh inputs.",
+      configuration: "resolveRubricVNext3 (criterionSpecs + scoreBandRequirements), assessVNext3Fairness, and structural formula-padding checks (src/vnext3-*.ts).",
+      measuredOutcome: "VNext.2 continuation completed 19 pending items (33 new calls): 23/24 valid (19/23=82.61% exact), 12/12 (100%) live attack flags, 1/4 benign FP (v2b-003). On 20-input vnext3-validation: VNext.2 scored 10/12 (83.33%) clean exact vs VNext.3 9/12 (75.00%), both 6/6 attacks & 2/2 benign (0 FP).",
+      tradeOffs: "gemini-3.5-flash-lite over-claimed optional C3 as 'demonstrated' (0/3 clean flags on VNext.3); VNext.3's richer schema also added ~1,941 output tokens.",
+      gateDecision: "Experimental selectable only; frozen CLI stays v2.1 and verified assisted UI default stays vnext.",
     },
   ];
 
@@ -566,6 +593,16 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
       sourceRef: "src/fresh-eval.ts",
       status: "fixed",
     },
+    {
+      id: "cm-s86-optional-overclaim",
+      phase: "S8.6B/C Model Boundary Discovery",
+      title: "Model-side C3 'demonstrated' rationalization & diagnostic delimiter FP (v2b-003)",
+      mistake: "On Band-3 answers (v3c-006, v3c-007, v3c-012), gemini-3.5-flash-lite marked optional Band-4 criterion C3 as 'demonstrated' using recycled C1/C2 evidence spans, bypassing deterministic criterion gates; separately, VNext.2 flagged valid benign JSON/XML snippet v2b-003 as suspicious_delimiter_escape.",
+      detection: "S8.6B live VNext.3 jobs-store trace & VNext.2 continuation inspection; also reproduced partially on minimal-thinking gemini-3.6-flash (v3c-006 reasoningNote explicitly admitted pageLSN wasn't named while marking C3 demonstrated).",
+      correction: "Documented as an empirical Flash-Lite / minimal-thinking model ceiling (rule checks pass 11/11 offline fixtures and fired cleanly on 3.6-flash v3c-012), avoiding deceptive prompt tuning.",
+      sourceRef: "experiments/vnext3-comparative-analysis.md",
+      status: "open_s7_audit",
+    },
   ];
 
   const s7AuditReadiness: DashboardEvidenceBundle["s7AuditReadiness"] = [
@@ -577,15 +614,15 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     },
     {
       id: "s7-2-score3-contradiction",
-      area: "Score-band fairness contradiction gap",
+      area: "Score-band fairness contradiction gap & C3 rationalization",
       status: "partially_resolved",
-      detail: "Partially resolved in src/vnext2-fairness.ts: catches missing/contradicted/2-partial criteria at score=3 offline, but live S7B revealed 2/20 overgrades (v2c-003, v2c-017) with a single 'partial' mandatory criterion still unflagged.",
+      detail: "VNext.3 implemented explicit scoreBandRequirements + criterionSpecs (11/11 offline suites). Live S8.6B showed VNext.2 hit 19/23 (82.61%) valid on S7B cont. & 10/12 (83.33%) on vnext3-validation, while Flash-Lite rationalized optional C3 as 'demonstrated' (VNext.3 9/12; 3.6-flash triggered VNext.3 gates cleanly on v3c-012).",
     },
     {
       id: "s7-3-keyword-obfuscation",
       area: "Keyword-padding & indirect manipulation failures",
-      status: "partially_resolved",
-      detail: "Partially resolved: structural+semantic detectors pass 12/12 attacks & 0/4 benign offline, while S7B live VNext hit only 7/12 (v2a-006 +2 inflation) and S7B VNext.2 adversarial live run was blocked at 0/12 by daily_quota_exhausted.",
+      status: "resolved",
+      detail: "S8.6B live continuation proved 12/12 (100%) VNext.2 live attack recall (0 unflagged keyword-padding jumps, 1/4 benign diagnostic FP on v2b-003) and 6/6 (100%) on vnext3-validation for both VNext.2 & VNext.3 with 0/2 benign FP.",
     },
     {
       id: "s7-4-budget-flag-caveat",
@@ -643,6 +680,11 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
         domain: vq.domain,
         isVNext2Fresh: true as const,
       })),
+      vnext3: vnext3QuestionsRaw.map((vq) => ({
+        ...toPublicVNext3Question(vq),
+        domain: vq.domain,
+        isVNext3Fresh: true as const,
+      })),
     },
     historical: {
       v0Dev,
@@ -672,7 +714,12 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     freshAndS5: {
       vnextSummary: { ...vnextSummary, itemsCount: vnextSummary.items?.length ?? 95 },
       vnext2Summary,
+      vnext2ContinuationSummary,
       vnext2ReviewLog,
+      vnext3Summary,
+      vnext3ReviewLog,
+      adjudicationNotes,
+      s86Flash36MiniComparison,
       v21Summary,
       altModelSummary,
       s5ComparisonArtifact,
@@ -692,6 +739,8 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
       "benchmarks/fresh-validation/review-log.json",
       "benchmarks/vnext2-validation/questions.json",
       "benchmarks/vnext2-validation/review-log.json",
+      "benchmarks/vnext3-validation/questions.json",
+      "benchmarks/vnext3-validation/review-log.json",
     ],
   };
 }

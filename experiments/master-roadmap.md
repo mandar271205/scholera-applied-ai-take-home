@@ -8,13 +8,14 @@
 - **S5 (`710370f`):** Controlled `V2.1` vs `VNext` (`60` clean) + `gemini-3.6-flash` comparator + custom-rubric & Band-3/keyword-padding root-cause discovery.
 - **S6 (`73a8547`):** Complete 11-section interactive local dashboard (`npm run dashboard`), Simple View (default) & Technical View, Light/Dark theme, Working Live Grading Studio, Professor Review Studio, and Guided 5-Min Demo Mode.
 - **S7 (`381d1f0`, `d2b22b5`, `3b4cc35`, S7D):** Implemented versioned **`VNext.2`** fixing `S7-1` custom rubric propagation, criterion evidence spans (`33/33` verified live), `0–4` fairness checks, keyword-padding & indirect manipulation detection (`12/12` offline), `C4` stop-state reporting (`stopReason`), `C6` timer/persistence audit, and `C2` `38,000ms` model timeout; benchmarked `40` disjoint fresh inputs (`VNext` `40/40` / `21/24` clean / `7/12` attacks; `VNext.2` `20/24` valid clean halted on Free Tier `HTTP 429 daily_quota_exhausted`), documented external `gemini-3.6-flash` `20` RPD blocker, resolved S7 audit register in [docs/S7-AUDIT-RESULTS.md](../docs/S7-AUDIT-RESULTS.md), and synchronized all dashboard views cleanly.
+- **S8–S8.6 (`47612b9`..`2d3e9a6`, S8.6E):** Completed concise [REPORT.md](../REPORT.md), [README.md](../README.md), walkthrough, fail-closed test network isolation, AI-assisted benchmark consistency audit notes ([reference-adjudication-notes.json](reference-adjudication-notes.json)), versioned `VNext.3` (`criterionSpecs` + `scoreBandRequirements` + formula-padding checks) with 20-input benchmark (`10/12` `VNext.2` vs `9/12` `VNext.3`), resumed S7B `VNext.2` continuation (`19` pending -> `12/12` live attacks caught, `19/23 = 82.61%` exact, `1/4` benign FP `v2b-003`), re-verified `gemini-3.6-flash` under C2 `38s` timeouts (`0/9` timeouts), and synchronized the 11-section dashboard cleanly.
 
 ---
 
-## Remaining Final Scope (Subsequent Steps Only)
+## Remaining Final Scope (Subsequent Manual Steps Only)
 
 1. **Human Professor Adjudication (Pending External Faculty Review):**
-   - Collect blind independent professor sign-offs on [benchmarks/fresh-validation/REVIEW.md](../benchmarks/fresh-validation/REVIEW.md) and [benchmarks/vnext2-validation/REVIEW.md](../benchmarks/vnext2-validation/REVIEW.md), and re-run `VNext.2` full `40` inputs + `gemini-3.6-flash` `C3` slice once Tier-1 paid RPD quota is enabled.
+   - Collect blind independent professor sign-offs via [docs/ACADEMIC-REVIEW-CHECKLIST.md](../docs/ACADEMIC-REVIEW-CHECKLIST.md) on [benchmarks/fresh-validation/REVIEW.md](../benchmarks/fresh-validation/REVIEW.md), [benchmarks/vnext2-validation/REVIEW.md](../benchmarks/vnext2-validation/REVIEW.md), and [benchmarks/vnext3-validation/REVIEW.md](../benchmarks/vnext3-validation/REVIEW.md), and evaluate paid Tier-1 RPD quota + higher thinking budgets on external classroom answers (`>= 200`).
 2. **S8 — Assignment Documentation (`README.md` & `REPORT.md`):**
    - Polish `README.md` with clear reproduction instructions and write concise `REPORT.md` answering *"Should Scholera turn on the AI grader?"* directly from measured dev, holdout, S5, S6, and S7 evidence.
 3. **S8.5 — Final Scholera-Oriented Codebase Cleanup & Verification:**

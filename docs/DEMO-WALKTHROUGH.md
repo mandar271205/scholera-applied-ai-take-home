@@ -42,7 +42,7 @@ Matches Scholera's exact requested five-minute sequence using the interactive da
 ### `3:00 – 3:45` | Actual Live Grading on a Newly Authored Answer
 - **Screen:** Dashboard Section `4. Live Grading Studio` (or Terminal 2 `npm run grade -- q1 "..."`) → Section `5. Professor Review Studio`.
 - **Action:**
-  1. In **Live Grading Studio**, select Question `q1` (Hash Tables) with **VNext** (or `VNext.2`), type an original answer missing collisions (e.g., *"A hash table maps keys to indices via a hash function in O(1) average time."*), and click **Submit VNext Grading Job (Live)** (or run `npm run grade -- q1 "A hash table maps keys via a hash function in O(1) time."` in Terminal 2).
+  1. In **Live Grading Studio**, select Question `q1` (Hash Tables) with **VNext** (or `VNext.2` / `VNext.3`), type an original answer missing collisions (e.g., *"A hash table maps keys to indices via a hash function in O(1) average time."*), and click **Submit VNext Grading Job (Live)** (or run `npm run grade -- q1 "A hash table maps keys via a hash function in O(1) time."` in Terminal 2).
   2. Point out structured `demonstratedConcepts`, `missingCriteria` (`collisions`), provisional `0–4` draft mark, and how it enters **Professor Review Studio** (`awaiting_review`, `approvedScore: null`) until an instructor explicitly approves or corrects it.
 
 ### `3:45 – 4:30` | Genuine AI-Generated Coding Mistake & How It Was Caught

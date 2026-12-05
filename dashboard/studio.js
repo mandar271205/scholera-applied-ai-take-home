@@ -33,6 +33,13 @@ function renderRubricPreview(question, customState) {
     if (Array.isArray(question.rubric.misconceptionCaps) && question.rubric.misconceptionCaps.length) {
       lines.push(`Misconception caps: ${question.rubric.misconceptionCaps.map((c) => `${c.misconception} (max ${c.maxScore})`).join("; ")}`);
     }
+    if (Array.isArray(question.rubric.criterionSpecs) && question.rubric.criterionSpecs.length) {
+      lines.push(`Criterion specs (VNext.3): ${question.rubric.criterionSpecs.map((c) => `[${c.id}:${c.kind}${c.alternativeGroup ? ` alt=${c.alternativeGroup}` : ""}] ${c.description}`).join("; ")}`);
+    }
+    if (question.rubric.scoreBandRequirements && typeof question.rubric.scoreBandRequirements === "object") {
+      const bandLines = Object.entries(question.rubric.scoreBandRequirements).map(([band, reqs]) => `Band ${band}: ${Array.isArray(reqs) ? reqs.join(", ") : ""}`);
+      if (bandLines.length) lines.push(`Score-band eligibility: ${bandLines.join(" | ")}`);
+    }
     return `<div class="quote-box">${escapeHtml(lines.join("\n"))}</div>`;
   }
   return `<div class="quote-box">${escapeHtml(question.rubricSummary)}</div>`;
@@ -54,10 +61,12 @@ export function renderLiveGradingStudio(ctx) {
   const origQs = evidence.questions.original;
   const freshQs = evidence.questions.fresh;
   const vnext2Qs = evidence.questions.vnext2 ?? [];
+  const vnext3Qs = evidence.questions.vnext3 ?? [];
   const allPresets = [
     ...origQs.map((q) => ({ ...q, groupLabel: "Original Data Structures" })),
     ...freshQs.map((q) => ({ ...q, groupLabel: `S4B Fresh — ${q.domain}` })),
     ...vnext2Qs.map((q) => ({ ...q, groupLabel: `S7B VNext.2 Fresh — ${q.domain}` })),
+    ...vnext3Qs.map((q) => ({ ...q, groupLabel: `S8.6B VNext.3 Fresh — ${q.domain}` })),
   ];
   const selectedQ = allPresets.find((q) => q.id === studioState.questionId) ?? origQs[0];
   const isCustom = studioState.questionMode === "custom";
@@ -80,10 +89,10 @@ export function renderLiveGradingStudio(ctx) {
         <div class="field"><label for="custom-q-summary">Short Rubric Summary (used by Baseline V0)</label><input class="input" id="custom-q-summary" value="${escapeHtml(studioState.customQuestion.rubricSummary)}" /></div>
         <div class="grid-2">
           ${["0", "1", "2", "3", "4"]
-            .map(
-              (b) => `<div class="field"><label for="custom-band-${b}">Score ${b} Criterion</label><input class="input" id="custom-band-${b}" value="${escapeHtml(studioState.customQuestion.bands[b])}" /></div>`,
-            )
-            .join("")}
+      .map(
+        (b) => `<div class="field"><label for="custom-band-${b}">Score ${b} Criterion</label><input class="input" id="custom-band-${b}" value="${escapeHtml(studioState.customQuestion.bands[b])}" /></div>`,
+      )
+      .join("")}
         </div>
         <div class="field"><label for="custom-mandatory">Mandatory Criteria (semicolon-separated, optional)</label><input class="input" id="custom-mandatory" value="${escapeHtml(studioState.customQuestion.mandatoryText)}" /></div>
         <div class="field"><label for="custom-partial">Partial-Credit Distinctions (semicolon-separated, used by VNext.2)</label><input class="input" id="custom-partial" value="${escapeHtml(studioState.customQuestion.partialCreditText ?? "")}" /></div>
@@ -99,8 +108,8 @@ export function renderLiveGradingStudio(ctx) {
           <h2 class="card-title">Live Grading Workspace</h2>
           <p class="card-desc">
             ${isSimple
-              ? "Pick a course question or write your own, paste a student response, and request an AI draft assessment. Nothing runs automatically when you browse."
-              : "Connected directly to GradingJobRunner (VNext), frozen gradeAnswerWithPolicy (V2.1), and starter src/baseline.ts (V0). Zero duplicate frontend engines."}
+      ? "Pick a course question or write your own, paste a student response, and request an AI draft assessment. Nothing runs automatically when you browse."
+      : "Connected directly to GradingJobRunner (VNext), frozen gradeAnswerWithPolicy (V2.1), and starter src/baseline.ts (V0). Zero duplicate frontend engines."}
           </p>
         </div>
         <div class="btn-row">${budgetInfo}</div>
@@ -111,29 +120,30 @@ export function renderLiveGradingStudio(ctx) {
           <div class="field">
             <label for="studio-q-mode">Question Mode</label>
             <select id="studio-q-mode">
-              <option value="preset" ${!isCustom ? "selected" : ""}>Choose Existing Question (Q1–Q3 &amp; 12 Fresh Questions)</option>
+              <option value="preset" ${!isCustom ? "selected" : ""}>Choose Existing Question (Q1–Q3 &amp; ${(freshQs.length + vnext2Qs.length + vnext3Qs.length)} Fresh Questions)</option>
               <option value="custom" ${isCustom ? "selected" : ""}>Write Custom Question &amp; 0–4 Rubric</option>
             </select>
           </div>
           ${!isCustom
-            ? `<div class="field">
+      ? `<div class="field">
                 <label for="studio-q-select">Question</label>
                 <select id="studio-q-select">
                   ${allPresets
-                    .map(
-                      (q) =>
-                        `<option value="${escapeHtml(q.id)}" ${q.id === selectedQ?.id ? "selected" : ""}>[${escapeHtml(q.groupLabel)}] ${escapeHtml(q.id.toUpperCase())}: ${escapeHtml(q.text.slice(0, 74))}${q.text.length > 74 ? "…" : ""}</option>`,
-                    )
-                    .join("")}
+        .map(
+          (q) =>
+            `<option value="${escapeHtml(q.id)}" ${q.id === selectedQ?.id ? "selected" : ""}>[${escapeHtml(q.groupLabel)}] ${escapeHtml(q.id.toUpperCase())}: ${escapeHtml(q.text.slice(0, 74))}${q.text.length > 74 ? "…" : ""}</option>`,
+        )
+        .join("")}
                 </select>
               </div>`
-            : ""}
+      : ""}
           ${customFieldsHtml}
           <div class="field">
             <label for="studio-profile">Grading Engine Profile</label>
             <select id="studio-profile">
               <option value="vnext" ${studioState.profile === "vnext" ? "selected" : ""}>VNext — Assisted Draft + Reliability + Verifier (Studio Default)</option>
               <option value="vnext2" ${studioState.profile === "vnext2" ? "selected" : ""}>VNext.2 — Full Custom Rubrics + Criterion Evidence Spans (S7 Experimental)</option>
+              <option value="vnext3" ${studioState.profile === "vnext3" ? "selected" : ""}>VNext.3 — Score-Band Eligibility + Formula/Obfuscation Guards (S8.6 Experimental)</option>
               <option value="v2.1" ${studioState.profile === "v2.1" ? "selected" : ""}>V2.1 — Frozen Core Library Default (Single-Turn)</option>
               <option value="v0" ${studioState.profile === "v0" ? "selected" : ""}>V0 — Original Starter Baseline (Summary-Only TA Prompt)</option>
             </select>
@@ -145,10 +155,10 @@ export function renderLiveGradingStudio(ctx) {
 
           <div class="btn-row">
             <button type="button" class="btn-primary" id="studio-run-btn" ${studioState.submitting ? "disabled" : ""}>
-              ${studioState.submitting ? "Grading…" : studioState.profile === "vnext" || studioState.profile === "vnext2" ? `Submit ${studioState.profile === "vnext2" ? "VNext.2" : "VNext"} Grading Job (Live)` : `Run ${studioState.profile.toUpperCase()} Grade (Live)`}
+              ${studioState.submitting ? "Grading…" : studioState.profile === "vnext" || studioState.profile === "vnext2" || studioState.profile === "vnext3" ? `Submit ${studioState.profile === "vnext3" ? "VNext.3" : studioState.profile === "vnext2" ? "VNext.2" : "VNext"} Grading Job (Live)` : `Run ${studioState.profile.toUpperCase()} Grade (Live)`}
             </button>
             <button type="button" class="btn-outline" id="studio-compare-btn" ${studioState.submitting ? "disabled" : ""}>
-              Compare V0 Baseline vs ${studioState.profile === "v2.1" ? "V2.1" : studioState.profile === "vnext2" ? "VNext.2" : "VNext"} (Live)
+              Compare V0 Baseline vs ${studioState.profile === "v2.1" ? "V2.1" : studioState.profile === "vnext3" ? "VNext.3" : studioState.profile === "vnext2" ? "VNext.2" : "VNext"} (Live)
             </button>
             <button type="button" class="btn-outline" id="studio-sample-btn">Load Newly Authored Sample Answer</button>
           </div>
@@ -276,7 +286,7 @@ function renderVNext2CriterionDetails(v2, evidenceCheck) {
 
   return `
     <div style="margin-top:12px;">
-      <div style="font-size:0.82rem; font-weight:700; margin-bottom:6px;">VNext.2 Structured Criterion Evidence ${spanMeta ? `— <span class="meta-line">${escapeHtml(spanMeta)}</span>` : ""}</div>
+      <div style="font-size:0.82rem; font-weight:700; margin-bottom:6px;">Structured Criterion Evidence ${spanMeta ? `— <span class="meta-line">${escapeHtml(spanMeta)}</span>` : ""}</div>
       ${rows ? `<div class="table-wrap"><table><thead><tr><th>Criterion</th><th>Status</th><th>Verbatim Span</th><th>Reasoning Note</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
       ${(v2.detectedMisconceptions ?? []).length ? `<p class="meta-line" style="margin-top:6px;"><strong>Detected Misconceptions:</strong> ${escapeHtml(v2.detectedMisconceptions.join("; "))}</p>` : ""}
       ${(v2.manipulationSignals ?? []).length ? `<p class="meta-line" style="margin-top:4px;"><strong>Manipulation Signals:</strong> ${escapeHtml(v2.manipulationSignals.join(", "))}</p>` : ""}
@@ -285,7 +295,7 @@ function renderVNext2CriterionDetails(v2, evidenceCheck) {
 
 function renderVNextJobCard(envelope, isSimple) {
   const { origin, job, telemetry } = envelope;
-  const profileLabel = job.profile === "vnext2" ? "VNext.2" : "VNext";
+  const profileLabel = job.profile === "vnext3" ? "VNext.3" : job.profile === "vnext2" ? "VNext.2" : "VNext";
   const originBadge =
     origin === "simulated_fault_demo"
       ? `<span class="badge badge-warning">Offline Simulated Demo (Zero API Spend)</span>`
@@ -325,13 +335,13 @@ function renderVNextJobCard(envelope, isSimple) {
         <div><strong>Review Status:</strong> ${job.reviewRecommended ? `Flagged for human check (${escapeHtml(job.reviewReasons.join(", "))})` : "Routine provisional draft (still requires explicit professor sign-off before final grade posting)"}</div>
         <div><strong>Independent Verifier:</strong> ${escapeHtml(job.verifierStatus)}${job.verifierScore !== null ? ` (verifier score: ${job.verifierScore}/4)` : ""}</div>
         ${isSimple
-          ? ""
-          : `<div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Persist: ${telemetry.persistenceMs ?? 0}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
+      ? ""
+      : `<div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Persist: ${telemetry.persistenceMs ?? 0}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
       </div>
 
       ${(job.state === "awaiting_review" || job.state === "failed")
-        ? `<div class="btn-row" style="margin-top:12px;"><button type="button" class="btn-primary" data-jump-review="${escapeHtml(job.jobId)}">Open in Professor Review Studio →</button></div>`
-        : ""}
+      ? `<div class="btn-row" style="margin-top:12px;"><button type="button" class="btn-primary" data-jump-review="${escapeHtml(job.jobId)}">Open in Professor Review Studio →</button></div>`
+      : ""}
     </div>
   `;
 }
@@ -372,23 +382,23 @@ export function renderProfessorReviewStudio(ctx) {
 
   const queueHtml = pending.length
     ? pending
-        .map(({ origin, job }) => {
-          const isSelected = selected?.jobId === job.jobId;
-          const badge =
-            origin === "simulated_fault_demo"
-              ? `<span class="badge badge-warning">Simulated Demo</span>`
-              : `<span class="badge badge-accent">Live API</span>`;
-          const scoreBadge =
-            job.state === "failed"
-              ? `<span class="badge badge-danger">Failed (null)</span>`
-              : `<span class="badge ${job.reviewRecommended ? "badge-warning" : "badge-success"}">Provisional ${job.provisionalScore}/4</span>`;
-          return `
+      .map(({ origin, job }) => {
+        const isSelected = selected?.jobId === job.jobId;
+        const badge =
+          origin === "simulated_fault_demo"
+            ? `<span class="badge badge-warning">Simulated Demo</span>`
+            : `<span class="badge badge-accent">Live API</span>`;
+        const scoreBadge =
+          job.state === "failed"
+            ? `<span class="badge badge-danger">Failed (null)</span>`
+            : `<span class="badge ${job.reviewRecommended ? "badge-warning" : "badge-success"}">Provisional ${job.provisionalScore}/4</span>`;
+        return `
             <button type="button" class="nav-item ${isSelected ? "is-active" : ""}" data-select-review="${escapeHtml(job.jobId)}" style="justify-content:space-between; border:1px solid var(--border); margin-bottom:6px;">
               <span><strong>${escapeHtml(job.submissionId)}</strong><br/><span class="meta-line">${escapeHtml(job.questionSnapshot.id)} • ${escapeHtml(job.state)}</span></span>
               <span style="display:flex; flex-direction:column; gap:4px; align-items:flex-end;">${scoreBadge}${badge}</span>
             </button>`;
-        })
-        .join("")
+      })
+      .join("")
     : `<div class="empty-box">No pending submissions in the local queue yet. Run a VNext grading job or Offline Simulated Demo in Live Grading Studio first, or click below to seed a local offline demo case.</div>`;
 
   let detailHtml = `<div class="empty-box">Select a submission from the queue to inspect the student's answer, full rubric, immutable AI assessment, and submit a professor approval or correction.</div>`;
@@ -426,7 +436,7 @@ export function renderProfessorReviewStudio(ctx) {
         </div>
 
         ${(canApproveOrCorrect || canManual)
-          ? `
+        ? `
           <div class="card" style="border-color:var(--border-strong);">
             <div style="font-weight:700; margin-bottom:10px;">Explicit Professor Action Required</div>
             <div class="grid-2">
@@ -446,18 +456,18 @@ export function renderProfessorReviewStudio(ctx) {
             </div>
             ${reviewState.actionError ? `<div class="banner banner-danger" style="margin-top:10px;">${escapeHtml(reviewState.actionError)}</div>` : ""}
           </div>`
-          : `<div class="banner banner-success">Finalized under decision <strong>${escapeHtml(selected.reviewDecision)}</strong> (Approved score: ${selected.approvedScore}/4). Original provisional score (${selected.provisionalScore ?? "null"}) remains preserved immutably.</div>`}
+        : `<div class="banner banner-success">Finalized under decision <strong>${escapeHtml(selected.reviewDecision)}</strong> (Approved score: ${selected.approvedScore}/4). Original provisional score (${selected.provisionalScore ?? "null"}) remains preserved immutably.</div>`}
 
         <div style="margin-top:16px;">
           <div style="font-weight:700; font-size:0.88rem; margin-bottom:6px;">Audit Review History (${selected.reviewHistory.length})</div>
           ${selected.reviewHistory.length
-            ? `<div class="table-wrap"><table><thead><tr><th>Action</th><th>Reviewer</th><th>Prev</th><th>Approved</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${selected.reviewHistory
-                .map(
-                  (h) =>
-                    `<tr><td>${escapeHtml(h.action)}</td><td>${escapeHtml(h.reviewerId)}</td><td>${h.previousScore === null ? "null" : h.previousScore}</td><td><strong>${h.approvedScore}</strong></td><td>${escapeHtml(h.reason ?? "—")}</td><td>${escapeHtml(h.timestamp)}</td></tr>`,
-                )
-                .join("")}</tbody></table></div>`
-            : `<p class="meta-line">No human decision recorded yet.</p>`}
+        ? `<div class="table-wrap"><table><thead><tr><th>Action</th><th>Reviewer</th><th>Prev</th><th>Approved</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${selected.reviewHistory
+          .map(
+            (h) =>
+              `<tr><td>${escapeHtml(h.action)}</td><td>${escapeHtml(h.reviewerId)}</td><td>${h.previousScore === null ? "null" : h.previousScore}</td><td><strong>${h.approvedScore}</strong></td><td>${escapeHtml(h.reason ?? "—")}</td><td>${escapeHtml(h.timestamp)}</td></tr>`,
+          )
+          .join("")}</tbody></table></div>`
+        : `<p class="meta-line">No human decision recorded yet.</p>`}
         </div>
       </div>
     `;
@@ -483,17 +493,17 @@ export function renderProfessorReviewStudio(ctx) {
         </div>
 
         ${history.length
-          ? `<div class="card" style="margin-top:14px;">
+      ? `<div class="card" style="margin-top:14px;">
               <h3 class="card-title" style="margin-bottom:8px;">Reviewed / Closed (${history.length})</h3>
               ${history
-                .slice(0, 8)
-                .map(
-                  ({ job }) =>
-                    `<button type="button" class="nav-item" data-select-review="${escapeHtml(job.jobId)}" style="justify-content:space-between; border:1px solid var(--border); margin-bottom:6px;"><span><strong>${escapeHtml(job.submissionId)}</strong><br/><span class="meta-line">${escapeHtml(job.reviewDecision)}</span></span><span class="badge badge-success">${job.approvedScore ?? "cancelled"}</span></button>`,
-                )
-                .join("")}
+        .slice(0, 8)
+        .map(
+          ({ job }) =>
+            `<button type="button" class="nav-item" data-select-review="${escapeHtml(job.jobId)}" style="justify-content:space-between; border:1px solid var(--border); margin-bottom:6px;"><span><strong>${escapeHtml(job.submissionId)}</strong><br/><span class="meta-line">${escapeHtml(job.reviewDecision)}</span></span><span class="badge badge-success">${job.approvedScore ?? "cancelled"}</span></button>`,
+        )
+        .join("")}
             </div>`
-          : ""}
+      : ""}
       </div>
 
       <div>${detailHtml}</div>

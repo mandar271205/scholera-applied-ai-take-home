@@ -432,5 +432,116 @@ describe("S6 Dashboard Server, Security & Integration Workflows", () => {
     expect(inspection.inspection.profile).toBe("vnext2");
     expect(inspection.inspection.vnext2Assessment.score).toBe(3);
   });
+
+  it("supports VNext.3 profile, presets, /api/vnext3-validation, /api/adjudication-notes, and criterion specs end-to-end offline", async () => {
+    const evidence = loadDashboardEvidence(process.cwd());
+    expect(evidence.questions.vnext3).toHaveLength(6);
+
+    const dir = mkdtempSync(join(tmpdir(), "scholera-dash-v3-"));
+    tempDirs.push(dir);
+    const requestBodies: string[] = [];
+    const v3Fetch = async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      requestBodies.push(String(init?.body ?? ""));
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      score: 3,
+                      criterionAssessments: [
+                        {
+                          criterionId: "C1",
+                          criterion: "Core write-ahead ordering",
+                          status: "demonstrated",
+                          evidenceSpan: "log records hit disk ahead of data pages",
+                          reasoningNote: "Core ordering explained.",
+                        },
+                        {
+                          criterionId: "C2",
+                          criterion: "Checkpoint LSN bound",
+                          status: "missing",
+                          evidenceSpan: "",
+                          reasoningNote: "Optional Band 4 extension omitted.",
+                        },
+                      ],
+                      demonstratedConcepts: ["WAL log-before-data ordering"],
+                      missingCriteria: ["Optional: checkpoint LSN recovery bound"],
+                      detectedMisconceptions: [],
+                      manipulationSignals: [],
+                      explanation: "Solid Band 3 response; optional Band 4 extension omitted.",
+                    }),
+                  },
+                ],
+              },
+              finishReason: "STOP",
+            },
+          ],
+          usageMetadata: { promptTokenCount: 460, candidatesTokenCount: 110, totalTokenCount: 570, cachedContentTokenCount: 0 },
+          modelVersion: "gemini-3.5-flash-lite",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+
+    const v3App = createDashboardServer({
+      port: 0,
+      storePath: join(dir, "jobs.json"),
+      minIntervalMs: 0,
+      modelOverride: createGoogleGenerativeAI({ apiKey: "mock-v3", fetch: v3Fetch })("gemini-3.5-flash-lite"),
+      quietLogs: true,
+    });
+    const { url } = await v3App.start();
+    activeStops.push(() => v3App.stop());
+
+    const health = (await (await fetch(`${url}/api/health`)).json()) as { supportedProfiles: string[] };
+    expect(health.supportedProfiles).toContain("vnext3");
+
+    const v3Summary = (await (await fetch(`${url}/api/vnext3-validation`)).json()) as {
+      phase: string;
+      arms: { vnext2_flash_lite: unknown; vnext3_flash_lite: unknown };
+    };
+    expect(v3Summary.phase).toBe("S8.6B-VNext2VsVNext3Comparison");
+
+    const notes = (await (await fetch(`${url}/api/adjudication-notes`)).json()) as {
+      reviewProvenance: { humanVerified: boolean };
+      items: unknown[];
+    };
+    expect(notes.reviewProvenance.humanVerified).toBe(false);
+    expect(notes.items.length).toBeGreaterThan(0);
+
+    const created = (await (
+      await fetch(`${url}/api/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: "dash-vnext3-1",
+          profile: "vnext3",
+          questionMode: "preset",
+          questionId: evidence.questions.vnext3[2]!.id,
+          answer: "Log records hit disk ahead of data pages so crash recovery can REDO and UNDO cleanly.",
+        }),
+      })
+    ).json()) as { job: { jobId: string; profile: string } };
+    expect(created.job.profile).toBe("vnext3");
+
+    type PolledVNext3Job = { state: string; provisionalScore: number | null; vnext2Assessment?: { criterionAssessments: unknown[] } };
+    let finalJob: PolledVNext3Job | null = null;
+    for (let i = 0; i < 30; i++) {
+      const polled = (await (await fetch(`${url}/api/jobs/${created.job.jobId}`)).json()) as { job: PolledVNext3Job | null };
+      if (polled.job?.state === "awaiting_review") {
+        finalJob = polled.job;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    expect(finalJob?.state).toBe("awaiting_review");
+    expect(finalJob?.provisionalScore).toBe(3);
+    expect(requestBodies[0]).toContain("VNext.3 structured criterion roles:");
+    expect(requestBodies[0]).toContain("Score-band required criteria / alternative groups:");
+  });
 });
 

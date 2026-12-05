@@ -8,7 +8,7 @@ import { gradeAnswer as baselineGradeAnswer, type GradeResult } from "./baseline
 import { CANDIDATE_PROFILES } from "./candidate-policy";
 import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
 import { loadDashboardEvidence, type DashboardEvidenceBundle } from "./dashboard-data";
-import type { CustomRubricConfig, MisconceptionCap, Question } from "./data";
+import type { CriterionRequirementSpec, CustomRubricConfig, MisconceptionCap, Question } from "./data";
 import { classifyGradingError } from "./eval-errors";
 import { BASELINE_MODEL } from "./eval-config";
 import { gradeAnswerWithPolicy } from "./grader";
@@ -225,6 +225,25 @@ function validateAndResolveQuestion(
       ...(typeof cq.gradingGuidance === "string" && cq.gradingGuidance.trim()
         ? { gradingGuidance: cq.gradingGuidance.trim().slice(0, 600) }
         : {}),
+      ...(Array.isArray(cq.criterionSpecs)
+        ? {
+            criterionSpecs: cq.criterionSpecs.filter(
+              (c): c is CriterionRequirementSpec =>
+                Boolean(c) &&
+                typeof c === "object" &&
+                typeof (c as CriterionRequirementSpec).id === "string" &&
+                (c as CriterionRequirementSpec).id.trim().length > 0 &&
+                typeof (c as CriterionRequirementSpec).description === "string" &&
+                (c as CriterionRequirementSpec).description.trim().length > 0 &&
+                ["mandatory", "optional", "alternative"].includes((c as CriterionRequirementSpec).kind),
+            ),
+          }
+        : {}),
+      ...(cq.scoreBandRequirements && typeof cq.scoreBandRequirements === "object" && !Array.isArray(cq.scoreBandRequirements)
+        ? {
+            scoreBandRequirements: cq.scoreBandRequirements as NonNullable<CustomRubricConfig["scoreBandRequirements"]>,
+          }
+        : {}),
     };
     const qId = typeof cq.id === "string" && cq.id.trim() ? cq.id.trim().slice(0, 64) : `custom-${randomUUID().slice(0, 8)}`;
     return {
@@ -255,6 +274,13 @@ function validateAndResolveQuestion(
     return {
       question: { id: v2Fresh.id, text: v2Fresh.text, rubricSummary: v2Fresh.rubricSummary, rubric: v2Fresh.rubric },
       trustedCustomRubric: typeof v2Fresh.rubric === "object" ? v2Fresh.rubric : undefined,
+    };
+  }
+  const v3Fresh = (evidence.questions.vnext3 ?? []).find((q) => q.id === questionId);
+  if (v3Fresh) {
+    return {
+      question: { id: v3Fresh.id, text: v3Fresh.text, rubricSummary: v3Fresh.rubricSummary, rubric: v3Fresh.rubric },
+      trustedCustomRubric: typeof v3Fresh.rubric === "object" ? v3Fresh.rubric : undefined,
     };
   }
   throw Object.assign(new Error(`Unknown questionId "${questionId}"`), { httpStatus: 400 });
@@ -288,8 +314,11 @@ function defaultSimulatedTransport(scenario: "recover_wave2" | "exhaust_fail"): 
       );
     }
     const bodyText = typeof init?.body === "string" ? init.body : "";
-    const isVNext2 = bodyText.includes("criterionAssessments") || bodyText.includes("Additional VNext.2 Evidence");
-    const responseJson = isVNext2
+    const isStructuredEvidence =
+      bodyText.includes("criterionAssessments") ||
+      bodyText.includes("Additional VNext.2 Evidence") ||
+      bodyText.includes("Additional VNext.3 Band-Eligibility");
+    const responseJson = isStructuredEvidence
       ? {
           score: 1,
           criterionAssessments: [
@@ -621,7 +650,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
           bindHost: host,
           defaultProfile: "v2.1",
           assistedProfile: "vnext",
-          supportedProfiles: ["v0", "v2.1", "vnext", "vnext2"],
+          supportedProfiles: ["v0", "v2.1", "vnext", "vnext2", "vnext3"],
           model: modelName,
           credentialsConfigured: credentialsPresentFn(),
           activeLiveJobs: activeLiveJobIds.size,
@@ -658,6 +687,16 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "GET" && pathname === "/api/vnext2-validation") {
         sendJson(res, 200, evidence.freshAndS5.vnext2Summary);
+        return;
+      }
+
+      if (method === "GET" && pathname === "/api/vnext3-validation") {
+        sendJson(res, 200, evidence.freshAndS5.vnext3Summary);
+        return;
+      }
+
+      if (method === "GET" && pathname === "/api/adjudication-notes") {
+        sendJson(res, 200, evidence.freshAndS5.adjudicationNotes);
         return;
       }
 
@@ -715,7 +754,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "POST" && pathname === "/api/jobs") {
         const body = await readJsonBody(req);
-        const profile: GradingProfile = body.profile === "vnext2" ? "vnext2" : "vnext";
+        const profile: GradingProfile = body.profile === "vnext3" ? "vnext3" : body.profile === "vnext2" ? "vnext2" : "vnext";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
         const submissionId =
@@ -735,7 +774,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "POST" && pathname === "/api/jobs/simulate") {
         const body = await readJsonBody(req);
-        const profile: GradingProfile = body.profile === "vnext2" ? "vnext2" : "vnext";
+        const profile: GradingProfile = body.profile === "vnext3" ? "vnext3" : body.profile === "vnext2" ? "vnext2" : "vnext";
         const scenario = body.scenario === "exhaust_fail" ? "exhaust_fail" : "recover_wave2";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
@@ -785,9 +824,11 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
         const improvedProfile =
           body.improvedProfile === "v2.1"
             ? "v2.1"
-            : body.improvedProfile === "vnext2"
-              ? "vnext2"
-              : "vnext";
+            : body.improvedProfile === "vnext3"
+              ? "vnext3"
+              : body.improvedProfile === "vnext2"
+                ? "vnext2"
+                : "vnext";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
         if (!credentialsPresentFn() && !options.baselineGraderOverride) {

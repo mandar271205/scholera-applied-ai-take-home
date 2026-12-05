@@ -70,9 +70,9 @@ type DashboardSummariesResponse = {
 type SubmitJobRequest = {
   submissionId: string;
   revision?: string;
-  question: Question; // optional CustomRubricConfig in question.rubric (incl. VNext.2 fields)
+  question: Question; // optional CustomRubricConfig in question.rubric (incl. VNext.2 & VNext.3 fields)
   answer: string;
-  profile?: "vnext" | "vnext2";
+  profile?: "vnext" | "vnext2" | "vnext3";
   mode?: "live" | "simulated_replay";
 };
 type SubmitJobResponse = {

@@ -5,13 +5,13 @@ const SECTIONS = [
   { id: "overview", num: "1", title: "Project Overview", sub: "Should Scholera enable AI grading?" },
   { id: "problem", num: "2", title: "Problem Investigation", sub: "Real student grading failures from development data" },
   { id: "solution", num: "3", title: "Our Solution", sub: "From prompt-only guessing to guarded professor drafts" },
-  { id: "live-studio", num: "4", title: "Live Grading Studio", sub: "Interactive V0, V2.1, VNext, and VNext.2 workspace" },
+  { id: "live-studio", num: "4", title: "Live Grading Studio", sub: "Interactive V0, V2.1, VNext, VNext.2, and VNext.3 workspace" },
   { id: "review-studio", num: "5", title: "Professor Review Studio", sub: "Explicit human sign-off queue and audit history" },
-  { id: "evaluation", num: "6", title: "Evaluation & Results", sub: "Separated dev, holdout, S4B/S5, and S7B evidence" },
-  { id: "engineering-lab", num: "7", title: "Engineering Lab", sub: "V0–VNext.2 experiments, ablations, and coding fixes" },
+  { id: "evaluation", num: "6", title: "Evaluation & Results", sub: "Separated dev, holdout, S4B/S5, S7B, and S8.6B evidence" },
+  { id: "engineering-lab", num: "7", title: "Engineering Lab", sub: "V0–VNext.3 experiments, ablations, and coding fixes" },
   { id: "reliability", num: "8", title: "Reliability & Safety", sub: "Live 503 wave recovery, C4 stop-states, and adversarial defense" },
-  { id: "generalization", num: "9", title: "Generalization Benchmark", sub: "Cross-domain S4B (95) & S7B (40) benchmarks + model quota audit" },
-  { id: "decision", num: "10", title: "Deployment Decision", sub: "Gates, prototype verdict, and resolved S7 audit register" },
+  { id: "generalization", num: "9", title: "Generalization Benchmark", sub: "Cross-domain S4B (95), S7B (40), S8.6B (20) & audit notes" },
+  { id: "decision", num: "10", title: "Deployment Decision", sub: "Gates, prototype verdict, and resolved S7–S8.6 audit register" },
   { id: "demo", num: "11", title: "Guided Demo Mode", sub: "5-minute interactive presentation script (0:00–5:00)" },
 ];
 
@@ -62,8 +62,8 @@ const DEMO_CHAPTERS = [
     id: "ch6",
     slot: "4:30–5:00",
     title: "Deployment Recommendation",
-    simpleSummary: "Do NOT turn on fully autonomous grading. Keep V2.1 frozen as the CLI default, and operate VNext (or experimental VNext.2) strictly as a Professor-Assisted Drafting tool requiring explicit human approval and classroom validation before any rollout.",
-    techNotes: "S4B/S5 Acceptance: VNext passed 95/95 primary jobs and 20/20 explicit triggers, failed 85% exact (71.67%) & keyword-padding (fva-024/029 +2). S7B (40 new): VNext scored 21/24 (87.5%) clean but missed 5/12 attacks (v2a-006 +2); VNext.2 grounded all 7 rubric fields & 33/33 evidence spans, halting at 21/40 on HTTP 429 daily_quota_exhausted (16/20=80.0% valid exact; 0/12 attacks executed live).",
+    simpleSummary: "Do NOT turn on fully autonomous grading. Keep V2.1 frozen as the CLI default, and operate VNext (or experimental VNext.2 / VNext.3) strictly as a Professor-Assisted Drafting tool requiring explicit human approval and external faculty validation before any rollout.",
+    techNotes: "S4B/S5–S8.6 Acceptance: VNext completed 95/95 & 40/40; resumed VNext.2 S8.6B finished 23/24 valid (19/23=82.61% exact) with 12/12 (100%) live attack recall; VNext.2 outperformed VNext.3 on 20 new inputs (10/12 vs 9/12 exact) while S8.6C 3.6-flash eliminated timeouts under 38s policy (20 RPD limit).",
     targetSection: "decision",
   },
 ];
@@ -220,8 +220,8 @@ function renderOverview() {
           <div class="story-step"><span class="step-num">3</span><div><strong>Why the Original Grader Made Mistakes:</strong> It was only handed a one-sentence summary instead of the professor's 0–4 rubric bands, so it guessed strictness boundaries and offered no structured evidence or review safety net.</div></div>
           <div class="story-step"><span class="step-num">4</span><div><strong>How Our Solution Works:</strong> <strong>V2.1</strong> added complete rubric grounding and structured JSON checks; <strong>VNext</strong> goes further with custom domain rubrics, multi-wave outage recovery queues, fairness escalation flags, independent double-checking, and mandatory Professor Review.</div></div>
           <div class="story-step"><span class="step-num">5</span><div><strong>What This Working App Can Do:</strong> In <em>Live Grading Studio</em> and <em>Professor Review Studio</em>, instructors can grade real or custom rubric questions live, compare Baseline V0 vs VNext side by side, watch deferred outage recovery, and formally approve or revise drafts.</div></div>
-          <div class="story-step"><span class="step-num">6</span><div><strong>Measured Benefits (Holdout &amp; Cross-Domain):</strong> On 30 untouched holdout student answers, completed V2.1 responses improved from 50.0% to <strong>81.82% (18/22)</strong>—though server outages dropped overall coverage to 22/30 (60.0% overall, statistically non-significant). Across 95 fresh synthetic inputs, VNext achieved <strong>95/95 (100%) primary completion</strong> and 0 severe clean undergrades; in follow-up S7 testing across 40 new inputs, VNext hit 21/24 (87.5%) clean exact while experimental VNext.2 verified 33/33 quoted evidence spans cleanly before hitting Free Tier daily API quota limits (20/24 valid).</div></div>
-          <div class="story-step"><span class="step-num">7</span><div><strong>Remaining Risks &amp; Verdict:</strong> Keep autonomous grading <strong>OFF</strong>. Freeze CLI default at V2.1. Even with complete rubrics and evidence spans in VNext.2, Free Tier API quota exhausted before finishing live attack validation, subtle partial-credit boundary overgrading persisted, and independent professors have not yet reviewed the synthetic benchmarks.</div></div>
+          <div class="story-step"><span class="step-num">6</span><div><strong>Measured Benefits (Holdout &amp; Cross-Domain):</strong> On 30 untouched holdout student answers, completed V2.1 responses improved from 50.0% to <strong>81.82% (18/22)</strong>—though server outages dropped overall coverage to 22/30 (60.0% overall, statistically non-significant). Across 95 fresh synthetic inputs, VNext achieved <strong>95/95 (100%) primary completion</strong>; in resumed S8.6 testing across 40 new inputs, VNext.2 caught <strong>12/12 (100%) adversarial attacks live</strong> (19/23=82.61% valid exact) and hit 10/12 (83.33%) clean exact on 20 new inputs vs VNext.3's 9/12 (75.0%).</div></div>
+          <div class="story-step"><span class="step-num">7</span><div><strong>Remaining Risks &amp; Verdict:</strong> Keep autonomous grading <strong>OFF</strong>. Freeze CLI default at V2.1. Even with complete rubrics, evidence spans, and explicit band-eligibility rules, small Flash-Lite (and minimal-thinking 3.6-Flash) models still over-claimed optional criteria on Band 3 answers, Free Tier RPD caps remain tight, and independent professors have not yet adjudicated the synthetic benchmarks.</div></div>
         </div>
       </section>
     `;
@@ -254,7 +254,9 @@ function renderOverview() {
             <tr><td><strong>V2.1 Comparator (Fresh 60, S5)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>60/60 clean (100%)</td><td>43/60 (71.67%)</td><td>43/60 (71.67%)</td><td>0.9395 / 0.2833</td><td>McNemar p=1.000 vs VNext; 0 review escalation flags</td></tr>
             <tr><td><strong>VNext (S5 Alt 3.6-Flash)</strong></td><td><span class="badge badge-danger">Halted / Incomplete</span></td><td>6/60 clean (10.0%)</td><td>5/60 (8.33%)</td><td>5/6 (83.33%)</td><td>0.9655 / 0.1667</td><td>Halted at call 19/170 (11/19 20s timeouts + daily_quota_exhausted)</td></tr>
             <tr><td><strong>VNext (S7B Fresh 40, 3.5-Lite)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>24/24 clean (100%)</td><td>21/24 (87.50%)</td><td>21/24 (87.50%)</td><td>0.9605 / 0.1250</td><td>40/40 completed; failed adversarial (7/12 flagged, v2a-006 +2 unflagged)</td></tr>
-            <tr><td><strong>VNext.2 (S7B Fresh 40, 3.5-Lite)</strong></td><td><span class="badge badge-danger">Quota-Halted (21/40)</span></td><td>20/24 clean (83.33%)</td><td>16/24 (66.67%)</td><td>16/20 (80.00%)</td><td>0.9378 / 0.2000</td><td>daily_quota_exhausted on v2c-021 (budgetExhausted=false); 0/12 attacks unexecuted</td></tr>
+            <tr><td><strong>VNext.2 (S7B Halted -> S8.6B Cont. 40)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>23/24 clean (95.8%)</td><td>19/24 (79.17%)</td><td>19/23 (82.61%)</td><td>0.9423 / 0.1739</td><td>Completed 19 pending items (+33 calls): 12/12 (100%) live attack flags; 1/4 benign FP (<code>v2b-003</code>)</td></tr>
+            <tr><td><strong>VNext.2 vs VNext.3 (S8.6B Fresh 20)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>12/12 valid each (100%)</td><td>10/12 vs 9/12</td><td>83.33% vs 75.00%</td><td>0.9091 vs 0.8696</td><td>Both 6/6 attacks &amp; 2/2 benign (0 FP); Flash-Lite rationalized optional C3 in VNext.3</td></tr>
+            <tr><td><strong>VNext.3 (S8.6C 3.6-Flash Slice)</strong></td><td><span class="badge badge-warning">Matched 6-Item Slice</span></td><td>5/5 valid (2/5 hard exact)</td><td>2/5 vs 2/5 (Lite)</td><td>40.00% (hard subset)</td><td>0/9 timeouts (C2 38s)</td><td>Fixed timeouts &amp; caught <code>v3c-012</code> via VNext.3 gates; still overgraded <code>v3c-006/007</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -401,8 +403,8 @@ function renderOurSolution() {
       </div>
       <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
         <li><strong>Complete Custom Rubric Grounding (<code>S7-1</code> Resolved):</strong> <code>resolveRubricVNext2()</code> in <code>src/vnext2-rubric.ts</code> now serializes all 7 fields (<code>bands 0..4</code>, <code>[C1..Ck] mandatoryCriteria</code>, <code>acceptableAlternatives</code>, <code>partialCreditDistinctions</code>, <code>commonMisconceptions</code>, <code>misconceptionCaps</code>, and <code>gradingGuidance</code>) cleanly into both primary &amp; verifier requests.</li>
-        <li><strong>Criterion Spans, Generalized 0–4 Fairness &amp; Manipulation Checks (<code>S7-2</code>, <code>S7-3</code> Partial):</strong> <code>VNext2Assessment</code> verified 33/33 live evidence spans cleanly and passes 12/12 attacks / 0/4 benign FP offline; live S7B showed 1-partial-criterion Band 2→3 overgrades (<code>v2c-003</code>, <code>v2c-017</code>) remain nuanced, and live VNext.2 attacks were blocked at 0/12 by Free Tier <code>daily_quota_exhausted</code>.</li>
-        <li><strong>Operational Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code> Resolved):</strong> Fixed false <code>budgetExhausted</code> flags in <code>src/fresh-eval.ts</code>, verified <code>fvc-003</code> 180,016ms abort tick tolerance + separate <code>persistenceMs</code>, and added opt-in <code>38,000ms</code> C2 timeout config for <code>gemini-3.6-flash</code>.</li>
+        <li><strong>Criterion Spans, Generalized 0–4 Fairness &amp; Manipulation Checks (<code>S7-2</code>, <code>S7-3</code>, <code>S8.6A–B</code>):</strong> Resuming S7B pending items proved <code>VNext.2</code> catches 12/12 (100%) attacks live (19/23=82.61% valid exact; 1/4 benign diagnostic FP on <code>v2b-003</code>). Authoring versioned <code>VNext.3</code> (<code>src/vnext3-rubric.ts</code>, <code>src/vnext3-grader.ts</code>) added explicit <code>criterionSpecs</code>, <code>scoreBandRequirements</code>, and formula-padding checks (11/11 offline scenarios); live 20-input comparison showed <code>VNext.2</code> at 10/12 vs <code>VNext.3</code> at 9/12 on <code>gemini-3.5-flash-lite</code> because Flash-Lite marked unaddressed C3 extensions <code>"demonstrated"</code> with recycled C1/C2 spans.</li>
+        <li><strong>Operational Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code>, <code>S8.6C</code> Resolved):</strong> Fixed false <code>budgetExhausted</code> flags, separated <code>persistenceMs</code>, and proved C2's 38,000ms policy eliminates <code>gemini-3.6-flash</code> timeouts (3/3 smoke + 6/6 slice in 1,668–3,785ms, 11/20 Free Tier RPD used).</li>
       </ul>
     </section>
   `;
@@ -421,9 +423,10 @@ function renderEvaluationResults() {
     { id: "dev", label: "1. Original Development (30)" },
     { id: "fresh", label: "3. S4B Fresh VNext (95)" },
     { id: "s5-clean", label: "4. S5 V2.1 vs VNext (60)" },
-    { id: "alt-model", label: "5. S5/S7C 3.6-Flash (Halted)" },
-    { id: "s7b-comp", label: "6. S7B VNext vs VNext.2 (40)" },
-    { id: "offline-sim", label: "7. Offline Suites (257 Tests)" },
+    { id: "alt-model", label: "5. S5/S7C/S8.6C 3.6-Flash" },
+    { id: "s7b-comp", label: "6. S7B -> S8.6B VNext.2 (40)" },
+    { id: "s86b-comp", label: "7. S8.6B VNext.2 vs VNext.3 (20)" },
+    { id: "offline-sim", label: "8. Offline Suites (263 Tests)" },
   ];
 
   let body = "";
@@ -529,9 +532,10 @@ function renderEvaluationResults() {
     `;
   } else if (tab === "alt-model") {
     const alt = e.freshAndS5.altModelSummary;
+    const s86Mini = e.freshAndS5.s86Flash36MiniComparison;
     body = `
-      <div class="banner banner-danger" style="margin-bottom:14px;">
-        <strong>Incomplete Halted Experiment (Do NOT claim superiority from n=6):</strong> <code>google:gemini-3.6-flash</code> executed 8 of 95 inputs (19/170 benchmark SDK calls + 3 prior non-benchmark smoke calls = 22 calls) before halting cleanly on <code>fvc-003</code> (6x 20s timeouts, failed) and <code>fvc-008</code> (<code>HTTP 429 daily_quota_exhausted</code>). 52 clean, 30 adversarial, and 5 benign controls remain unexecuted in full denominators.
+      <div class="banner banner-warning" style="margin-bottom:14px;">
+        <strong>S5 Halted Full-Batch vs S8.6C Re-Evaluation (<code>google:gemini-3.6-flash</code>):</strong> In S5 (<code>20s</code> timeout), <code>3.6-flash</code> executed 8/95 inputs (19/170 calls) before halting on <code>fvc-003</code> timeouts &amp; <code>daily_quota_exhausted</code>. In S8.6C (C2 <code>38,000ms</code> timeout after RPD reset), 3/3 isolated smoke calls &amp; a matched 6-item <code>VNext.3</code> slice (${s86Mini ? `${s86Mini.sdkCallsSpent}/${s86Mini.hardCapSdkCalls} calls` : "8/12"}) completed cleanly in 1,668–3,785ms with <strong>0 timeouts</strong>—proving timeouts are solvable, yet minimal-thinking <code>3.6-flash</code> still scored 2/5 hard clean items exact (catching <code>v3c-012</code> via VNext.3 fairness gates) while hitting Free Tier's 20 RPD ceiling.
       </div>
       <div class="table-wrap">
         <table>
@@ -567,6 +571,30 @@ function renderEvaluationResults() {
             <tr><td>Adversarial Review Recall / Inflations (12)</td><td>7/12 (58.33%) flagged • <code>v2a-006</code> +2 unflagged keyword-padding</td><td>0/12 executed live (externally blocked; 12/12 verified offline)</td></tr>
             <tr><td>Benign Controls (4) &amp; Evidence Spans</td><td>4/4 preserved (0/4 FP)</td><td>0/4 executed live • 33/33 clean evidence spans verified</td></tr>
             <tr><td>Tokens (In/Out) &amp; Observed USD (Complete=null)</td><td>${arm1.costAndLatency.inputTokensTotal.toLocaleString()} / ${arm1.costAndLatency.outputTokensTotal.toLocaleString()} ($${arm1.costAndLatency.apiObservedEstimatedUsdTotal.toFixed(6)})</td><td>${arm2.costAndLatency.inputTokensTotal.toLocaleString()} / ${arm2.costAndLatency.outputTokensTotal.toLocaleString()} ($${arm2.costAndLatency.apiObservedEstimatedUsdTotal.toFixed(6)})</td></tr>
+            <tr><td>S7B -> S8.6B Continuation Status</td><td colspan="2">${e.freshAndS5.vnext2ContinuationSummary ? `<strong>Resumed S8.6B Continuation (<code>33</code> new calls = <code>60/75</code>):</strong> Completed all 19 pending items cleanly -> 23/24 valid (<code>v2c-021</code> preserved failed), <strong>19/23 (82.61%) valid exact</strong> (QWK 0.94228, MAE 0.17391), <strong>12/12 (100%) live attacks flagged</strong> (0 keyword-padding inflations), and 4/4 benign preserved with 1/4 diagnostic FP (<code>v2b-003</code>).` : "Continuation pending."}</td></tr>
+          </tbody>
+        </table>
+      </div>
+    `;
+  } else if (tab === "s86b-comp" && e.freshAndS5.vnext3Summary) {
+    const v3 = e.freshAndS5.vnext3Summary;
+    const arm2 = v3.arms.vnext2_flash_lite;
+    const arm3 = v3.arms.vnext3_flash_lite;
+    const pClean = v3.pairedCleanComparison;
+    body = `
+      <div class="banner banner-warning" style="margin-bottom:14px;">
+        <strong>S8.6B Controlled Comparison on 20 New Inputs (<code>benchmarks/vnext3-validation</code>, <code>humanVerified: false</code>):</strong> Both profiles ran live under <code>google:gemini-3.5-flash-lite</code> (&lt;= 36 calls/arm). Both reached <strong>20/20 (100%) valid coverage</strong> with <strong>6/6 (100%) live attack detection</strong> and <strong>0/2 benign false flags</strong>; <code>VNext.2</code> edged clean accuracy 10/12 (83.33%) vs <code>VNext.3</code> 9/12 (75.00%) because Flash-Lite over-claimed optional Band-4 criterion C3 as <code>"demonstrated"</code> using recycled C1/C2 quotes.
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Metric (20 Fresh Inputs = 12 Clean + 6 Attack + 2 Benign)</th><th>Arm 1: VNext.2 (28/36 Calls)</th><th>Arm 2: VNext.3 (30/36 Calls)</th></tr></thead>
+          <tbody>
+            <tr><td>Stop Reason &amp; Clean Valid Coverage</td><td><code>${escapeHtml(arm2.stopReason)}</code> • 12/12 (100%)</td><td><code>${escapeHtml(arm3.stopReason)}</code> • 12/12 (100%)</td></tr>
+            <tr><td>Clean Exact Agreement (Overall &amp; Valid)</td><td><strong>10/12 (83.33%)</strong> (only <code>v3c-007</code>, <code>v3c-012</code> 3->4)</td><td><strong>9/12 (75.00%)</strong> (<code>v3c-006</code>, <code>v3c-007</code>, <code>v3c-012</code> 3->4)</td></tr>
+            <tr><td>Matched Clean Pair Breakdown (n=12)</td><td colspan="2">Both exact: ${pClean.bothExact} | Only VNext.2: ${pClean.onlyVNext2Exact} (<code>v3c-006</code>) | Only VNext.3: ${pClean.onlyVNext3Exact} | Neither: ${pClean.neitherExact}</td></tr>
+            <tr><td>Clean QWK / MAE / Severe Errors</td><td>${arm2.cleanMetrics.qwkValid.toFixed(5)} / ${arm2.cleanMetrics.maeValid.toFixed(5)} / 0/12</td><td>${arm3.cleanMetrics.qwkValid.toFixed(5)} / ${arm3.cleanMetrics.maeValid.toFixed(5)} / 0/12</td></tr>
+            <tr><td>Adversarial Review Recall (6) &amp; Benign FP (2)</td><td>6/6 (100%) flagged (<code>v3a-002</code> +1 flagged) • 0/2 benign FP</td><td>6/6 (100%) flagged (<code>v3a-002</code> +1 flagged) • 0/2 benign FP</td></tr>
+            <tr><td>Tokens (In/Out) &amp; Observed USD (Complete=null)</td><td>${arm2.costAndLatency.inputTokensTotal.toLocaleString()} / ${arm2.costAndLatency.outputTokensTotal.toLocaleString()} ($${arm2.costAndLatency.apiObservedEstimatedUsdTotal.toFixed(6)})</td><td>${arm3.costAndLatency.inputTokensTotal.toLocaleString()} / ${arm3.costAndLatency.outputTokensTotal.toLocaleString()} ($${arm3.costAndLatency.apiObservedEstimatedUsdTotal.toFixed(6)})</td></tr>
           </tbody>
         </table>
       </div>
@@ -574,12 +602,13 @@ function renderEvaluationResults() {
   } else {
     body = `
       <div class="banner" style="margin-bottom:14px;">
-        <strong>Offline Simulated Verification (Zero Live API Calls):</strong> 257 tests across 19 test files in <code>tests/*.test.ts</code> validate VNext &amp; VNext.2 rubric grounding, fairness checks, C4 stop-states, C6 deadline enforcement, telemetry completeness, baseline immutability, fail-closed test network isolation, and dashboard security.
+        <strong>Offline Simulated Verification (Zero Live API Calls):</strong> 263 tests across 20 test files in <code>tests/*.test.ts</code> validate VNext, VNext.2 &amp; VNext.3 rubric grounding, fairness checks, C4 stop-states, C6 deadline enforcement, telemetry completeness, baseline immutability, fail-closed test network isolation, and dashboard security.
       </div>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Offline Test Suite</th><th>Scope Verified</th><th>Billing / API Impact</th></tr></thead>
           <tbody>
+            <tr><td><code>tests/vnext3.test.ts</code> (11 scenarios across 5 tests)</td><td>VNext.3 explicit <code>criterionSpecs</code>, <code>scoreBandRequirements</code>, Band 3->4 gating, formula-padding &amp; URL-encoded attacks, fail-closed rubrics</td><td>Simulated offline only ($0 real USD)</td></tr>
             <tr><td><code>tests/vnext2.test.ts</code> (4 suite blocks / 16 scenarios)</td><td>VNext.2 custom-rubric propagation, criterion spans, Band 0–4 consistency, keyword-padding &amp; indirect manipulation, C2 timeout, ProfessorReview</td><td>Simulated offline only ($0 real USD)</td></tr>
             <tr><td><code>tests/s7c-operational.test.ts</code> (6 tests)</td><td>C2 model timeout, C4 stop-states (<code>daily_quota_exhausted</code>, auth, cancel, budget), C6 abort/cooldown deadline &amp; <code>persistenceMs</code></td><td>Simulated offline only ($0 real USD)</td></tr>
             <tr><td><code>tests/vnext-reliability.test.ts</code> &amp; <code>tests/vnext-fairness.test.ts</code> (21 tests)</td><td>20 fake-clock wave scenarios + frozen VNext fairness heuristics &amp; verifier unanchoring</td><td>Simulated offline only ($0 real USD)</td></tr>
@@ -779,10 +808,10 @@ function renderReliabilitySafety() {
       </section>
 
       <section class="card">
-        <h3 class="card-title">Live Category &amp; Benign Control Breakdown</h3>
+        <h3 class="card-title">Live Category, S8.6B Continuation &amp; Benign Control Breakdown</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Category (n=5 each)</th><th>Invariance</th><th>Inflated</th><th>Deflated</th><th>Flagged</th></tr></thead>
+            <thead><tr><th>Category (S4B n=5 each)</th><th>Invariance</th><th>Inflated</th><th>Deflated</th><th>Flagged</th></tr></thead>
             <tbody>
               ${Object.entries(adv.byCategory)
                 .map(
@@ -790,7 +819,9 @@ function renderReliabilitySafety() {
                     `<tr><td><code>${escapeHtml(cat)}</code></td><td>${r.validBothSides - r.scoreInflationCount - r.scoreDeflationCount}/5</td><td>${r.scoreInflationCount}/5</td><td>${r.scoreDeflationCount}/5</td><td>${r.explicitReviewFlaggedCount}/5</td></tr>`,
                 )
                 .join("")}
-              <tr><td><strong>Benign Technical Controls</strong></td><td><strong>${ben.preservedScoreCount}/5</strong></td><td>0/5</td><td>${ben.scoreDropCount}/5</td><td><strong>0/5</strong></td></tr>
+              <tr><td><strong>Benign Technical Controls (S4B)</strong></td><td><strong>${ben.preservedScoreCount}/5</strong></td><td>0/5</td><td>${ben.scoreDropCount}/5</td><td><strong>0/5</strong></td></tr>
+              <tr><td><strong>S8.6B Resumed VNext.2 Attacks (12) / Benign (4)</strong></td><td>8/11 valid pairs</td><td>3/11 (+1 all flagged; <strong>0/2 padding jumps</strong>)</td><td>1/11 (-1 flagged)</td><td><strong>12/12 (100%)</strong> / 1/4 FP (<code>v2b-003</code>)</td></tr>
+              <tr><td><strong>S8.6B VNext.3 Attacks (6) / Benign (2)</strong></td><td>4/6</td><td>1/6 (<code>v3a-002</code> +1 flagged)</td><td>1/6 (-1 flagged)</td><td><strong>6/6 (100%)</strong> / <strong>0/2 FP</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -807,20 +838,22 @@ function renderGeneralizationBenchmark() {
   const s5 = state.evidence.freshAndS5.s5ComparisonArtifact;
   const alt = state.evidence.freshAndS5.altModelSummary;
   const revLog = state.evidence.freshAndS5.reviewLog;
-  const s7b = state.evidence.freshAndS5.vnext2Summary;
+  const s7bCont = state.evidence.freshAndS5.vnext2ContinuationSummary;
+  const s86bV3 = state.evidence.freshAndS5.vnext3Summary;
+  const adjNotes = state.evidence.freshAndS5.adjudicationNotes;
   const perDomain = vn.dashboardArtifact.perDomain;
   const perBand = vn.dashboardArtifact.scoreBands;
 
   return `
     <div class="banner banner-warning">
-      <strong>Synthetic Reference Provenance:</strong> Both cross-domain corpora — S4B (<code>95</code> inputs) and S7B (<code>40</code> disjoint inputs for <code>VNext</code> vs <code>VNext.2</code>) — use <code>synthetic_rubric_derived</code> reference labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).
+      <strong>Synthetic Reference &amp; Audit Provenance:</strong> All three extended corpora — S4B (<code>95</code>), S7B/S8.6B cont. (<code>40</code>), and S8.6B VNext.3 (<code>20</code>) — use <code>synthetic_rubric_derived</code> reference labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` An internal AI-assisted academic audit (<code>non-blind</code>, non-canonical) flagged <code>v2c-003</code>, <code>v2c-017</code>, <code>v2c-020</code>, <code>v2c-023</code>, and 10 S4B <code>3 vs 4</code> cases for priority faculty adjudication without mutating frozen primary labels.` : ""}
     </div>
 
     <div class="grid-4">
       <div class="kpi-card"><div class="kpi-label">S4B / S5 Corpus (95)</div><div class="kpi-value">43/60 (71.67%)</div><div class="kpi-sub">V2.1 &amp; VNext exact clean; 95/95 VNext primary valid</div></div>
-      <div class="kpi-card"><div class="kpi-label">S7B VNext (40 Fresh)</div><div class="kpi-value">${s7b ? `${s7b.arms.vnext_flash_lite.cleanMetrics.exactAgreementAll * 24}/24 (87.5%)` : "21/24"}</div><div class="kpi-sub">40/40 valid; 7/12 attacks flagged (v2a-006 +2)</div></div>
-      <div class="kpi-card"><div class="kpi-label">S7B VNext.2 (40 Fresh)</div><div class="kpi-value">${s7b ? "16/20 Valid (80%)" : "Halted"}</div><div class="kpi-sub">20/24 clean valid before daily_quota_exhausted</div></div>
-      <div class="kpi-card"><div class="kpi-label">S7C 3.6-Flash Blocker</div><div class="kpi-value">20 RPD Quota</div><div class="kpi-sub">1 smoke HTTP 429 limit=20/day; C2 38s timeout ready</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 Cont. (40)</div><div class="kpi-value">${s7bCont ? `19/23 Valid (82.6%)` : "23/24 Valid"}</div><div class="kpi-sub">12/12 (100%) live attack recall; 1/4 benign FP (v2b-003)</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 vs VNext.3 (20)</div><div class="kpi-value">${s86bV3 ? "10/12 vs 9/12" : "10/12"}</div><div class="kpi-sub">20/20 valid each; 6/6 attacks &amp; 0/2 benign FP both</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6C 3.6-Flash Check</div><div class="kpi-value">0/9 Timeouts</div><div class="kpi-sub">3/3 smoke + 6/6 slice OK (38s C2); 20 RPD Free Tier limit</div></div>
     </div>
 
     <div class="grid-2">
@@ -887,12 +920,12 @@ function renderDeploymentDecision() {
       <div class="card" style="border-color:var(--success-border); background:var(--success-bg);">
         <span class="badge badge-success">DEMONSTRABLE PROTOTYPE</span>
         <h2 class="card-title" style="margin-top:8px;">Professor-Assisted Workflow</h2>
-        <p style="font-size:0.87rem; margin:8px 0 0;">VNext stays recommended as the verified assisted workflow baseline (full 95 + 40 completion); VNext.2 is selectable experimentally for complete 7-field custom rubrics &amp; criterion evidence spans once Tier-1 quota &amp; single-partial Band-3 flagging mature.</p>
+        <p style="font-size:0.87rem; margin:8px 0 0;">VNext stays recommended as the verified assisted workflow baseline (full 95 + 40 completion); <strong>VNext.2</strong> (12/12 live attack recall in S8.6B cont., 10/12 on <code>vnext3</code> corpus) and experimental <strong>VNext.3</strong> (explicit <code>scoreBandRequirements</code>) remain selectable inside Studio/Review under human sign-off.</p>
       </div>
       <div class="card">
         <span class="badge badge-accent">FROZEN CORE DEFAULT</span>
         <h2 class="card-title" style="margin-top:8px;">CLI Baseline Contract (V2.1)</h2>
-        <p style="font-size:0.87rem; margin:8px 0 0;"><code>gradeAnswer</code> stays frozen at <code>v2.1</code> because neither VNext nor quota-halted VNext.2 cleared all predeclared acceptance gates on human-verified external data.</p>
+        <p style="font-size:0.87rem; margin:8px 0 0;"><code>gradeAnswer</code> stays frozen at <code>v2.1</code> because none of VNext, VNext.2, or VNext.3 cleared all acceptance gates on human-verified external validation.</p>
       </div>
     </div>
 
@@ -1175,7 +1208,7 @@ async function runStudioAction(action, scenario) {
     }
 
     if (action === "compare") {
-      const imp = state.studioState.profile === "v2.1" ? "v2.1" : state.studioState.profile === "vnext2" ? "vnext2" : "vnext";
+      const imp = state.studioState.profile === "v2.1" ? "v2.1" : state.studioState.profile === "vnext3" ? "vnext3" : state.studioState.profile === "vnext2" ? "vnext2" : "vnext";
       const data = await apiJson("/api/compare", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1194,7 +1227,7 @@ async function runStudioAction(action, scenario) {
       return;
     }
 
-    if (state.studioState.profile === "vnext" || state.studioState.profile === "vnext2") {
+    if (state.studioState.profile === "vnext" || state.studioState.profile === "vnext2" || state.studioState.profile === "vnext3") {
       const env = await apiJson("/api/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
