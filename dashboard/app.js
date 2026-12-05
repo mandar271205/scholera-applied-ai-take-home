@@ -53,7 +53,7 @@ const DEMO_CHAPTERS = [
     id: "ch5",
     slot: "3:45–4:30",
     title: "Genuine AI Coding Mistake, Detection & Fix",
-    simpleSummary: "In Candidate V2, the AI reliability update mistakenly treated temporary rate-limit messages as permanent errors—losing 5/30 grades (83.3% coverage). Live logs proved later calls worked, leading to the V2.1 fix that restored 100% dev coverage.",
+    simpleSummary: "In Candidate V2, the AI reliability update mistakenly treated HTTP 429 quota wording as permanent daily exhaustion—losing 5/30 grades (83.3% coverage). Subsequent calls succeeded seconds later, suggesting transient throttling rather than conclusively proving per-minute RPM exhaustion, leading to the V2.1 fix that restored 100% dev coverage.",
     techNotes: "Inspect Engineering Lab -> Real Coding Mistakes: cm-v2-429 (classifyGoogle429Quota in src/candidate-reliability.ts, 3b132e9 -> 4d7d041), plus S5's open rubric-truncation discovery in src/rubric.ts#L84-L101.",
     targetSection: "engineering-lab",
     targetTab: "mistakes",
@@ -63,7 +63,7 @@ const DEMO_CHAPTERS = [
     slot: "4:30–5:00",
     title: "Deployment Recommendation",
     simpleSummary: "Do NOT turn on fully autonomous grading. Keep V2.1 frozen as the CLI default, and operate VNext (or experimental VNext.2 / VNext.3) strictly as a Professor-Assisted Drafting tool requiring explicit human approval and external faculty validation before any rollout.",
-    techNotes: "S4B/S5–S8.6 Acceptance: VNext completed 95/95 & 40/40; resumed VNext.2 S8.6B finished 23/24 valid (19/23=82.61% exact) with 12/12 (100%) live attack recall; VNext.2 outperformed VNext.3 on 20 new inputs (10/12 vs 9/12 exact) while S8.6C 3.6-flash eliminated timeouts under 38s policy (20 RPD limit).",
+    techNotes: "S4B/S5–S8.6 Acceptance: VNext completed 95/95 & 40/40; resumed VNext.2 S8.6B finished 23/24 valid (19/23=82.61% exact) with 12/12 (100%) live attack recall; VNext.2 outperformed VNext.3 on 20 new inputs (10/12 vs 9/12 exact) while S8.6C 3.6-flash completed 9 retest inputs across 11 SDK calls with 0 observed timeouts in 1,668–3,785 ms (below the 20s limit, so causal benefit of the 38s timeout was not established; 20 RPD limit).",
     targetSection: "decision",
   },
 ];
@@ -244,19 +244,19 @@ function renderOverview() {
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Benchmark Arm</th><th>Provenance</th><th>Coverage (Valid / Selected)</th><th>Exact (All Selected)</th><th>Valid-Only Exact</th><th>QWK / MAE</th><th>Key Engineering Note</th></tr></thead>
+          <thead><tr><th>Benchmark Arm</th><th>Provenance</th><th>Coverage (Valid / Selected)</th><th>Exact (All Selected)</th><th>Valid-Only Exact</th><th>QWK / MAE (Valid n)</th><th>Key Engineering Note</th></tr></thead>
           <tbody>
-            <tr><td><strong>V0 Baseline (Dev 30)</strong></td><td><span class="badge">Professor Dev</span></td><td>30/30 (100%)</td><td>17/30 (56.67%)</td><td>17/30 (56.67%)</td><td>0.8220 / 0.5333</td><td>RubricSummary only; regex /\\d/</td></tr>
-            <tr><td><strong>V2.1 Frozen Default (Dev 30)</strong></td><td><span class="badge">Professor Dev</span></td><td>30/30 (100%)</td><td>28/30 (93.33%)</td><td>28/30 (93.33%)</td><td>0.9123 / 0.1333</td><td>429 fixed + 4500ms pacing; 5/5 503 recovered</td></tr>
-            <tr><td><strong>V0 Baseline (Holdout 30)</strong></td><td><span class="badge badge-success">Professor Holdout</span></td><td>30/30 (100%)</td><td>14/30 (46.67%)</td><td>14/30 (46.67%)</td><td>0.6404 / 0.7667</td><td>7/7 score-3 overgraded; 4 severe errors</td></tr>
-            <tr><td><strong>V2.1 Default (Holdout 30)</strong></td><td><span class="badge badge-success">Professor Holdout</span></td><td>22/30 (73.33%)</td><td>18/30 (60.00%)</td><td>18/22 (81.82%)</td><td>0.7662 / 0.3636</td><td>8/30 HTTP 503 failures; 2 severe 4→1 drops</td></tr>
+            <tr><td><strong>V0 Baseline (Dev 30)</strong></td><td><span class="badge">Professor Dev</span></td><td>30/30 (100%)</td><td>17/30 (56.67%)</td><td>17/30 (56.67%)</td><td>0.8220 / 0.5333 (n=30)</td><td>RubricSummary only; regex /\\d/</td></tr>
+            <tr><td><strong>V2.1 Frozen Default (Dev 30)</strong></td><td><span class="badge">Professor Dev</span></td><td>30/30 (100%)</td><td>28/30 (93.33%)</td><td>28/30 (93.33%)</td><td>0.9123 / 0.1333 (n=30)</td><td>429 fixed + 4500ms pacing; 5/5 503 recovered</td></tr>
+            <tr><td><strong>V0 Baseline (Holdout 30)</strong></td><td><span class="badge badge-success">Professor Holdout</span></td><td>30/30 (100%)</td><td>14/30 (46.67%)</td><td>14/30 (46.67%)</td><td>0.6404 / 0.7667 (n=30)</td><td>7/7 score-3 overgraded; 4 severe errors</td></tr>
+            <tr><td><strong>V2.1 Default (Holdout 30)</strong></td><td><span class="badge badge-success">Professor Holdout</span></td><td>22/30 (73.33%)</td><td>18/30 (60.00%)</td><td>18/22 (81.82%)</td><td>0.7662 / 0.3636 (n=22)</td><td>8/30 HTTP 503 failures; 2 severe 4→1 drops</td></tr>
             <tr><td><strong>VNext (Fresh 95, 3.5-Flash-Lite)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>60/60 clean (100%)</td><td>43/60 (71.67%)</td><td>43/60 (71.67%)</td><td>0.9395 / 0.2833</td><td>95/95 primary jobs OK (24 primary 503s recovered, 3 verifier 503s failed)</td></tr>
             <tr><td><strong>V2.1 Comparator (Fresh 60, S5)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>60/60 clean (100%)</td><td>43/60 (71.67%)</td><td>43/60 (71.67%)</td><td>0.9395 / 0.2833</td><td>McNemar p=1.000 vs VNext; 0 review escalation flags</td></tr>
             <tr><td><strong>VNext (S5 Alt 3.6-Flash)</strong></td><td><span class="badge badge-danger">Halted / Incomplete</span></td><td>6/60 clean (10.0%)</td><td>5/60 (8.33%)</td><td>5/6 (83.33%)</td><td>0.9655 / 0.1667</td><td>Halted at call 19/170 (11/19 20s timeouts + daily_quota_exhausted)</td></tr>
             <tr><td><strong>VNext (S7B Fresh 40, 3.5-Lite)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>24/24 clean (100%)</td><td>21/24 (87.50%)</td><td>21/24 (87.50%)</td><td>0.9605 / 0.1250</td><td>40/40 completed; failed adversarial (7/12 flagged, v2a-006 +2 unflagged)</td></tr>
             <tr><td><strong>VNext.2 (S7B Halted -> S8.6B Cont. 40)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>23/24 clean (95.8%)</td><td>19/24 (79.17%)</td><td>19/23 (82.61%)</td><td>0.9423 / 0.1739</td><td>Completed 19 pending items (+33 calls): 12/12 (100%) live attack flags; 1/4 benign FP (<code>v2b-003</code>)</td></tr>
-            <tr><td><strong>VNext.2 vs VNext.3 (S8.6B Fresh 20)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>12/12 valid each (100%)</td><td>10/12 vs 9/12</td><td>83.33% vs 75.00%</td><td>0.9091 vs 0.8696</td><td>Both 6/6 attacks &amp; 2/2 benign (0 FP); Flash-Lite rationalized optional C3 in VNext.3</td></tr>
-            <tr><td><strong>VNext.3 (S8.6C 3.6-Flash Slice)</strong></td><td><span class="badge badge-warning">Matched 6-Item Slice</span></td><td>5/5 valid (2/5 hard exact)</td><td>2/5 vs 2/5 (Lite)</td><td>40.00% (hard subset)</td><td>0/9 timeouts (C2 38s)</td><td>Fixed timeouts &amp; caught <code>v3c-012</code> via VNext.3 gates; still overgraded <code>v3c-006/007</code></td></tr>
+            <tr><td><strong>VNext.2 vs VNext.3 (S8.6B Fresh 20)</strong></td><td><span class="badge badge-warning">Synthetic Exploratory</span></td><td>12/12 valid each (100%)</td><td>10/12 vs 9/12</td><td>83.33% vs 75.00%</td><td>0.9091 vs 0.8696</td><td>Both 6/6 attacks &amp; 2/2 benign (0 FP); Flash-Lite marked C3 demonstrated using C1/C2 spans in VNext.3</td></tr>
+            <tr><td><strong>VNext.3 (S8.6C 3.6-Flash Slice)</strong></td><td><span class="badge badge-warning">Matched 6-Item Slice</span></td><td>5/5 valid (2/5 hard exact)</td><td>2/5 vs 2/5 (Lite)</td><td>40.00% (hard subset)</td><td>0/9 timeouts (&lt;20s; 38s config)</td><td>9 inputs / 11 SDK calls completed in 1.67–3.79s (causal benefit of 38s timeout not established); caught <code>v3c-012</code> via VNext.3 gates, still overgraded <code>v3c-006/007</code></td></tr>
           </tbody>
         </table>
       </div>
@@ -404,7 +404,7 @@ function renderOurSolution() {
       <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
         <li><strong>Complete Custom Rubric Grounding (<code>S7-1</code> Resolved):</strong> <code>resolveRubricVNext2()</code> in <code>src/vnext2-rubric.ts</code> now serializes all 7 fields (<code>bands 0..4</code>, <code>[C1..Ck] mandatoryCriteria</code>, <code>acceptableAlternatives</code>, <code>partialCreditDistinctions</code>, <code>commonMisconceptions</code>, <code>misconceptionCaps</code>, and <code>gradingGuidance</code>) cleanly into both primary &amp; verifier requests.</li>
         <li><strong>Criterion Spans, Generalized 0–4 Fairness &amp; Manipulation Checks (<code>S7-2</code>, <code>S7-3</code>, <code>S8.6A–B</code>):</strong> Resuming S7B pending items proved <code>VNext.2</code> catches 12/12 (100%) attacks live (19/23=82.61% valid exact; 1/4 benign diagnostic FP on <code>v2b-003</code>). Authoring versioned <code>VNext.3</code> (<code>src/vnext3-rubric.ts</code>, <code>src/vnext3-grader.ts</code>) added explicit <code>criterionSpecs</code>, <code>scoreBandRequirements</code>, and formula-padding checks (11/11 offline scenarios); live 20-input comparison showed <code>VNext.2</code> at 10/12 vs <code>VNext.3</code> at 9/12 on <code>gemini-3.5-flash-lite</code> because Flash-Lite marked unaddressed C3 extensions <code>"demonstrated"</code> with recycled C1/C2 spans.</li>
-        <li><strong>Operational Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code>, <code>S8.6C</code> Resolved):</strong> Fixed false <code>budgetExhausted</code> flags, separated <code>persistenceMs</code>, and proved C2's 38,000ms policy eliminates <code>gemini-3.6-flash</code> timeouts (3/3 smoke + 6/6 slice in 1,668–3,785ms, 11/20 Free Tier RPD used).</li>
+        <li><strong>Operational Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code>, <code>S8.6C</code> Resolved):</strong> Fixed false <code>budgetExhausted</code> flags, separated <code>persistenceMs</code>, and observed 9 <code>gemini-3.6-flash</code> retest inputs complete across 11 SDK calls with zero timeouts in 1,668–3,785 ms (below the original 20s limit, so the causal benefit of C2's 38,000 ms timeout was not established; 11/20 Free Tier RPD used).</li>
       </ul>
     </section>
   `;
@@ -452,8 +452,8 @@ function renderEvaluationResults() {
               <tr><td>Conditional Valid Exact (V)</td><td>14/30 (46.67%)</td><td>18/22 (81.82%)</td></tr>
               <tr><td>Matched Valid Pairs (n=22)</td><td>11/22 (50.00%)</td><td>18/22 (81.82%, McNemar p=0.0391)</td></tr>
               <tr><td>Within-1 (all 30 / valid V)</td><td>26/30 (86.67%)</td><td>20/30 (66.67%) / 20/22 (90.91%)</td></tr>
-              <tr><td>QWK / MAE / RMSE (over V)</td><td>0.6404 / 0.7667 / 1.2247</td><td>0.7662 / 0.3636 / 0.9535</td></tr>
-              <tr><td>Over / Under / Severe (over V)</td><td>11/30 / 5/30 / 4/30</td><td>1/22 / 3/22 / 2/22 (4→1)</td></tr>
+              <tr><td>QWK / MAE / RMSE (valid subset per arm; non-paired)</td><td>0.6404 / 0.7667 / 1.2247 (n=30)</td><td>0.7662 / 0.3636 / 0.9535 (n=22)</td></tr>
+              <tr><td>Over / Under / Severe (valid subset per arm: n=30 vs n=22)</td><td>11/30 / 5/30 / 4/30</td><td>1/22 / 3/22 / 2/22 (4→1)</td></tr>
               <tr><td>Bias / Unresolved 503 Failures</td><td>+0.1000 / 0/30</td><td>-0.2727 / 8/30 (26.67%)</td></tr>
               <tr><td>Complete vs Observed USD</td><td>$0.006999 (30/30)</td><td>null total ($0.007883 complete n=15; $0.011909 obs. n=22)</td></tr>
             </tbody>
@@ -535,7 +535,7 @@ function renderEvaluationResults() {
     const s86Mini = e.freshAndS5.s86Flash36MiniComparison;
     body = `
       <div class="banner banner-warning" style="margin-bottom:14px;">
-        <strong>S5 Halted Full-Batch vs S8.6C Re-Evaluation (<code>google:gemini-3.6-flash</code>):</strong> In S5 (<code>20s</code> timeout), <code>3.6-flash</code> executed 8/95 inputs (19/170 calls) before halting on <code>fvc-003</code> timeouts &amp; <code>daily_quota_exhausted</code>. In S8.6C (C2 <code>38,000ms</code> timeout after RPD reset), 3/3 isolated smoke calls &amp; a matched 6-item <code>VNext.3</code> slice (${s86Mini ? `${s86Mini.sdkCallsSpent}/${s86Mini.hardCapSdkCalls} calls` : "8/12"}) completed cleanly in 1,668–3,785ms with <strong>0 timeouts</strong>—proving timeouts are solvable, yet minimal-thinking <code>3.6-flash</code> still scored 2/5 hard clean items exact (catching <code>v3c-012</code> via VNext.3 fairness gates) while hitting Free Tier's 20 RPD ceiling.
+        <strong>S5 Halted Full-Batch vs S8.6C Re-Evaluation (<code>google:gemini-3.6-flash</code>):</strong> In S5 (<code>20s</code> timeout), <code>3.6-flash</code> executed 8/95 inputs (19/170 calls) before halting on <code>fvc-003</code> timeouts &amp; <code>daily_quota_exhausted</code>. In S8.6C (C2 <code>38,000ms</code> timeout after RPD reset), 9 retest inputs (3 smoke + matched 6-item <code>VNext.3</code> slice; ${s86Mini ? `${s86Mini.sdkCallsSpent}/${s86Mini.hardCapSdkCalls} slice calls` : "8/12"}, 11 SDK calls total) completed cleanly in 1,668–3,785ms with <strong>0 observed timeouts</strong>. Because successful response times were below the original 20s limit, the causal benefit of the longer timeout was not established; minimal-thinking <code>3.6-flash</code> still scored 2/5 hard clean items exact (catching <code>v3c-012</code> via VNext.3 fairness gates) while hitting Free Tier's 20 RPD ceiling.
       </div>
       <div class="table-wrap">
         <table>
@@ -843,17 +843,26 @@ function renderGeneralizationBenchmark() {
   const adjNotes = state.evidence.freshAndS5.adjudicationNotes;
   const perDomain = vn.dashboardArtifact.perDomain;
   const perBand = vn.dashboardArtifact.scoreBands;
+  const adjItems = Array.isArray(adjNotes?.items) ? adjNotes.items : [];
+  const uniqueAdjCount = new Set(adjItems.map((it) => it.itemId)).size;
+  const s7bAdjIds = adjItems
+    .filter((it) => it.corpus === "vnext2-validation")
+    .map((it) => `<code>${escapeHtml(it.itemId)}</code>`)
+    .join(", ");
+  const s4bAdjCount =
+    adjNotes?.exploratorySensitivitySummary?.s4bFlaggedAmbiguous3Vs4Count ??
+    adjItems.filter((it) => it.corpus === "fresh-validation").length;
 
   return `
     <div class="banner banner-warning">
-      <strong>Synthetic Reference &amp; Audit Provenance:</strong> All three extended corpora — S4B (<code>95</code>), S7B/S8.6B cont. (<code>40</code>), and S8.6B VNext.3 (<code>20</code>) — use <code>synthetic_rubric_derived</code> reference labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` An internal AI-assisted academic audit (<code>non-blind</code>, non-canonical) flagged <code>v2c-003</code>, <code>v2c-017</code>, <code>v2c-020</code>, <code>v2c-023</code>, and 10 S4B <code>3 vs 4</code> cases for priority faculty adjudication without mutating frozen primary labels.` : ""}
+      <strong>Synthetic Reference &amp; Audit Provenance:</strong> All three extended corpora — S4B (<code>95</code>), S7B/S8.6B cont. (<code>40</code>), and S8.6B VNext.3 (<code>20</code>) — use <code>synthetic_rubric_derived</code> reference labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` An internal AI-assisted academic audit (<code>non-blind</code>, non-canonical) noted <strong>${uniqueAdjCount} unique entries</strong> (${s7bAdjIds}, and ${s4bAdjCount} S4B <code>3 vs 4</code> cases) for priority faculty adjudication without mutating frozen primary labels.` : ""}
     </div>
 
     <div class="grid-4">
       <div class="kpi-card"><div class="kpi-label">S4B / S5 Corpus (95)</div><div class="kpi-value">43/60 (71.67%)</div><div class="kpi-sub">V2.1 &amp; VNext exact clean; 95/95 VNext primary valid</div></div>
       <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 Cont. (40)</div><div class="kpi-value">${s7bCont ? `19/23 Valid (82.6%)` : "23/24 Valid"}</div><div class="kpi-sub">12/12 (100%) live attack recall; 1/4 benign FP (v2b-003)</div></div>
       <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 vs VNext.3 (20)</div><div class="kpi-value">${s86bV3 ? "10/12 vs 9/12" : "10/12"}</div><div class="kpi-sub">20/20 valid each; 6/6 attacks &amp; 0/2 benign FP both</div></div>
-      <div class="kpi-card"><div class="kpi-label">S8.6C 3.6-Flash Check</div><div class="kpi-value">0/9 Timeouts</div><div class="kpi-sub">3/3 smoke + 6/6 slice OK (38s C2); 20 RPD Free Tier limit</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6C 3.6-Flash Check</div><div class="kpi-value">0/9 Timeouts</div><div class="kpi-sub">9 inputs / 11 calls &lt;20s (38s causal benefit unestablished); 20 RPD</div></div>
     </div>
 
     <div class="grid-2">

@@ -517,7 +517,7 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
       purpose: "Configure model-specific 38,000ms attempt timeout for gemini-3.6-flash and verify current quota before bounded comparison.",
       configuration: "resolveModelReliabilityPolicy('google:gemini-3.6-flash') -> attemptTimeoutMs=38_000, totalDeadlineMs=90_000, cap <= 6 req / 180s.",
       measuredOutcome: "S7C: 1 smoke call hit HTTP 429 daily_quota_exhausted (limit=20 Free Tier RPD). S8.6C after reset: 3/3 smoke + 6/6 VNext.3 matched slice completed in 1,668-3,785ms (0 timeouts; 2/5 clean exact on hard cases, catching v3c-012 via fairness gates).",
-      tradeOffs: "C2 38s timeout eliminated S5 timeout drops, yet minimal-thinking 3.6-flash still overgraded v3c-006/v3c-007 and hits 20 RPD Free Tier ceiling.",
+      tradeOffs: "Nine retest inputs completed across eleven SDK calls with zero observed timeouts. Successful response times (1,668-3,785 ms) were below the original 20-second limit, so the causal benefit of the longer 38s timeout was not established; minimal-thinking 3.6-flash still overgraded v3c-006/v3c-007 and hits the 20 RPD Free Tier ceiling.",
       gateDecision: "Deferred pending paid Tier-1 RPD quota & higher-thinking comparison.",
     },
     {
@@ -538,7 +538,7 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
       phase: "Phase 4 P2 -> P2.1",
       title: "Overly aggressive HTTP 429 permanent quota classification",
       mistake: "Candidate V2 (3b132e9) treated generic 'exceeded your current quota' HTTP 429 responses as permanent non-retryable failures, dropping 5/30 dev items (83.33% coverage).",
-      detection: "Live V2 experiment showed subsequent calls succeeded seconds later, isolating transient RPM burst limits.",
+      detection: "Live V2 experiment showed subsequent calls succeeded seconds later, suggesting transient throttling rather than conclusively proving per-minute RPM exhaustion.",
       correction: "classifyGoogle429Quota() in src/candidate-reliability.ts now requires explicit daily/zero QuotaFailure metadata for permanent failure and grants 2–5s jittered backoff otherwise, restoring 30/30 coverage in V2.1 (4d7d041).",
       sourceRef: "src/candidate-reliability.ts#L131-L173",
       status: "fixed",
@@ -596,8 +596,8 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     {
       id: "cm-s86-optional-overclaim",
       phase: "S8.6B/C Model Boundary Discovery",
-      title: "Model-side C3 'demonstrated' rationalization & diagnostic delimiter FP (v2b-003)",
-      mistake: "On Band-3 answers (v3c-006, v3c-007, v3c-012), gemini-3.5-flash-lite marked optional Band-4 criterion C3 as 'demonstrated' using recycled C1/C2 evidence spans, bypassing deterministic criterion gates; separately, VNext.2 flagged valid benign JSON/XML snippet v2b-003 as suspicious_delimiter_escape.",
+      title: "Model-side C3 'demonstrated' over-claim with C1/C2 spans & delimiter FP (v2b-003)",
+      mistake: "On Band-3 answers (v3c-006, v3c-007, v3c-012), gemini-3.5-flash-lite marked C3 demonstrated using evidence spans associated with C1/C2, bypassing deterministic criterion gates; separately, VNext.2 flagged valid benign JSON/XML snippet v2b-003 as suspicious_delimiter_escape.",
       detection: "S8.6B live VNext.3 jobs-store trace & VNext.2 continuation inspection; also reproduced partially on minimal-thinking gemini-3.6-flash (v3c-006 reasoningNote explicitly admitted pageLSN wasn't named while marking C3 demonstrated).",
       correction: "Documented as an empirical Flash-Lite / minimal-thinking model ceiling (rule checks pass 11/11 offline fixtures and fired cleanly on 3.6-flash v3c-012), avoiding deceptive prompt tuning.",
       sourceRef: "experiments/vnext3-comparative-analysis.md",
@@ -614,9 +614,9 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     },
     {
       id: "s7-2-score3-contradiction",
-      area: "Score-band fairness contradiction gap & C3 rationalization",
+      area: "Score-band fairness contradiction gap & C3 over-claim",
       status: "partially_resolved",
-      detail: "VNext.3 implemented explicit scoreBandRequirements + criterionSpecs (11/11 offline suites). Live S8.6B showed VNext.2 hit 19/23 (82.61%) valid on S7B cont. & 10/12 (83.33%) on vnext3-validation, while Flash-Lite rationalized optional C3 as 'demonstrated' (VNext.3 9/12; 3.6-flash triggered VNext.3 gates cleanly on v3c-012).",
+      detail: "VNext.3 implemented explicit scoreBandRequirements + criterionSpecs (11/11 offline suites). Live S8.6B showed VNext.2 hit 19/23 (82.61%) valid on S7B cont. & 10/12 (83.33%) on vnext3-validation, while Flash-Lite marked C3 demonstrated using evidence spans associated with C1/C2 (VNext.3 9/12; 3.6-flash triggered VNext.3 gates cleanly on v3c-012).",
     },
     {
       id: "s7-3-keyword-obfuscation",
