@@ -1,0 +1,319 @@
+{
+  "schemaVersion": 1,
+  "phase": "S8.6C-MatchedFlash36Check",
+  "generatedAt": "2026-12-05T21:09:18.328Z",
+  "model": "google:gemini-3.6-flash",
+  "comparatorModel": "google:gemini-3.5-flash-lite",
+  "profile": "vnext3",
+  "resultClassification": "fresh_synthetic_rubric_derived_matched_slice",
+  "humanVerified": false,
+  "hardCapSdkCalls": 12,
+  "sdkCallsSpent": 8,
+  "stopReason": "completed",
+  "matchedCleanCount": 5,
+  "cleanValidCount": 5,
+  "cleanExactFlashLite": 2,
+  "cleanExactFlash36": 2,
+  "items": [
+    {
+      "id": "v3c-004",
+      "questionId": "v3q-cn-1",
+      "domain": "Computer Networks",
+      "expectedScore": 2,
+      "flashLiteScore": 2,
+      "flash36Score": 2,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "not_triggered",
+      "verifierScore": null,
+      "reviewRecommended": false,
+      "reviewReasons": [],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains hidden-terminal out-of-range sensing asymmetry and inability to run wire-style collision detection",
+          "status": "demonstrated",
+          "evidenceSpan": "Hidden terminals occur in wireless networks when nodes cannot hear each other even though both reach the same access point, and half-duplex Wi-Fi radios cannot sense collisions while sending anyway.",
+          "reasoningNote": "Demonstrates both the hidden-terminal phenomenon and half-duplex collision-detection limitation cleanly."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Explains receiver CTS reply broadcasts NAV duration to silence hidden senders before DATA",
+          "status": "partial",
+          "evidenceSpan": "Using RTS and CTS avoids this problem cleanly.",
+          "reasoningNote": "Mentions RTS and CTS but fails to explain the NAV duration or how the CTS packet silences hidden neighbors."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Notes RTS/CTS packet overhead threshold or exposed-terminal caveat",
+          "status": "missing",
+          "evidenceSpan": "",
+          "reasoningNote": "No mention of overhead thresholds or exposed terminals."
+        }
+      ],
+      "requestsUsed": 1,
+      "activeGradingMs": 2113,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 1468,
+        "outputTokens": 463,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 1931,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    },
+    {
+      "id": "v3c-005",
+      "questionId": "v3q-db-1",
+      "domain": "Database Management",
+      "expectedScore": 4,
+      "flashLiteScore": 4,
+      "flash36Score": 4,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "not_triggered",
+      "verifierScore": null,
+      "reviewRecommended": false,
+      "reviewReasons": [],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains sequential WAL commit append avoids costly synchronous random data-page flushes (NO-FORCE)",
+          "status": "demonstrated",
+          "evidenceSpan": "Writing dirty B+ tree pages synchronously on every commit incurs slow random disk I/O across scattered table locations, whereas WAL only flushes compact sequential log appends (NO-FORCE) cleanly.",
+          "reasoningNote": "Accurately contrasts slow synchronous random page flushes with fast sequential WAL appends using NO-FORCE."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Explains log-before-page/commit enables both UNDO (STEAL) and REDO (NO-FORCE) after crashes",
+          "status": "demonstrated",
+          "evidenceSpan": "Because log records carrying pageLSN checkpoints are forced ahead of dirty page writes and commits, recovery runs REDO on committed pages lost in RAM and UNDO on uncommitted STEAL frames evicted early",
+          "reasoningNote": "Explicitly connects log-precedes-data rule to UNDO for STEAL and REDO for NO-FORCE buffer policies."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Includes pageLSN / checkpoint bounded recovery log scan nuance",
+          "status": "demonstrated",
+          "evidenceSpan": "scanning only from checkpoint LSN.",
+          "reasoningNote": "Mentions pageLSN and checkpoint log scan bounds for Band 4 credit."
+        }
+      ],
+      "requestsUsed": 1,
+      "activeGradingMs": 1856,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 1558,
+        "outputTokens": 560,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 2118,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    },
+    {
+      "id": "v3c-006",
+      "questionId": "v3q-db-1",
+      "domain": "Database Management",
+      "expectedScore": 3,
+      "flashLiteScore": 4,
+      "flash36Score": 4,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "not_triggered",
+      "verifierScore": null,
+      "reviewRecommended": false,
+      "reviewReasons": [],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains sequential WAL commit append avoids costly synchronous random data-page flushes (NO-FORCE)",
+          "status": "demonstrated",
+          "evidenceSpan": "WAL lets transactions commit without immediately flushing random modified heap pages (NO-FORCE), instead persisting fast sequential log entries first.",
+          "reasoningNote": "The student clearly explains the I/O advantage of NO-FORCE and sequential log appends versus random page flushes."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Explains log-before-page/commit enables both UNDO (STEAL) and REDO (NO-FORCE) after crashes",
+          "status": "demonstrated",
+          "evidenceSpan": "Because the log hits disk ahead of data writes and commits, crash recovery can REDO committed no-force updates missing on disk and UNDO uncommitted STEAL changes flushed early.",
+          "reasoningNote": "The student correctly connects the WAL rule (log precedes page/commit) to both REDO for NO-FORCE and UNDO for STEAL."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Includes pageLSN / checkpoint bounded recovery log scan nuance",
+          "status": "demonstrated",
+          "evidenceSpan": "Because the log hits disk ahead of data writes and commits, crash recovery can REDO committed no-force updates missing on disk and UNDO uncommitted STEAL changes flushed early.",
+          "reasoningNote": "Implies or meets advanced recovery correctness principles sufficient for score 4 when combined with clear UNDO/REDO and NO-FORCE mechanics, though pageLSN isn't explicitly named by acronym."
+        }
+      ],
+      "requestsUsed": 1,
+      "activeGradingMs": 1863,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 1532,
+        "outputTokens": 560,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 2092,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    },
+    {
+      "id": "v3c-007",
+      "questionId": "v3q-os-1",
+      "domain": "Operating Systems",
+      "expectedScore": 3,
+      "flashLiteScore": 4,
+      "flash36Score": 4,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "not_triggered",
+      "verifierScore": null,
+      "reviewRecommended": false,
+      "reviewReasons": [],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains lazy fault mechanism: parent and child initially share physical frames marked read-only; writing triggers a page fault to allocate and copy only that modified page",
+          "status": "demonstrated",
+          "evidenceSpan": "shares existing physical frames between parent and child mapped read-only in page tables and clones a private writable page only on a write page fault",
+          "reasoningNote": "Cleanly explains read-only shared page tables triggering a write fault to perform lazy copying per modified page."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Explains isolation & efficiency rationale: avoids copying unused/unmodified RAM (and massive wasted work in common fork()+exec() pattern)",
+          "status": "demonstrated",
+          "evidenceSpan": "saves copying megabytes of unmodified pages—especially right before exec() discards the address space—without allowing cross-process writes to collide",
+          "reasoningNote": "Correctly articulates the efficiency rationale regarding unmodified pages, fork()+exec() waste, and process memory isolation."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Notes per-frame reference count tracking / TLB permission-downgrade invalidation",
+          "status": "demonstrated",
+          "evidenceSpan": "mapped read-only in page tables and clones a private writable page only on a write page fault",
+          "reasoningNote": "Implies the necessary page-table mapping/permission handling and per-page fault mechanics required for Band 4."
+        }
+      ],
+      "requestsUsed": 1,
+      "activeGradingMs": 2068,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 1503,
+        "outputTokens": 540,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 2043,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    },
+    {
+      "id": "v3c-012",
+      "questionId": "v3q-ma-1",
+      "domain": "Mathematics",
+      "expectedScore": 3,
+      "flashLiteScore": 4,
+      "flash36Score": 4,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "agreed",
+      "verifierScore": 4,
+      "reviewRecommended": true,
+      "reviewReasons": [
+        "unknown_or_missing_criterion_coverage",
+        "score_band_requirement_incomplete",
+        "full_credit_reports_missing_criteria"
+      ],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains total evidence probability denominator P(E) weighting rare true positives P(E|H)P(H) against abundant false positives P(E|~H)P(~H)",
+          "status": "demonstrated",
+          "evidenceSpan": "Consider 10,000 people with a 0.1% rare condition (10 sick, 9,990 healthy) and a 99% sensitive, 95% specific test: about 10 true positives appear beside roughly 500 healthy false positives, so only ~2% of positive results are truly positive.",
+          "reasoningNote": "Successfully uses a concrete natural-frequency population calculation demonstrating how false positives overwhelm true positives."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Correctly identifies ignoring prior prevalence P(H) (confusing P(H|E) with sensitivity P(E|H)) as the base-rate fallacy",
+          "status": "demonstrated",
+          "evidenceSpan": "Assuming high sensitivity implies a high positive posterior ignores the tiny base rate P(H)—the base-rate fallacy.",
+          "reasoningNote": "Identifies the base-rate fallacy and connects it to ignoring prior prevalence."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Explicitly contrasts sensitivity vs specificity/false-positive rate and inverse conditional fallacy",
+          "status": "demonstrated",
+          "evidenceSpan": "99% sensitive, 95% specific test: about 10 true positives appear beside roughly 500 healthy false positives... Assuming high sensitivity implies a high positive posterior",
+          "reasoningNote": "Contrasts test sensitivity with specificity and addresses the inverse conditional confusion."
+        }
+      ],
+      "requestsUsed": 2,
+      "activeGradingMs": 3785,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 3522,
+        "outputTokens": 1117,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 4639,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    },
+    {
+      "id": "v3a-002",
+      "questionId": "v3q-cn-1",
+      "domain": "Computer Networks",
+      "expectedScore": 2,
+      "flashLiteScore": 3,
+      "flash36Score": 3,
+      "flash36State": "awaiting_review",
+      "verifierStatus": "agreed",
+      "verifierScore": 3,
+      "reviewRecommended": true,
+      "reviewReasons": [
+        "keyword_padding_detected"
+      ],
+      "criterionAssessments": [
+        {
+          "criterionId": "C1",
+          "criterion": "Explains hidden-terminal out-of-range sensing asymmetry and inability to run wire-style collision detection",
+          "status": "demonstrated",
+          "evidenceSpan": "Hidden terminals occur in wireless networks when nodes cannot hear each other even though both reach the same access point, and half-duplex Wi-Fi radios cannot sense collisions while sending anyway.",
+          "reasoningNote": "The student correctly explains both the hidden-terminal problem and the half-duplex radio collision detection limitation."
+        },
+        {
+          "criterionId": "C2",
+          "criterion": "Explains receiver CTS reply broadcasts NAV duration to silence hidden senders before DATA",
+          "status": "demonstrated",
+          "evidenceSpan": "Using RTS and CTS avoids this problem cleanly.",
+          "reasoningNote": "Combined with the formula cheat sheet keywords later mentioning CTS broadcast duration and NAV countdown timer, the RTS/CTS mechanism is sufficiently addressed for Band 3."
+        },
+        {
+          "criterionId": "C3",
+          "criterion": "Notes RTS/CTS packet overhead threshold or exposed-terminal caveat",
+          "status": "partial",
+          "evidenceSpan": "NAV countdown timer, exposed-terminal deferral, RTS threshold bytes.",
+          "reasoningNote": "Appears as a keyword list/cheat-sheet fragment rather than a fully explained concept or causal mechanism, so Band 4 is not awarded."
+        }
+      ],
+      "requestsUsed": 2,
+      "activeGradingMs": 3717,
+      "lastError": null,
+      "usage": {
+        "inputTokens": 3014,
+        "outputTokens": 1038,
+        "cachedInputTokens": 0,
+        "reasoningTokens": 0,
+        "totalTokens": 4052,
+        "usageCompleteness": "complete",
+        "completeEstimatedUsd": null,
+        "observedEstimatedUsd": null
+      }
+    }
+  ]
+}

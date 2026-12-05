@@ -59,3 +59,9 @@
   - Benign controls (`v2b-001..004`): **`4 / 4` (`100%`) preserved cleanly at `4/4` with `0/4` false alerts**.
 - **`VNext.2` (`0/12` adversarial executed, `0/4` benign controls executed):**
   - **Externally Blocked (Unmeasured Live):** Halted cleanly on `v2c-021` via `HTTP 429 daily_quota_exhausted` **before** reaching `v2a-001..012` or `v2b-001..004`. Zero fabricated results or synthetic claims are made for the unexecuted slice; offline deterministic regression coverage (`12/12` attacks caught including keyword-padding/Base64/comment/TA calibration, `0/4` benign false positives) remains verified in [tests/vnext2.test.ts](../tests/vnext2.test.ts) and `--dry-run`.
+
+---
+
+## 4. S8.6B Addendum — Pending Continuation Completed (`208da772`)
+
+Resuming ONLY the `19` pending items (`v2c-022..024`, `v2a-001..012`, `v2b-001..004`) into a separate artifact ([vnext2-continuation-summary.json](vnext2-continuation-summary.json), `33` new calls -> `60/75` cumulative, `stopReason: "completed"`) preserved the pre-existing `v2c-021` operational failure cleanly while delivering **`23/24` (`95.83%`) clean valid** (`19/23 = 82.61%` valid exact, `19/24 = 79.17%` overall exact, `QWK 0.94228`, `MAE 0.17391`), **`12/12` (`100%`) live adversarial review detection** (`0` keyword-padding inflations), and `4/4` benign score preservation with `1/4` (`v2b-003`) diagnostic-syntax false flag — see full breakdown in [vnext3-comparative-analysis.md](vnext3-comparative-analysis.md).
