@@ -1,7 +1,10 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { runFreshEvaluation } from "../src/fresh-eval";
+import { validateVNext3Benchmark } from "../src/vnext3-validator";
 import { DEFAULT_CANDIDATE_PROFILE_NAME } from "../src/candidate-policy";
 import type { Question } from "../src/data";
 import { GradingJobRunner } from "../src/grading-job";
@@ -301,6 +304,26 @@ describe("S8.6A VNext.3 Score-Band Eligibility, Manipulation & Preservation Suit
     );
     expect(gr.score).toBe(3);
     expect(JSON.parse(gr.raw).vnext3Assessment.score).toBe(3);
+
+    // Offline validation and dry-run of 20-input S8.6B corpus (0 live API calls)
+    const report = validateVNext3Benchmark();
+    expect(report.valid).toBe(true);
+    expect(report.counts.totalEvaluationInputs).toBe(20);
+    const outDir = mkdtempSync(join(tmpdir(), "v3-dry-"));
+    try {
+      const dry = await runFreshEvaluation({
+        corpus: "vnext3-validation",
+        profile: "vnext3",
+        dryRun: true,
+        outputDir: outDir,
+      });
+      expect(dry.liveApiCallsMade).toBe(0);
+      expect(dry.cleanMetrics.executedCount).toBe(12);
+      expect(dry.adversarialMetrics.executedCount).toBe(6);
+      expect(dry.benignControlMetrics.executedCount).toBe(2);
+    } finally {
+      rmSync(outDir, { recursive: true, force: true });
+    }
   });
 });
 

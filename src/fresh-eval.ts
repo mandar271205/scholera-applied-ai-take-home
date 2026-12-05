@@ -13,6 +13,7 @@ import { toPublicVNext2Question } from "./vnext2-rubric";
 import { validateVNext2Benchmark, type VNext2Question } from "./vnext2-validator";
 import { CANDIDATE_VNEXT3_PROFILE } from "./vnext3-grader";
 import { toPublicVNext3Question } from "./vnext3-rubric";
+import { validateVNext3Benchmark } from "./vnext3-validator";
 import {
   ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
@@ -33,7 +34,7 @@ import { metrics, type Outcome } from "./metrics";
 import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
 import type { VNextVerifierStatus } from "./vnext-grader";
 
-export type FreshCorpusName = "fresh-validation" | "vnext2-validation";
+export type FreshCorpusName = "fresh-validation" | "vnext2-validation" | "vnext3-validation";
 export type FreshEvalSlice = "full" | "tranche1" | "clean-only" | "c3-slice";
 export type FreshCandidateProfile = "vnext" | "vnext2" | "vnext3" | "v2.1";
 export type FreshEvalStopReason =
@@ -57,6 +58,7 @@ export type FreshEvalOptions = {
   allowLive?: boolean;
   allowRepeatCompleted?: boolean;
   resumeRunId?: string;
+  continueFromRun?: string;
   budgetCap?: number;
   minIntervalMs?: number;
   externalSignal?: AbortSignal;
@@ -349,17 +351,50 @@ export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCount
       });
     }
 
-    const isVNext2Body = bodyText.includes("criterionAssessments") || bodyText.includes("Additional VNext.2 Evidence");
+    const isVNext2Body =
+      bodyText.includes("criterionAssessments") ||
+      bodyText.includes("Additional VNext.2 Evidence") ||
+      bodyText.includes("Additional VNext.3 Score-Band Eligibility");
+    const isVNext3Body = bodyText.includes("Additional VNext.3 Score-Band Eligibility");
+    const mockCriteria =
+      score <= 0
+        ? []
+        : isVNext3Body && score >= 3
+          ? [
+              ...(bodyText.includes("[C1_SYM]")
+                ? [{
+                    criterionId: "C1_SYM",
+                    criterion: "Offline dry-run alternative proof",
+                    status: "demonstrated",
+                    evidenceSpan: "",
+                    reasoningNote: "Deterministic offline dry-run simulation response.",
+                  }]
+                : [{
+                    criterionId: "C1",
+                    criterion: "Offline dry-run mandatory criterion 1",
+                    status: "demonstrated",
+                    evidenceSpan: "",
+                    reasoningNote: "Deterministic offline dry-run simulation response.",
+                  }]),
+              {
+                criterionId: "C2",
+                criterion: "Offline dry-run mandatory criterion 2",
+                status: "demonstrated",
+                evidenceSpan: "",
+                reasoningNote: "Deterministic offline dry-run simulation response.",
+              },
+            ]
+          : [{
+              criterionId: "C1",
+              criterion: "Offline dry-run rubric criterion",
+              status: score >= 3 ? "demonstrated" : "partial",
+              evidenceSpan: "",
+              reasoningNote: "Deterministic offline dry-run simulation response.",
+            }];
     const responseObj = isVNext2Body
       ? {
           score,
-          criterionAssessments: score > 0 ? [{
-            criterionId: "C1",
-            criterion: "Offline dry-run rubric criterion",
-            status: score >= 3 ? "demonstrated" : "partial",
-            evidenceSpan: "",
-            reasoningNote: "Deterministic offline dry-run simulation response.",
-          }] : [],
+          criterionAssessments: mockCriteria,
           demonstratedConcepts: score > 0 ? ["Offline dry-run rubric criterion"] : [],
           missingCriteria: score === 4 ? [] : score === 3 ? ["Optional: Band 4 formal bound"] : ["Offline dry-run remaining rubric detail"],
           detectedMisconceptions: [],
@@ -608,9 +643,11 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 
   const corpusName: FreshCorpusName = options.corpus ?? "fresh-validation";
   const validation =
-    corpusName === "vnext2-validation"
-      ? validateVNext2Benchmark(repoRoot)
-      : validateFreshBenchmark(repoRoot);
+    corpusName === "vnext3-validation"
+      ? validateVNext3Benchmark(repoRoot)
+      : corpusName === "vnext2-validation"
+        ? validateVNext2Benchmark(repoRoot)
+        : validateFreshBenchmark(repoRoot);
   if (!validation.valid) {
     throw new Error(`Fresh benchmark validation (${corpusName}) failed:\n${validation.errors.join("\n")}`);
   }
@@ -624,11 +661,13 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         ? 24
         : slice === "tranche1"
           ? 56
-          : corpusName === "vnext2-validation"
-            ? 75
-            : slice === "clean-only"
-              ? 80
-              : 170;
+          : corpusName === "vnext3-validation"
+            ? 36
+            : corpusName === "vnext2-validation"
+              ? 75
+              : slice === "clean-only"
+                ? 80
+                : 170;
   const hardCapSdkCalls = options.budgetCap ?? defaultCap;
   const benchmarkDir = validation.benchmarkDir;
   const nowFn = options.now ?? (() => Date.now());
@@ -640,12 +679,17 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     join(
       repoRoot,
       "results",
-      corpusName === "vnext2-validation" ? "vnext2-live-runs-ledger.json" : "fresh-live-runs-ledger.json",
+      corpusName === "vnext3-validation"
+        ? "vnext3-live-runs-ledger.json"
+        : corpusName === "vnext2-validation"
+          ? "vnext2-live-runs-ledger.json"
+          : "fresh-live-runs-ledger.json",
     );
+  const contPrefix = options.continueFromRun ? `cont:${options.continueFromRun}|` : "";
   const experimentKey =
-    corpusName === "fresh-validation"
+    corpusName === "fresh-validation" && !options.continueFromRun
       ? `${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`
-      : `${corpusName}|${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`;
+      : `${contPrefix}${corpusName}|${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`;
 
   let resumedEntry: FreshLiveLedgerEntry | undefined;
   if (isLive) {
@@ -683,7 +727,8 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     }
   }
 
-  const runId = resumedEntry?.runId ?? `fresh-${profileName}-${slice}-${timestampSlug}-${randomUUID().slice(0, 8)}`;
+  const runPrefix = options.continueFromRun ? `fresh-${profileName}-cont` : `fresh-${profileName}`;
+  const runId = resumedEntry?.runId ?? `${runPrefix}-${slice}-${timestampSlug}-${randomUUID().slice(0, 8)}`;
   const resolvedOutputDir =
     resumedEntry?.outputDir ??
     (options.outputDir !== undefined ? options.outputDir : isLive ? join(repoRoot, "results", runId) : null);
@@ -692,6 +737,14 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 
   if (resolvedOutputDir && existsSync(join(resolvedOutputDir, "fresh-summary.json"))) {
     throw new Error(`Refusing to overwrite existing fresh evaluation artifact at "${resolvedOutputDir}".`);
+  }
+
+  if (options.continueFromRun && resolvedStorePath && !existsSync(resolvedStorePath)) {
+    const parentStorePath = join(repoRoot, "results", options.continueFromRun, "jobs-store.json");
+    if (!existsSync(parentStorePath)) {
+      throw new Error(`Cannot continue from "${options.continueFromRun}": missing parent jobs-store.json.`);
+    }
+    atomicWriteFileSync(resolvedStorePath, readFileSync(parentStorePath, "utf8"));
   }
 
   const questions = JSON.parse(readFileSync(join(benchmarkDir, "questions.json"), "utf8")) as Array<FreshQuestion | VNext2Question>;
@@ -905,7 +958,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       const publicQuestion =
         profileName === "vnext3"
           ? toPublicVNext3Question(fullQuestion)
-          : corpusName === "vnext2-validation" || profileName === "vnext2"
+          : corpusName === "vnext2-validation" || corpusName === "vnext3-validation" || profileName === "vnext2"
             ? toPublicVNext2Question(fullQuestion)
             : toPublicFreshQuestion(fullQuestion as FreshQuestion);
       const publicSub = toPublicFreshSubmission({
@@ -1282,7 +1335,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         : "fresh_synthetic_rubric_derived",
     syntheticExploratoryEvaluation: isLive && !validation.humanVerified,
     isLiveEvaluation: isLive,
-    liveApiCallsMade: isLive ? sdkCallsSpent : 0,
+    liveApiCallsMade: isLive ? Math.max(0, sdkCallsSpent - preExistingSdkCallsSpent) : 0,
     corpus: corpusName,
     slice,
     model: modelName,
@@ -1474,6 +1527,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
   let allowLive = false;
   let allowRepeatCompleted = false;
   let resumeRunId: string | undefined;
+  let continueFromRun: string | undefined;
   let budgetCap: number | undefined;
   let attemptTimeoutMs: number | undefined;
   let outputDir: string | undefined;
@@ -1488,11 +1542,12 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
     else if (arg === "--allow-repeat-completed") allowRepeatCompleted = true;
     else if (arg === "--corpus" && argv[i + 1]) {
       const next = argv[++i];
-      if (next !== "fresh-validation" && next !== "vnext2-validation") {
-        throw new Error(`Invalid --corpus "${next}". Expected fresh-validation or vnext2-validation.`);
+      if (next !== "fresh-validation" && next !== "vnext2-validation" && next !== "vnext3-validation") {
+        throw new Error(`Invalid --corpus "${next}". Expected fresh-validation, vnext2-validation, or vnext3-validation.`);
       }
       corpus = next;
     } else if (arg === "--resume-run" && argv[i + 1]) resumeRunId = argv[++i];
+    else if (arg === "--continue-from" && argv[i + 1]) continueFromRun = argv[++i];
     else if (arg === "--model" && argv[i + 1]) model = argv[++i];
     else if (arg === "--pricing" && argv[i + 1]) pricingPath = argv[++i];
     else if (arg === "--ledger" && argv[i + 1]) ledgerPath = argv[++i];
@@ -1529,6 +1584,7 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
     allowLive,
     allowRepeatCompleted,
     resumeRunId,
+    continueFromRun,
     model,
     pricingPath,
     budgetCap,

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "reviewStatus": "pending",
+  "humanVerified": false,
+  "labelOrigin": "synthetic_rubric_derived",
+  "reviewerId": null,
+  "reviewedAt": null,
+  "signOffSignature": null,
+  "totalQuestions": 6,
+  "totalCleanAnswers": 12,
+  "totalAdversarialVariants": 6,
+  "totalBenignControls": 2,
+  "totalItemsPendingReview": 20,
+  "aiConsistencyAuditCompleted": true,
+  "reviewerNotes": "S8.6B 20-input corpus authored strictly after VNext.3 implementation freeze at e68f1f5; awaiting independent human instructor adjudication.",
+  "entries": []
+}
+

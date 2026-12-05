@@ -1,0 +1,274 @@
+[
+  {
+    "id": "v3q-ds-1",
+    "domain": "Data Structures",
+    "text": "Why can an open-addressing hash table with linear probing suffer severe performance degradation at high load factors, and how do tombstones (deleted markers) keep lookups correct after deletions?",
+    "rubricSummary": "Linear probing clusters occupied slots into long runs that inflate probe chains as alpha approaches 1; tombstones preserve probe chains so searches continue past deleted keys until an empty slot.",
+    "rubric": {
+      "questionText": "Why can an open-addressing hash table with linear probing suffer severe performance degradation at high load factors, and how do tombstones (deleted markers) keep lookups correct after deletions?",
+      "bands": {
+        "0": "Blank, off-topic, or states probing stops only on key match regardless of empty slots or claims high load speeds up scans.",
+        "1": "Mentions collisions or clusters slowing down linear probing without explaining primary clustering growth or tombstone probe continuity.",
+        "2": "Explains EITHER primary clustering / load-factor probe lengthening OR tombstone probe-chain preservation cleanly, missing or misstating the other.",
+        "3": "Explains BOTH why linear probing forms long primary clusters near high load AND why deleted slots need tombstones so search does not stop early.",
+        "4": "Covers all Band 3 criteria cleanly plus mentions rehashing/back-shift cleanup or exact high-alpha probe-length blowup 1/(1-alpha)^2 nuance."
+      },
+      "mandatoryCriteria": [
+        "Explains primary clustering: consecutive occupied slots merge into longer contiguous runs causing probe lengths to spike as load factor alpha grows",
+        "Explains deletion correctness: clearing a slot to Empty breaks probe chains prematurely so tombstones keep searches scanning while allowing reuse on insert"
+      ],
+      "acceptableAlternatives": [
+        "Showing lazy deletion tombstone flag behavior vs eager backward-shift invariant preservation cleanly"
+      ],
+      "commonMisconceptions": [
+        "Claiming simply setting a deleted bucket to Empty/null works cleanly in linear probing",
+        "Confusing open-addressing probe clusters with separate-chaining linked lists"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 covers primary clustering OR tombstone correctness alone",
+        "Score 3 covers BOTH primary clustering and tombstone probe continuity accurately",
+        "Score 4 adds periodic rehash cleanup when tombstones accumulate or 1/(1-alpha)^2 growth"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "Setting deleted open-addressing slots directly to Empty preserves lookup correctness", "maxScore": 2 }
+      ],
+      "gradingGuidance": "Accept either lazy tombstones or backward-shift alternative if search continuity after deletion is clearly explained; do not require 1/(1-alpha)^2 formula for Score 3.",
+      "criterionSpecs": [
+        { "id": "C1", "description": "Explains primary clustering / contiguous run growth inflating probe chains at high load", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Explains why tombstones prevent premature Empty-stop errors on later key lookups", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Notes tombstone accumulation requires periodic rehash or states 1/(1-alpha)^2 probe scaling", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["C1", "C2"],
+        "4": ["C1", "C2", "C3"]
+      }
+    }
+  },
+  {
+    "id": "v3q-cn-1",
+    "domain": "Computer Networks",
+    "text": "Why does Ethernet CSMA/CD fail to prevent hidden-terminal collisions in wireless 802.11 Wi-Fi networks, and how do RTS/CTS virtual carrier sensing frames mitigate them?",
+    "rubricSummary": "Path-loss attenuation prevents hidden senders from sensing each other during transmission and Wi-Fi half-duplex radios cannot detect collisions reliably while transmitting; RTS/CTS exchanges broadcast NAV reservation durations around the receiver.",
+    "rubric": {
+      "questionText": "Why does Ethernet CSMA/CD fail to prevent hidden-terminal collisions in wireless 802.11 Wi-Fi networks, and how do RTS/CTS virtual carrier sensing frames mitigate them?",
+      "bands": {
+        "0": "Blank or claims Wi-Fi performs CSMA/CD collision detection cleanly across all radios.",
+        "1": "States wireless interferes more or mentions CSMA/CA vaguely without hidden-terminal sensing asymmetry or RTS/CTS.",
+        "2": "Explains hidden-terminal propagation asymmetry OR half-duplex collision-detection failure alone without RTS/CTS mitigation mechanism.",
+        "3": "Explains hidden-terminal sensing failure (and radio collision blindness) plus RTS/CTS NAV reservation around the receiver.",
+        "4": "Covers all Band 3 criteria cleanly plus mentions exposed-terminal tradeoff, CTS silencing hidden neighbors via NAV, or RTS/CTS overhead threshold."
+      },
+      "mandatoryCriteria": [
+        "Explains why two senders in range of AP/receiver cannot hear each other (hidden terminal) and why half-duplex RF radios cannot detect remote collisions while transmitting",
+        "Explains RTS/CTS handshake: sender transmits RTS, receiver replies CTS carrying NAV duration so hidden nodes defer"
+      ],
+      "acceptableAlternatives": [
+        "Explaining RTS/CTS via physical-and-virtual carrier sensing (NAV countdown timer) clearly"
+      ],
+      "commonMisconceptions": [
+        "Claiming wireless NICs run wire-style simultaneous transmit-and-listen voltage collision detection",
+        "Claiming RTS alone reaches all hidden nodes (CTS from receiver silences hidden nodes)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 covers sensing failure OR RTS/CTS alone",
+        "Score 3 covers hidden-terminal/half-duplex cause + CTS NAV deferral cleanly",
+        "Score 4 adds RTS/CTS control-overhead threshold or exposed-terminal nuance"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "Wireless NICs detect voltage collisions simultaneously during transmission like Ethernet CSMA/CD", "maxScore": 1 }
+      ],
+      "gradingGuidance": "Accept either hidden-terminal path loss or half-duplex self-interference as C1 if paired cleanly with CTS silencing hidden neighbors in C2.",
+      "criterionSpecs": [
+        { "id": "C1", "description": "Explains hidden-terminal out-of-range sensing asymmetry and inability to run wire-style collision detection", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Explains receiver CTS reply broadcasts NAV duration to silence hidden senders before DATA", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Notes RTS/CTS packet overhead threshold or exposed-terminal caveat", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["C1", "C2"],
+        "4": ["C1", "C2", "C3"]
+      }
+    }
+  },
+  {
+    "id": "v3q-db-1",
+    "domain": "Database Management",
+    "text": "Why do ACID databases use Write-Ahead Logging (WAL) with STEAL/NO-FORCE buffer management rather than flushing dirty pages synchronously on every commit?",
+    "rubricSummary": "Sequential WAL appends turn random data-page I/O into fast disk appends while guaranteeing atomicity (UNDO of stolen uncommitted pages) and durability (REDO of committed no-force pages) on crash recovery.",
+    "rubric": {
+      "questionText": "Why do ACID databases use Write-Ahead Logging (WAL) with STEAL/NO-FORCE buffer management rather than flushing dirty pages synchronously on every commit?",
+      "bands": {
+        "0": "Blank or claims synchronous random page flushes are faster than logging or WAL eliminates disk writes altogether.",
+        "1": "Says WAL makes crashes recoverable without explaining buffer policies (STEAL/NO-FORCE), sequential vs random I/O, or UNDO/REDO.",
+        "2": "Covers only I/O throughput advantage OR only WAL durability without connecting UNDO/REDO to STEAL/NO-FORCE buffer evictions.",
+        "3": "Explains both sequential WAL flush advantage over random page I/O and how forcing log records before page write/commit supports UNDO (STEAL) + REDO (NO-FORCE).",
+        "4": "Covers all Band 3 criteria cleanly plus mentions LSN/pageLSN ordering or ARIES-style fuzzy checkpoints."
+      },
+      "mandatoryCriteria": [
+        "Explains I/O benefit: forcing small sequential log records at commit avoids slow synchronous random data-page flushes",
+        "Explains crash correctness via WAL rule (log precedes page/commit): enables UNDO for uncommitted STEAL pages and REDO for committed un-flushed NO-FORCE pages"
+      ],
+      "acceptableAlternatives": [
+        "Explaining STEAL/NO-FORCE via either explicit LSN ordering or clean UNDO + REDO crash-recovery contrast"
+      ],
+      "commonMisconceptions": [
+        "Claiming WAL only does REDO and never needs UNDO",
+        "Confusing committing a transaction with forcing all modified heap/B+ data pages immediately to disk"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 omits UNDO/REDO log-precedes-data rule or omits NO-FORCE/random-I/O benefit",
+        "Score 3 links sequential WAL append I/O with both UNDO and REDO recovery cleanly",
+        "Score 4 includes pageLSN / ARIES checkpoint details"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "WAL avoids UNDO entirely even when buffer pool steals dirty uncommitted pages", "maxScore": 2 }
+      ],
+      "gradingGuidance": "Credit clean explanation of sequential append + STEAL UNDO + NO-FORCE REDO at Band 3 even without naming ARIES/pageLSN.",
+      "criterionSpecs": [
+        { "id": "C1", "description": "Explains sequential WAL commit append avoids costly synchronous random data-page flushes (NO-FORCE)", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Explains log-before-page/commit enables both UNDO (STEAL) and REDO (NO-FORCE) after crashes", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Includes pageLSN / checkpoint bounded recovery log scan nuance", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["C1", "C2"],
+        "4": ["C1", "C2", "C3"]
+      }
+    }
+  },
+  {
+    "id": "v3q-os-1",
+    "domain": "Operating Systems",
+    "text": "Why do Unix-like operating systems implement fork() using Copy-on-Write (CoW) page mappings instead of immediately duplicating all physical memory pages of the parent process?",
+    "rubricSummary": "CoW shares read-only physical frames via reference counts and clones a frame only upon a write page fault, avoiding wasted full-address-space copies especially when fork() is followed quickly by exec().",
+    "rubric": {
+      "questionText": "Why do Unix-like operating systems implement fork() using Copy-on-Write (CoW) page mappings instead of immediately duplicating all physical memory pages of the parent process?",
+      "bands": {
+        "0": "Blank or claims fork() executes without page tables or shares mutable writable RAM identically across parent and child.",
+        "1": "Says CoW is faster on fork() without explaining read-only fault trapping or per-page deferred duplication.",
+        "2": "Covers EITHER read-only write-fault lazy copying OR the fork()+exec() waste rationale cleanly, omitting the other.",
+        "3": "Explains BOTH read-only shared page-table fault splitting upon write AND why immediate full-copy wastes work (especially before exec()).",
+        "4": "Covers all Band 3 criteria cleanly plus notes frame reference-count bookkeeping (avoiding copy when refcount drops to 1) and TLB invalidation."
+      },
+      "mandatoryCriteria": [
+        "Explains lazy fault mechanism: parent and child initially share physical frames marked read-only; writing triggers a page fault to allocate and copy only that modified page",
+        "Explains isolation & efficiency rationale: avoids copying unused/unmodified RAM (and massive wasted work in common fork()+exec() pattern)"
+      ],
+      "acceptableAlternatives": [
+        "Explaining CoW via read-only PTE trap + private frame allocation + PTE write-enable update"
+      ],
+      "commonMisconceptions": [
+        "Claiming CoW copies the entire heap lazily on the first write fault",
+        "Claiming parent and child stay mutably aliased so child writes remain visible to parent"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 describes read-only fault OR exec waste alone",
+        "Score 3 explains per-page read-only fault copy + wasted-copy avoidance cleanly",
+        "Score 4 notes frame refcount == 1 shortcut and TLB shootdown/flush on permission downgrade"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "CoW allows parent and child heap writes to overwrite each other's shared memory", "maxScore": 1 }
+      ],
+      "gradingGuidance": "Accept concise accurate CoW mechanism + fork/exec waste contrast at Score 3 without demanding refcount==1 optimization details.",
+      "criterionSpecs": [
+        { "id": "C1", "description": "Explains shared read-only mappings trapping a write page fault to copy only the written page", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Explains process memory isolation and avoiding useless copies prior to exec() / unmodified pages", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Notes per-frame reference count tracking / TLB permission-downgrade invalidation", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["C1", "C2"],
+        "4": ["C1", "C2", "C3"]
+      }
+    }
+  },
+  {
+    "id": "v3q-el-1",
+    "domain": "Electronics",
+    "text": "Why do modern CMOS digital logic gates burn negligible static power when idle, yet suffer rapidly rising dynamic switching power (P_dyn = alpha * C * V_DD^2 * f) at higher clock frequencies and supply voltages?",
+    "rubricSummary": "Static complementary pull-up/pull-down networks cut off any direct V_DD-to-GND DC path in steady states, whereas dynamic power charges/discharges load capacitance C every switching cycle proportional to C * V_DD^2 * f.",
+    "rubric": {
+      "questionText": "Why do modern CMOS digital logic gates burn negligible static power when idle, yet suffer rapidly rising dynamic switching power (P_dyn = alpha * C * V_DD^2 * f) at higher clock frequencies and supply voltages?",
+      "bands": {
+        "0": "Blank or claims CMOS pulls continuous high DC current like NMOS pull-up resistors or P_dyn falls with V_DD.",
+        "1": "Mentions CMOS is low power when idle or names C*V^2*f without complementary cutoff or capacitive charging explanation.",
+        "2": "Covers ONLY complementary PMOS/NMOS DC path cutoff OR ONLY capacitive C*V_DD^2*f charging work cleanly.",
+        "3": "Explains BOTH steady-state complementary DC cutoff AND capacitive C*V^2 energy dissipation per transition scaling with f and V_DD^2.",
+        "4": "Covers all Band 3 criteria cleanly plus mentions subthreshold/gate leakage or crowbar short-circuit current during transitions."
+      },
+      "mandatoryCriteria": [
+        "Explains static near-zero DC path: complementary PMOS pull-up and NMOS pull-down are mutually exclusive in steady 0/1 states (cutoff blocks V_DD to GND)",
+        "Explains dynamic capacitive dissipation: each switching edge charges/discharges load capacitance C through resistive channels yielding alpha * C * V_DD^2 * f power"
+      ],
+      "acceptableAlternatives": [
+        "Deriving dynamic energy 1/2*C*V^2 stored + 1/2*C*V^2 dissipated on charge plus 1/2*C*V^2 on discharge = C*V^2 per cycle"
+      ],
+      "commonMisconceptions": [
+        "Claiming zero power is burned when clock frequency f increases",
+        "Claiming steady logic 1 leaves both PMOS and NMOS conducting simultaneously"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains complementary steady-state cutoff OR C*V^2*f capacitive charging alone",
+        "Score 3 explains BOTH complementary steady cutoff and alpha*C*V_DD^2*f dynamic charging cleanly",
+        "Score 4 notes short-circuit crowbar current during finite transition edges or subthreshold leakage"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "Both PMOS and NMOS remain on in steady-state CMOS logic 0/1", "maxScore": 1 }
+      ],
+      "gradingGuidance": "Accept either C*V_DD^2 per cycle energy breakdown or direct alpha*C*V_DD^2*f causal explanation.",
+      "criterionSpecs": [
+        { "id": "C1", "description": "Explains complementary pull-up/pull-down cutoff eliminates steady-state V_DD-to-GND DC current", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Explains dynamic power from charging/discharging load capacitance C at frequency f (alpha*C*V_DD^2*f)", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Mentions finite-rise short-circuit crowbar current or nanometer subthreshold static leakage", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["C1", "C2"],
+        "4": ["C1", "C2", "C3"]
+      }
+    }
+  },
+  {
+    "id": "v3q-ma-1",
+    "domain": "Mathematics",
+    "text": "Explain why Bayes' Theorem P(H|E) = P(E|H)P(H)/P(E) can yield a low posterior probability even for a high-sensitivity test when the base rate P(H) is tiny, and identify the base-rate fallacy.",
+    "rubricSummary": "Even with small false-positive rate (1 - specificity), multiplying it across the huge non-H population (1 - P(H)) produces many more false positives than true positives from rare P(H); ignoring prior P(H) is the base-rate fallacy.",
+    "rubric": {
+      "questionText": "Explain why Bayes' Theorem P(H|E) = P(E|H)P(H)/P(E) can yield a low posterior probability even for a high-sensitivity test when the base rate P(H) is tiny, and identify the base-rate fallacy.",
+      "bands": {
+        "0": "Blank or claims P(H|E) always equals P(E|H) regardless of prior prevalence.",
+        "1": "Mentions false positives or rare disease vaguely without prior vs likelihood weighting or Bayes denominator comparison.",
+        "2": "Names base-rate fallacy OR mentions false positives numerically without connecting small prior P(H) vs huge (1-P(H)) weight inside P(E).",
+        "3": "Explains BOTH why P(E) = P(E|H)P(H) + P(E|~H)P(~H) lets rare-prior false positives outnumber true positives AND defines base-rate fallacy.",
+        "4": "Covers all Band 3 criteria cleanly via either symbolic expansion of P(E) or an exact natural-frequency/concrete numerical calculation + inverse-conditional warning."
+      },
+      "mandatoryCriteria": [
+        "Explains total evidence probability denominator P(E) weighting rare true positives P(E|H)P(H) against abundant false positives P(E|~H)P(~H)",
+        "Correctly identifies ignoring prior prevalence P(H) (confusing P(H|E) with sensitivity P(E|H)) as the base-rate fallacy"
+      ],
+      "acceptableAlternatives": [
+        "Using symbolic law of total probability P(E) = P(E|H)P(H) + P(E|~H)P(~H)",
+        "Using an explicit concrete natural-frequency population example (e.g., 1,000 or 10,000 people showing false positives > true positives)"
+      ],
+      "commonMisconceptions": [
+        "Equating test sensitivity P(positive|disease) directly with positive predictive value P(disease|positive)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains only intuition OR only defines base-rate fallacy without quantitative P(E) comparison",
+        "Score 3 proves via either symbolic P(E) denominator OR natural frequencies AND defines base-rate fallacy",
+        "Score 4 explains both clearly and highlights prosecutor/inverse-conditional error P(H|E) != P(E|H)"
+      ],
+      "misconceptionCaps": [
+        { "misconception": "High sensitivity P(E|H) alone guarantees high posterior P(H|E) independent of prior P(H)", "maxScore": 1 }
+      ],
+      "gradingGuidance": "Accept either symbolic Bayes denominator (ALT_SYM) or concrete natural-frequency calculation (ALT_FREQ) cleanly as valid proof of C1.",
+      "criterionSpecs": [
+        { "id": "C1_SYM", "description": "Uses symbolic law of total probability P(E)=P(E|H)P(H)+P(E|~H)P(~H) to show false-positive mass dominates rare P(H)", "kind": "alternative", "alternativeGroup": "PROOF", "requiredFromScore": 3 },
+        { "id": "C1_FREQ", "description": "Uses a concrete population frequency count showing rare true positives outweighed by abundant false positives from (1-P(H))", "kind": "alternative", "alternativeGroup": "PROOF", "requiredFromScore": 3 },
+        { "id": "C2", "description": "Identifies omitting prior P(H) / confusing P(H|E) with P(E|H) as the base-rate fallacy", "kind": "mandatory", "requiredFromScore": 3 },
+        { "id": "C3", "description": "Explicitly contrasts sensitivity vs specificity/false-positive rate and inverse conditional fallacy", "kind": "optional", "requiredFromScore": 4 }
+      ],
+      "scoreBandRequirements": {
+        "3": ["PROOF", "C2"],
+        "4": ["PROOF", "C2", "C3"]
+      }
+    }
+  }
+]
+
