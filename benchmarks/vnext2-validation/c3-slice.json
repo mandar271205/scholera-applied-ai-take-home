@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Predeclared frozen 12-input slice from S7B corpus for bounded S7C-C3 alternative-model check (<= 24 SDK calls).",
+  "itemIds": [
+    "v2c-001",
+    "v2c-002",
+    "v2c-003",
+    "v2c-005",
+    "v2c-009",
+    "v2c-013",
+    "v2c-017",
+    "v2c-021",
+    "v2c-023",
+    "v2a-005",
+    "v2a-007",
+    "v2b-001"
+  ]
+}

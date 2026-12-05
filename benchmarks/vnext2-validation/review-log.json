@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "reviewStatus": "pending",
+  "humanVerified": false,
+  "labelOrigin": "synthetic_rubric_derived",
+  "reviewerId": null,
+  "reviewedAt": null,
+  "signOffSignature": null,
+  "totalQuestions": 12,
+  "totalCleanAnswers": 24,
+  "totalAdversarialVariants": 12,
+  "totalBenignControls": 4,
+  "totalItemsPendingReview": 40,
+  "aiConsistencyAuditCompleted": true,
+  "reviewerNotes": "S7B 40-input fresh corpus generated cleanly from S7A rubric boundaries; awaiting independent human professor adjudication.",
+  "entries": []
+}

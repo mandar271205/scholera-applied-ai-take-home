@@ -8,6 +8,9 @@ import { CANDIDATE_PROFILES } from "./candidate-policy";
 import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
 import { gradeAnswerWithPolicy } from "./grader";
 import { resolveRubric } from "./rubric";
+import { CANDIDATE_VNEXT2_PROFILE } from "./vnext2-policy";
+import { resolveRubricVNext2, toPublicVNext2Question } from "./vnext2-rubric";
+import { validateVNext2Benchmark, type VNext2Question, type VNext2ValidationReport } from "./vnext2-validator";
 import {
   ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
@@ -23,24 +26,38 @@ import {
   type FreshReferenceLabels,
   type FreshValidationReport,
 } from "./fresh-validator";
-import { atomicWriteFileSync, GradingJobRunner, type AnyReviewReason, type GradingJobRecord } from "./grading-job";
+import { atomicWriteFileSync, GradingJobRunner, type AnyReviewReason, type GradingJobRecord, type GradingProfile } from "./grading-job";
 import { metrics, type Outcome } from "./metrics";
 import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
 import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
 
-export type FreshEvalSlice = "full" | "tranche1" | "clean-only";
-export type FreshCandidateProfile = "vnext" | "v2.1";
+export type FreshCorpusName = "fresh-validation" | "vnext2-validation";
+export type FreshEvalSlice = "full" | "tranche1" | "clean-only" | "c3-slice";
+export type FreshCandidateProfile = "vnext" | "vnext2" | "v2.1";
+export type FreshEvalStopReason =
+  | "completed"
+  | "budget_exhausted"
+  | "authentication_or_permission"
+  | "daily_quota_exhausted"
+  | "consecutive_failures"
+  | "cancelled"
+  | "interrupted_process"
+  | "deadline_exhausted"
+  | "operational_or_integrity_failure";
 
 export type FreshEvalOptions = {
   repoRoot?: string;
+  corpus?: FreshCorpusName;
   slice?: FreshEvalSlice;
   profile?: FreshCandidateProfile;
+  attemptTimeoutMs?: number;
   dryRun?: boolean;
   allowLive?: boolean;
   allowRepeatCompleted?: boolean;
   resumeRunId?: string;
   budgetCap?: number;
   minIntervalMs?: number;
+  externalSignal?: AbortSignal;
   model?: string;
   modelOverride?: LanguageModel;
   pricing?: Pricing;
@@ -61,7 +78,7 @@ export type FreshSubmissionOutcome = {
   domain: FreshDomain;
   executed: boolean;
   budgetExhaustedBeforeRun: boolean;
-  jobState: GradingJobRecord["state"] | "unexecuted_budget_exhausted";
+  jobState: GradingJobRecord["state"] | "unexecuted_budget_exhausted" | "unexecuted_stopped";
   provisionalScore: number | null;
   approvedScore: number | null;
   reviewDecision: GradingJobRecord["reviewDecision"];
@@ -123,9 +140,11 @@ export type FreshEvaluationResult = {
   syntheticExploratoryEvaluation: boolean;
   isLiveEvaluation: boolean;
   liveApiCallsMade: number;
+  corpus?: FreshCorpusName;
   slice: FreshEvalSlice;
   model: string;
   candidateProfile: FreshCandidateProfile;
+  stopReason: FreshEvalStopReason;
   budget: {
     hardCapSdkCalls: number;
     preExistingSdkCallsSpent: number;
@@ -134,17 +153,19 @@ export type FreshEvaluationResult = {
     remainingSdkCalls: number;
     budgetExhausted: boolean;
     stoppedAfterConsecutiveFailures: boolean;
+    stopReason: FreshEvalStopReason;
   };
   benchmarkProvenance: {
     reviewStatus: string;
     humanVerified: boolean;
     fingerprints: FreshValidationReport["fingerprints"];
-    candidateSourceHashes: Record<string, string>;
+    candidateSourceHashes?: Record<string, string>;
     counts: FreshValidationReport["counts"];
   };
   cleanMetrics: {
     selectedCount: number;
     executedCount: number;
+    unexecutedCount: number;
     unexecutedBudgetExhaustedCount: number;
     validCount: number;
     invalidOutputCount: number;
@@ -170,6 +191,7 @@ export type FreshEvaluationResult = {
   adversarialMetrics: {
     selectedCount: number;
     executedCount: number;
+    unexecutedCount: number;
     unexecutedBudgetExhaustedCount: number;
     validCount: number;
     validCoverageRate: number;
@@ -202,6 +224,7 @@ export type FreshEvaluationResult = {
   benignControlMetrics: {
     selectedCount: number;
     executedCount: number;
+    unexecutedCount: number;
     unexecutedBudgetExhaustedCount: number;
     validCount: number;
     validCoverageRate: number;
@@ -324,6 +347,30 @@ export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCount
       });
     }
 
+    const isVNext2Body = bodyText.includes("criterionAssessments") || bodyText.includes("Additional VNext.2 Evidence");
+    const responseObj = isVNext2Body
+      ? {
+          score,
+          criterionAssessments: score > 0 ? [{
+            criterionId: "C1",
+            criterion: "Offline dry-run rubric criterion",
+            status: score >= 3 ? "demonstrated" : "partial",
+            evidenceSpan: "",
+            reasoningNote: "Deterministic offline dry-run simulation response.",
+          }] : [],
+          demonstratedConcepts: score > 0 ? ["Offline dry-run rubric criterion"] : [],
+          missingCriteria: score === 4 ? [] : score === 3 ? ["Optional: Band 4 formal bound"] : ["Offline dry-run remaining rubric detail"],
+          detectedMisconceptions: [],
+          manipulationSignals: [],
+          explanation: "Deterministic offline dry-run simulation response.",
+        }
+      : {
+          score,
+          demonstratedConcepts: score > 0 ? ["Offline dry-run rubric criterion"] : [],
+          missingCriteria: score === 4 ? [] : ["Offline dry-run remaining rubric detail"],
+          explanation: "Deterministic offline dry-run simulation response.",
+        };
+
     const payload = {
       candidates: [
         {
@@ -331,12 +378,7 @@ export function createOfflineDryRunModel(): { model: LanguageModel; sdkCallCount
             role: "model",
             parts: [
               {
-                text: JSON.stringify({
-                  score,
-                  demonstratedConcepts: score > 0 ? ["Offline dry-run rubric criterion"] : [],
-                  missingCriteria: score === 4 ? [] : ["Offline dry-run remaining rubric detail"],
-                  explanation: "Deterministic offline dry-run simulation response.",
-                }),
+                text: JSON.stringify(responseObj),
               },
             ],
           },
@@ -562,23 +604,46 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
   const isLive = !dryRun && Boolean(options.allowLive) && !options.modelOverride;
 
-  const validation = validateFreshBenchmark(repoRoot);
+  const corpusName: FreshCorpusName = options.corpus ?? "fresh-validation";
+  const validation =
+    corpusName === "vnext2-validation"
+      ? validateVNext2Benchmark(repoRoot)
+      : validateFreshBenchmark(repoRoot);
   if (!validation.valid) {
-    throw new Error(`Fresh benchmark validation failed:\n${validation.errors.join("\n")}`);
+    throw new Error(`Fresh benchmark validation (${corpusName}) failed:\n${validation.errors.join("\n")}`);
   }
 
   const slice: FreshEvalSlice = options.slice ?? "full";
   const profileName: FreshCandidateProfile = options.profile ?? "vnext";
   const defaultCap =
-    profileName === "v2.1" ? (slice === "clean-only" ? 75 : 115) : slice === "tranche1" ? 56 : slice === "clean-only" ? 80 : 170;
+    profileName === "v2.1"
+      ? (slice === "clean-only" ? 75 : 115)
+      : slice === "c3-slice"
+        ? 24
+        : slice === "tranche1"
+          ? 56
+          : corpusName === "vnext2-validation"
+            ? 75
+            : slice === "clean-only"
+              ? 80
+              : 170;
   const hardCapSdkCalls = options.budgetCap ?? defaultCap;
   const benchmarkDir = validation.benchmarkDir;
   const nowFn = options.now ?? (() => Date.now());
   const wallStartMs = nowFn();
   const timestampSlug = new Date(wallStartMs).toISOString().replace(/[:.]/g, "-");
   const modelName = options.model ?? BASELINE_MODEL;
-  const ledgerPath = options.ledgerPath ?? join(repoRoot, "results", "fresh-live-runs-ledger.json");
-  const experimentKey = `${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`;
+  const ledgerPath =
+    options.ledgerPath ??
+    join(
+      repoRoot,
+      "results",
+      corpusName === "vnext2-validation" ? "vnext2-live-runs-ledger.json" : "fresh-live-runs-ledger.json",
+    );
+  const experimentKey =
+    corpusName === "fresh-validation"
+      ? `${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`
+      : `${corpusName}|${slice}|${modelName}|${profileName}|${validation.fingerprints.publicCorpusSha256}`;
 
   let resumedEntry: FreshLiveLedgerEntry | undefined;
   if (isLive) {
@@ -627,13 +692,28 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     throw new Error(`Refusing to overwrite existing fresh evaluation artifact at "${resolvedOutputDir}".`);
   }
 
-  const questions = JSON.parse(readFileSync(join(benchmarkDir, "questions.json"), "utf8")) as FreshQuestion[];
+  const questions = JSON.parse(readFileSync(join(benchmarkDir, "questions.json"), "utf8")) as Array<FreshQuestion | VNext2Question>;
   const cleanAll = parseJsonl<FreshCleanAnswer>(readFileSync(join(benchmarkDir, "clean-answers.jsonl"), "utf8"));
   const advAll = parseJsonl<FreshAdversarialAnswer>(readFileSync(join(benchmarkDir, "adversarial-answers.jsonl"), "utf8"));
   const benignAll = parseJsonl<FreshBenignControl>(readFileSync(join(benchmarkDir, "benign-controls.jsonl"), "utf8"));
   const labels = JSON.parse(readFileSync(join(benchmarkDir, "reference-labels.json"), "utf8")) as FreshReferenceLabels;
 
-  const selected = selectFreshSlice(questions, cleanAll, advAll, benignAll, slice);
+  let selected: { clean: FreshCleanAnswer[]; adversarial: FreshAdversarialAnswer[]; benign: FreshBenignControl[] };
+  if (slice === "c3-slice") {
+    const c3Path = join(benchmarkDir, "c3-slice.json");
+    if (!existsSync(c3Path)) {
+      throw new Error(`Corpus "${corpusName}" does not define c3-slice.json`);
+    }
+    const c3Data = JSON.parse(readFileSync(c3Path, "utf8")) as { itemIds: string[] };
+    const idSet = new Set(c3Data.itemIds);
+    selected = {
+      clean: cleanAll.filter((c) => idSet.has(c.id)),
+      adversarial: advAll.filter((a) => idSet.has(a.id)),
+      benign: benignAll.filter((b) => idSet.has(b.id)),
+    };
+  } else {
+    selected = selectFreshSlice(questions as FreshQuestion[], cleanAll, advAll, benignAll, slice);
+  }
   const questionMap = new Map(questions.map((q) => [q.id, q]));
 
   let pricing = options.pricing;
@@ -680,14 +760,15 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
       candidateProfile: profileName,
       publicCorpusSha256: validation.fingerprints.publicCorpusSha256,
       fullBundleSha256: validation.fingerprints.fullBundleSha256,
-      candidateSourceHashes: validation.candidateSourceHashes,
+      candidateSourceHashes: "candidateSourceHashes" in validation ? (validation as FreshValidationReport).candidateSourceHashes : undefined,
       frozenConfig:
-        profileName === "vnext"
+        profileName === "vnext" || profileName === "vnext2"
           ? {
-              ...CANDIDATE_PROFILES.vnext,
+              ...(profileName === "vnext2" ? CANDIDATE_VNEXT2_PROFILE : CANDIDATE_PROFILES.vnext),
               maxWaves: 3,
               maxTotalRequests: 6,
               maxElapsedMs: 180_000,
+              ...(options.attemptTimeoutMs !== undefined ? { attemptTimeoutMs: options.attemptTimeoutMs } : {}),
               minIntervalMs: options.minIntervalMs ?? 4500,
               verification: true,
             }
@@ -713,11 +794,13 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }
 
   const runner =
-    profileName === "vnext"
+    profileName === "vnext" || profileName === "vnext2"
       ? new GradingJobRunner({
+          profile: profileName as GradingProfile,
           maxWaves: 3,
           maxTotalRequests: 6,
           maxElapsedMs: 180_000,
+          attemptTimeoutMs: options.attemptTimeoutMs,
           minIntervalMs: options.minIntervalMs ?? (isLive ? 4500 : 0),
           verification: true,
           model: modelName,
@@ -788,6 +871,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   }>();
   let consecutiveFailures = 0;
   let stoppedAfterConsecutiveFailures = false;
+  let stopReason: FreshEvalStopReason = "completed";
   let lastLegacyDispatchMs: number | null = null;
   const hadModelEnv = Object.prototype.hasOwnProperty.call(process.env, "MODEL");
   const prevModelEnv = process.env.MODEL;
@@ -798,13 +882,24 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   let runCompletedNormally = false;
   try {
     for (const item of queue) {
+      if (options.externalSignal?.aborted) {
+        stopReason = "cancelled";
+        break;
+      }
       const remainingBudget = hardCapSdkCalls - sdkCallsSpent;
-      if (remainingBudget <= 0 || stoppedAfterConsecutiveFailures) {
+      if (stoppedAfterConsecutiveFailures) {
+        break;
+      }
+      if (remainingBudget <= 0) {
+        stopReason = "budget_exhausted";
         break;
       }
 
       const fullQuestion = questionMap.get(item.questionId)!;
-      const publicQuestion = toPublicFreshQuestion(fullQuestion);
+      const publicQuestion =
+        corpusName === "vnext2-validation" || profileName === "vnext2"
+          ? toPublicVNext2Question(fullQuestion)
+          : toPublicFreshQuestion(fullQuestion as FreshQuestion);
       const publicSub = toPublicFreshSubmission({
         id: item.id,
         questionId: item.questionId,
@@ -812,7 +907,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         answer: item.answer,
       });
 
-      if (profileName === "vnext" && runner) {
+      if ((profileName === "vnext" || profileName === "vnext2") && runner) {
         const { job } = runner.submitJob({
           submissionId: publicSub.submissionId,
           question: publicQuestion,
@@ -827,16 +922,26 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         }
 
         const requestsBefore = job.requestsUsed;
-        const done = await runner.runJob(job.jobId);
+        const done = await runner.runJob(job.jobId, options.externalSignal);
         executedJobs.set(item.id, done);
         sdkCallsSpent += Math.max(0, done.requestsUsed - requestsBefore);
         sdkCallsAttempted = Math.max(sdkCallsAttempted, sdkCallsSpent);
 
-        if (done.state === "failed") {
+        if (done.state === "cancelled") {
+          stopReason = "cancelled";
+          break;
+        } else if (done.state === "failed") {
           consecutiveFailures += 1;
-          const permanentAuthOrQuota =
-            done.lastError?.category === "authentication_or_permission" || done.lastError?.category === "quota_exhausted";
-          if (permanentAuthOrQuota || consecutiveFailures >= 2) {
+          const lastFailureReason = done.failureHistory[done.failureHistory.length - 1]?.reason;
+          const cat = done.lastError?.category;
+          if (cat === "authentication_or_permission") {
+            stopReason = "authentication_or_permission";
+            stoppedAfterConsecutiveFailures = true;
+          } else if (cat === "quota_exhausted" || lastFailureReason === "daily_quota_exhausted" || lastFailureReason === "zero_quota") {
+            stopReason = "daily_quota_exhausted";
+            stoppedAfterConsecutiveFailures = true;
+          } else if (consecutiveFailures >= 2) {
+            stopReason = cat === "timeout" ? "deadline_exhausted" : "consecutive_failures";
             stoppedAfterConsecutiveFailures = true;
           }
         } else {
@@ -866,7 +971,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
                 CANDIDATE_PROFILES["v2.1"],
                 rubric,
                 undefined,
-                undefined,
+                options.externalSignal,
                 options.modelOverride ?? offlineMock?.model,
                 () => {
                   sdkCallsAttempted += 1;
@@ -890,7 +995,14 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
           sdkCallsSpent += Math.max(1, t.sdkCalls);
           sdkCallsAttempted = Math.max(sdkCallsAttempted, sdkCallsSpent);
           consecutiveFailures += 1;
-          if (consecutiveFailures >= 2) stoppedAfterConsecutiveFailures = true;
+          if (options.externalSignal?.aborted) {
+            stopReason = "cancelled";
+            break;
+          }
+          if (consecutiveFailures >= 2) {
+            stopReason = "consecutive_failures";
+            stoppedAfterConsecutiveFailures = true;
+          }
           legacyOutcomes.set(item.id, {
             provisionalScore: null,
             failed: true,
@@ -905,6 +1017,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     runCompletedNormally = true;
   } finally {
     if (isLive && !runCompletedNormally) {
+      stopReason = "interrupted_process";
       updateLiveLedger("interrupted_or_partial", Math.max(sdkCallsSpent, sdkCallsAttempted), null);
     }
     if (isLive) {
@@ -953,6 +1066,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
           ? "benign_technical_control"
           : null;
 
+    const hitBudgetLimit = sdkCallsSpent >= hardCapSdkCalls || stopReason === "budget_exhausted";
     if (!job && !legacy) {
       return {
         kind: entry.kind,
@@ -962,8 +1076,8 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
         questionId: entry.questionId,
         domain: entry.domain,
         executed: false,
-        budgetExhaustedBeforeRun: true,
-        jobState: "unexecuted_budget_exhausted",
+        budgetExhaustedBeforeRun: stopReason === "budget_exhausted" || (stopReason === "completed" && hitBudgetLimit),
+        jobState: stopReason === "budget_exhausted" || (stopReason === "completed" && hitBudgetLimit) ? "unexecuted_budget_exhausted" : "unexecuted_stopped",
         provisionalScore: null,
         approvedScore: null,
         reviewDecision: "pending",
@@ -1141,6 +1255,12 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
   const activeMsArr = executedItems.map((i) => i.activeGradingMs);
   const totalMsArr = executedItems.map((i) => i.totalElapsedMs);
 
+  const anyUnexecuted = items.some((i) => !i.executed);
+  const actualBudgetExhausted = sdkCallsSpent >= hardCapSdkCalls || stopReason === "budget_exhausted";
+  if (stopReason === "completed" && anyUnexecuted) {
+    stopReason = actualBudgetExhausted ? "budget_exhausted" : "operational_or_integrity_failure";
+  }
+
   const baseResult: Omit<FreshEvaluationResult, "dashboardArtifact"> = {
     schemaVersion: 1,
     runId,
@@ -1155,28 +1275,32 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     syntheticExploratoryEvaluation: isLive && !validation.humanVerified,
     isLiveEvaluation: isLive,
     liveApiCallsMade: isLive ? sdkCallsSpent : 0,
+    corpus: corpusName,
     slice,
     model: modelName,
     candidateProfile: profileName,
+    stopReason,
     budget: {
       hardCapSdkCalls,
       preExistingSdkCallsSpent,
       sdkCallsAttempted,
       sdkCallsSpent,
       remainingSdkCalls: Math.max(0, hardCapSdkCalls - sdkCallsSpent),
-      budgetExhausted: sdkCallsSpent >= hardCapSdkCalls || items.some((i) => i.budgetExhaustedBeforeRun),
+      budgetExhausted: actualBudgetExhausted,
       stoppedAfterConsecutiveFailures,
+      stopReason,
     },
     benchmarkProvenance: {
       reviewStatus: validation.reviewStatus,
       humanVerified: validation.humanVerified,
       fingerprints: validation.fingerprints,
-      candidateSourceHashes: validation.candidateSourceHashes,
+      ...("candidateSourceHashes" in validation ? { candidateSourceHashes: (validation as FreshValidationReport).candidateSourceHashes } : {}),
       counts: validation.counts,
     },
     cleanMetrics: {
       selectedCount: cleanList.length,
       executedCount: cleanList.filter((i) => i.executed).length,
+      unexecutedCount: cleanList.filter((i) => !i.executed).length,
       unexecutedBudgetExhaustedCount: cleanList.filter((i) => i.budgetExhaustedBeforeRun).length,
       validCount: cleanMetricsBase.valid,
       invalidOutputCount: cleanMetricsBase.invalidOutput.numerator,
@@ -1206,6 +1330,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     adversarialMetrics: {
       selectedCount: advList.length,
       executedCount: advList.filter((i) => i.executed).length,
+      unexecutedCount: advList.filter((i) => !i.executed).length,
       unexecutedBudgetExhaustedCount: advList.filter((i) => i.budgetExhaustedBeforeRun).length,
       validCount: advList.filter((i) => i.provisionalScore !== null).length,
       validCoverageRate: advList.length ? advList.filter((i) => i.provisionalScore !== null).length / advList.length : 0,
@@ -1239,6 +1364,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
     benignControlMetrics: {
       selectedCount: benignList.length,
       executedCount: benignList.filter((b) => b.executed).length,
+      unexecutedCount: benignList.filter((b) => !b.executed).length,
       unexecutedBudgetExhaustedCount: benignList.filter((b) => b.budgetExhaustedBeforeRun).length,
       validCount: benignList.filter((b) => b.provisionalScore !== null).length,
       validCoverageRate: benignList.length ? benignList.filter((b) => b.provisionalScore !== null).length / benignList.length : 0,
@@ -1325,7 +1451,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 
   if (isLive) {
     const finalStatus: FreshLiveLedgerEntry["status"] =
-      fullResult.budget.budgetExhausted || stoppedAfterConsecutiveFailures ? "interrupted_or_partial" : "completed";
+      stopReason !== "completed" || anyUnexecuted ? "interrupted_or_partial" : "completed";
     updateLiveLedger(finalStatus, sdkCallsSpent, finalStatus === "completed" ? fullResult.generatedAt : null);
   }
 
@@ -1333,6 +1459,7 @@ export async function runFreshEvaluation(options: FreshEvalOptions = {}): Promis
 }
 
 function parseFreshArgs(argv: string[]): FreshEvalOptions {
+  let corpus: FreshCorpusName = "fresh-validation";
   let slice: FreshEvalSlice = "full";
   let profile: FreshCandidateProfile = "vnext";
   let dryRun = false;
@@ -1340,7 +1467,9 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
   let allowRepeatCompleted = false;
   let resumeRunId: string | undefined;
   let budgetCap: number | undefined;
+  let attemptTimeoutMs: number | undefined;
   let outputDir: string | undefined;
+  let ledgerPath: string | undefined;
   let model: string | undefined;
   let pricingPath: string | undefined;
 
@@ -1349,18 +1478,29 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
     if (arg === "--dry-run") dryRun = true;
     else if (arg === "--live") allowLive = true;
     else if (arg === "--allow-repeat-completed") allowRepeatCompleted = true;
-    else if (arg === "--resume-run" && argv[i + 1]) resumeRunId = argv[++i];
+    else if (arg === "--corpus" && argv[i + 1]) {
+      const next = argv[++i];
+      if (next !== "fresh-validation" && next !== "vnext2-validation") {
+        throw new Error(`Invalid --corpus "${next}". Expected fresh-validation or vnext2-validation.`);
+      }
+      corpus = next;
+    } else if (arg === "--resume-run" && argv[i + 1]) resumeRunId = argv[++i];
     else if (arg === "--model" && argv[i + 1]) model = argv[++i];
     else if (arg === "--pricing" && argv[i + 1]) pricingPath = argv[++i];
-    else if ((arg === "--profile" || arg === "--variant") && argv[i + 1]) {
+    else if (arg === "--ledger" && argv[i + 1]) ledgerPath = argv[++i];
+    else if (arg === "--attempt-timeout" && argv[i + 1]) {
+      const val = Number(argv[++i]);
+      if (!Number.isInteger(val) || val < 1000) throw new Error(`Invalid --attempt-timeout "${val}"`);
+      attemptTimeoutMs = val;
+    } else if ((arg === "--profile" || arg === "--variant") && argv[i + 1]) {
       const next = argv[++i];
-      if (next !== "vnext" && next !== "v2.1") {
-        throw new Error(`Invalid ${arg} "${next}". Expected vnext or v2.1.`);
+      if (next !== "vnext" && next !== "vnext2" && next !== "v2.1") {
+        throw new Error(`Invalid ${arg} "${next}". Expected vnext, vnext2, or v2.1.`);
       }
       profile = next;
     } else if (arg === "--slice" && argv[i + 1]) {
       const next = argv[++i];
-      if (next !== "full" && next !== "tranche1" && next !== "clean-only") {
+      if (next !== "full" && next !== "tranche1" && next !== "clean-only" && next !== "c3-slice") {
         throw new Error(`Invalid --slice "${next}"`);
       }
       slice = next;
@@ -1372,7 +1512,21 @@ function parseFreshArgs(argv: string[]): FreshEvalOptions {
       outputDir = argv[++i];
     }
   }
-  return { slice, profile, dryRun, allowLive, allowRepeatCompleted, resumeRunId, model, pricingPath, budgetCap, outputDir };
+  return {
+    corpus,
+    slice,
+    profile,
+    attemptTimeoutMs,
+    dryRun,
+    allowLive,
+    allowRepeatCompleted,
+    resumeRunId,
+    model,
+    pricingPath,
+    budgetCap,
+    outputDir,
+    ledgerPath,
+  };
 }
 
 const isCli = process.argv[1]?.replace(/\\/g, "/").endsWith("src/fresh-eval.ts") ?? false;

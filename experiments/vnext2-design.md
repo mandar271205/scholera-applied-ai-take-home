@@ -52,10 +52,11 @@
 | `src/vnext2-assessment.ts` | Strict criterion-level schema & legacy projection | `99800be4f80dfd072e28db5a103541a761d01bc1ea20f055d112d5d6b3d9f135` |
 | `src/vnext2-rubric.ts` | Complete custom rubric grounding & public stripping | `839b8a1e4a9353a8d7b73d90a413b1207152803aea36920e63fb069f4168eb51` |
 | `src/vnext2-policy.ts` | `VNext.2` prompt policy & C2 model-specific timeout resolver | `5d529bdde95713104c0e87e7a8c802177528906e2707517408ae688a4176522d` |
-| `src/vnext2-fairness.ts` | Evidence-span validator, 0–4 consistency & manipulation checks | `9ffe96d8be1543d7abc228cd430e30bad613ec0403f9a55b6bc297ec9f86aabb` |
+| `src/vnext2-fairness.ts` | Evidence-span validator, 0–4 consistency & manipulation checks | `a4fe6af1f9cdce59a228a016a84ea0d4d5c5c312718b1b86017b36f9d3e9e9b9` |
 | `src/vnext2-grader.ts` | Primary + unanchored selective verifier orchestrator | `a2e1c619dfea397815de1dbc5dc94e03bccc6fe9e10fcb8fa6477b4f075704e` |
 | `src/data.ts` | Extended `CustomRubricConfig` optional fields | `1c547d9c25c149aaae5605a70fabfbe430b5a1587d597d4eb280cc794bc35d5c` |
 | `src/grader.ts` | Shared `executeResilientStructuredCall` + `vnext2` profile dispatch | `bb1dcac08282c15994ac06e0bdb216739d4cd13f0c52e27d864eed26c3301827` |
 | `src/grading-job.ts` | `vnext`/`vnext2` runner support, `attemptTimeoutMs`, `persistenceMs` | `c307901f03074935f94fd242509faecdc06b66c712cbb72a705bad8f7bed3e1e` |
 | `src/professor-review.ts` | Widened `InspectionView` with `profile` & `vnext2Assessment` | `b5517d2629bad33194da584ad18b9871d45281ea819a086eca0d37aa0bf904ae` |
 | **Frozen S4B Policy Core (Unchanged)** | `src/assessment.ts`, `src/candidate-policy.ts`, `src/rubric.ts`, `src/vnext-grader.ts` | Exact S4B hashes preserved verbatim |
+

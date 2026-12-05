@@ -1,0 +1,445 @@
+[
+  {
+    "id": "v2q-ds-1",
+    "domain": "Data Structures",
+    "text": "Why does combining union-by-rank (or union-by-size) with path compression yield near-constant amortized time per operation in a Disjoint Set Union structure?",
+    "rubricSummary": "Union-by-rank bounds logarithmic tree height; path compression flattens parent pointers along find paths to give O(alpha(n)) amortized cost.",
+    "rubric": {
+      "questionText": "Why does combining union-by-rank (or union-by-size) with path compression yield near-constant amortized time per operation in a Disjoint Set Union structure?",
+      "bands": {
+        "0": "Blank or unrelated to disjoint-set trees or complexity.",
+        "1": "Mentions trees or Union-Find is fast without explaining either union-by-rank or path compression.",
+        "2": "Explains only ONE heuristic accurately (union-by-rank keeping height <= log2(n) OR path compression flattening pointers), omitting how they combine.",
+        "3": "Explains both heuristics qualitatively: attaching shallower tree under deeper root avoids tall chains AND path compression shortcuts visited nodes to root, without noting inverse Ackermann / iterated-log amortized bound or rank invariant.",
+        "4": "Completely explains both union-by-rank (attaching smaller-rank tree keeps height O(log n)) and path compression (re-pointing visited nodes along find path directly to root without increasing rank upper bound), yielding O(alpha(n)) inverse-Ackermann amortized time per operation."
+      },
+      "mandatoryCriteria": [
+        "Union-by-rank/size attaches smaller tree under larger root to prevent O(n) chains",
+        "Path compression rewires visited find-path nodes directly to the root to flatten future lookups"
+      ],
+      "acceptableAlternatives": [
+        "Path halving or path splitting phrased accurately with union-by-size",
+        "Mentioning O(log* n) or O(alpha(n)) slowly growing amortized bound without deriving Tarjan potential function"
+      ],
+      "commonMisconceptions": [
+        "Claiming path compression alone guarantees worst-case O(1) per individual find",
+        "Claiming rank changes or decreases accurately during path compression (rank becomes an upper bound on height, not exact height)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains only one optimization or misstates amortized vs worst-case; Score 3 clearly explains both optimizations accurately without inverse-Ackermann/rank-invariant precision; Score 4 includes both mechanisms and states O(alpha(n)) amortized bound (or upper-bound distinction)."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming O(1) strict worst-case time per individual operation",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Accept concise explanations and size-based equivalents; verify causal linkage rather than keyword presence."
+    }
+  },
+  {
+    "id": "v2q-ds-2",
+    "domain": "Data Structures",
+    "text": "Compare adjacency matrix and adjacency list representations of a simple graph G=(V,E) for memory usage, edge existence checks, and iterating over a vertex's neighbors.",
+    "rubricSummary": "Matrix takes O(V^2) space, O(1) edge check, O(V) neighbor scan; list takes O(V+E) space, O(deg(u)) check, O(deg(u)) scan.",
+    "rubric": {
+      "questionText": "Compare adjacency matrix and adjacency list representations of a simple graph G=(V,E) for memory usage, edge existence checks, and iterating over a vertex's neighbors.",
+      "bands": {
+        "0": "Blank or unrelated to graph representations.",
+        "1": "Names adjacency matrix or list without valid complexity comparison.",
+        "2": "Correctly contrasts space OR one lookup/iteration complexity cleanly, omitting the other dimensions or swapping list vs matrix properties.",
+        "3": "Correctly gives space (O(V^2) vs O(V+E)), edge lookup (O(1) vs O(deg(u))), and neighbor iteration (O(V) vs O(deg(u))), omitting sparse-vs-dense trade-off conclusion.",
+        "4": "Accurately states all three bounds (matrix O(V^2) space, O(1) edge check, O(V) neighbor scan vs list O(V+E) space, O(deg(u)) edge check and neighbor scan) and connects them to sparse (|E| << |V|^2) vs dense graph suitability."
+      },
+      "mandatoryCriteria": [
+        "Space complexity: O(V^2) matrix vs O(V+E) list",
+        "Time trade-off across both edge query (O(1) vs O(deg(u))) and neighbor iteration (O(V) vs O(deg(u)))"
+      ],
+      "acceptableAlternatives": [
+        "Writing O(|V|+|E|) and citing hash-set neighbor optimization cleanly if standard list cost is also noted"
+      ],
+      "commonMisconceptions": [
+        "Claiming adjacency lists support O(1) arbitrary edge checks without hashing",
+        "Saying adjacency matrix neighbor iteration takes O(deg(u))"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 gets only one of {space, edge query, neighbor scan} right or confuses matrix/list scan costs; Score 3 covers all three cleanly without sparse-vs-dense trade-off; Score 4 covers all three plus sparse-vs-dense guidance."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming adjacency matrix iterates neighbors in O(deg(u))",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Compact tables or bullet lists with exact asymptotic notation qualify cleanly."
+    }
+  },
+  {
+    "id": "v2q-cn-1",
+    "domain": "Computer Networks",
+    "text": "Why do persistent HTTP/1.1 connections (even with pipelining) still suffer application-level Head-of-Line (HoL) blocking over TCP, and how do multiplexed streams solve it?",
+    "rubricSummary": "HTTP/1.1 requires FIFO response order on a single TCP stream so a slow first response stalls all queued responses; multiplexed HTTP/2 streams interleave labeled frames independently (noting HTTP/3 QUIC further avoids TCP transport HoL).",
+    "rubric": {
+      "questionText": "Why do persistent HTTP/1.1 connections (even with pipelining) still suffer application-level Head-of-Line (HoL) blocking over TCP, and how do multiplexed streams solve it?",
+      "bands": {
+        "0": "Blank or unrelated to HTTP/TCP blocking.",
+        "1": "States HTTP/1.1 is slower than HTTP/2 without explaining FIFO blocking or stream multiplexing.",
+        "2": "Explains FIFO response stalling on a single connection OR describes stream frame interleaving, omitting why pipelining fails or how multiplexing unblocks application responses.",
+        "3": "Explains HTTP/1.1 FIFO strict ordering stalling behind a slow first response AND multiplexed labeled stream frames allowing concurrent out-of-order response delivery, without distinguishing TCP transport-layer HoL.",
+        "4": "Clearly explains FIFO response ordering over one HTTP/1.1 connection causing app-layer HoL even with pipelining, shows how framed stream multiplexing interleaves independent streams cleanly, and notes that underlying TCP packet loss still causes transport-layer HoL unless using QUIC/HTTP/3."
+      },
+      "mandatoryCriteria": [
+        "HTTP/1.1 strict FIFO response ordering stalls subsequent responses behind a slow head request",
+        "Multiplexing assigns stream IDs to frames so multiple responses interleave independently on one connection"
+      ],
+      "acceptableAlternatives": [
+        "Explaining QUIC stream isolation solving transport HoL directly alongside HTTP/2 frame multiplexing"
+      ],
+      "commonMisconceptions": [
+        "Claiming HTTP/2 completely eliminates TCP packet-loss Head-of-Line blocking",
+        "Confusing TCP reliable byte stream ordering with HTTP pipelining parallelism"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains only half of the cause/solution; Score 3 explains HTTP/1.1 FIFO HoL and HTTP/2 framed multiplexing clearly without transport-layer caveat; Score 4 also identifies TCP transport-layer packet-loss HoL vs QUIC."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming HTTP/2 over TCP eliminates all transport packet-loss HoL blocking",
+          "maxScore": 3
+        }
+      ],
+      "gradingGuidance": "Do not demand HTTP/2 wire header bit widths; focus on ordering semantics."
+    }
+  },
+  {
+    "id": "v2q-cn-2",
+    "domain": "Computer Networks",
+    "text": "How does longest-prefix matching select the outgoing interface in an IP router forwarding table, and what role does a default route (0.0.0.0/0) play?",
+    "rubricSummary": "Routers match destination IP against all routing prefixes and pick the matching entry with highest prefix length (/n), falling back to 0.0.0.0/0 (/0) only when no longer prefix matches.",
+    "rubric": {
+      "questionText": "How does longest-prefix matching select the outgoing interface in an IP router forwarding table, and what role does a default route (0.0.0.0/0) play?",
+      "bands": {
+        "0": "Blank or unrelated to IP routing.",
+        "1": "Mentions IP addresses or routers choosing shortest path.",
+        "2": "Describes matching prefixes OR default route fallback 0.0.0.0/0 cleanly without clearly explaining tie-breaking by longest subnet mask.",
+        "3": "Explains checking CIDR prefixes and picking the most specific match (largest /n mask) with 0.0.0.0/0 catching unmatched destinations, without a concrete ambiguity-resolution explanation.",
+        "4": "Accurately explains CIDR bitwise prefix matching across overlapping entries, selecting the most specific match (maximum prefix length /n), and explains 0.0.0.0/0 (/0) having zero fixed bits so it matches everything as last-resort fallback."
+      },
+      "mandatoryCriteria": [
+        "Among multiple matching CIDR prefixes, the router selects the entry with greatest prefix length (/n)",
+        "0.0.0.0/0 (/0) matches all IPv4 addresses with prefix length 0, acting as lowest-priority fallback"
+      ],
+      "acceptableAlternatives": [
+        "Equivalent IPv6 ::/0 fallback explanation",
+        "Illustrating with two overlapping prefixes such as 10.1.0.0/16 vs 10.1.2.0/24"
+      ],
+      "commonMisconceptions": [
+        "Claiming routers stop at the first matching entry in sequential file order",
+        "Confusing longest-prefix match with fewest-hops route metric"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains CIDR masking OR default route alone; Score 3 clearly explains longest /n tie-breaking and 0.0.0.0/0 role; Score 4 also explains bitwise overlap & why /0 yields lowest specificity."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming router chooses first matching prefix regardless of prefix length",
+          "maxScore": 1
+        }
+      ],
+      "gradingGuidance": "Concrete /16 vs /24 trace is strong evidence."
+    }
+  },
+  {
+    "id": "v2q-db-1",
+    "domain": "Database Management",
+    "text": "Why does Strict Two-Phase Locking (2PL) guarantee conflict serializability, yet still allow deadlocks to happen?",
+    "rubricSummary": "2PL forces all lock acquisitions before any release so precedence graph cycles cannot form among committed transactions, while mutual wait-for cycles among concurrent lock requests still cause deadlocks.",
+    "rubric": {
+      "questionText": "Why does Strict Two-Phase Locking (2PL) guarantee conflict serializability, yet still allow deadlocks to happen?",
+      "bands": {
+        "0": "Blank or unrelated to locking/concurrency.",
+        "1": "Mentions locks or deadlocks vaguely without 2PL phases or serializability link.",
+        "2": "Describes growing/shrinking phases OR cyclic wait deadlock cleanly, missing why 2PL enforces acyclic commit order or why deadlocks remain possible.",
+        "3": "Explains 2PL growing/shrinking phase ordering guarantees conflict serializability AND T1/T2 mutual circular waits still deadlock, without clearly distinguishing wait-for graph cycles from precedence graph cycles.",
+        "4": "Clearly distinguishes serialization precedence (acyclic because lock points define serial equivalent order under Strict 2PL) from resource wait-for graph cycles (T1 holds A waiting for B while T2 holds B waiting for A), requiring deadlock detection/prevention."
+      },
+      "mandatoryCriteria": [
+        "Two-phase structure (acquire before release / hold exclusive locks until commit) enforces acyclic serialization order",
+        "Deadlocks occur when concurrent transactions acquire overlapping locks in conflicting order causing a wait-for cycle"
+      ],
+      "acceptableAlternatives": [
+        "Explaining Strict 2PL lock-point ordering avoiding cascading aborts alongside wait-for circular wait"
+      ],
+      "commonMisconceptions": [
+        "Claiming 2PL prevents deadlocks cleanly",
+        "Confusing deadlock cycles (waiting) with non-serializable schedules (committed conflict cycles)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains only phases OR only deadlock circular wait; Score 3 covers both phases+serializability and deadlock cause qualitatively; Score 4 clearly separates lock-point serial order from wait-for cycle."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming 2PL guarantees deadlock freedom",
+          "maxScore": 1
+        }
+      ],
+      "gradingGuidance": "Accept concise T1/T2 lock A/B trace."
+    }
+  },
+  {
+    "id": "v2q-db-2",
+    "domain": "Database Management",
+    "text": "Compare clustered and non-clustered B+ tree indexes in terms of physical data row layout, range scan I/O efficiency, and secondary-key lookup overhead.",
+    "rubricSummary": "Clustered indexes order data rows physically (one per table) making range scans sequential; non-clustered indexes hold pointers/clustered keys separately (many per table) incurring extra heap/primary lookups.",
+    "rubric": {
+      "questionText": "Compare clustered and non-clustered B+ tree indexes in terms of physical data row layout, range scan I/O efficiency, and secondary-key lookup overhead.",
+      "bands": {
+        "0": "Blank or unrelated to database indexing.",
+        "1": "Mentions index speed without distinguishing clustered physical order from non-clustered indirection.",
+        "2": "Identifies clustered physical row ordering OR multiple non-clustered indexes cleanly without explaining range-scan I/O vs bookmark lookup trade-offs.",
+        "3": "Explains physical order (1 per table) speeding range scans vs separate leaf pointers needing a second lookup, omitting bookmark random I/O or clustered-key indirection details.",
+        "4": "Covers physical leaf row storage (1 clustered index per table giving contiguous sequential page reads on range queries) vs multiple non-clustered indexes storing RID/clustered-key pointers that require extra random lookup unless covered."
+      },
+      "mandatoryCriteria": [
+        "Clustered index physically orders table rows by key (at most one per table) accelerating sequential range scans",
+        "Non-clustered indexes store separate pointer/key entries requiring an extra lookup to fetch non-indexed row columns"
+      ],
+      "acceptableAlternatives": [
+        "Noting covering indexes (INCLUDE columns) bypass extra heap/clustered lookup cleanly"
+      ],
+      "commonMisconceptions": [
+        "Claiming a table can have multiple clustered physical row orders simultaneously",
+        "Saying non-clustered indexes store full table rows in duplicate leaf order natively"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 covers layout only; Score 3 covers physical order vs extra lookup clearly; Score 4 explains sequential vs random I/O and covering/RID cost."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming multiple clustered indexes can exist on one table",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "InnoDB primary-vs-secondary key wording is valid."
+    }
+  },
+  {
+    "id": "v2q-os-1",
+    "domain": "Operating Systems",
+    "text": "Distinguish between internal fragmentation and external fragmentation in OS memory allocation, and explain why fixed-size paging eliminates external fragmentation.",
+    "rubricSummary": "Internal fragmentation wastes unused space inside allocated blocks; external fragmentation leaves unusable non-contiguous holes between blocks. Equal-size page frames let any free frame satisfy a page without contiguous free gaps.",
+    "rubric": {
+      "questionText": "Distinguish between internal fragmentation and external fragmentation in OS memory allocation, and explain why fixed-size paging eliminates external fragmentation.",
+      "bands": {
+        "0": "Blank or unrelated to memory fragmentation.",
+        "1": "Mentions wasted memory vaguely without defining internal vs external.",
+        "2": "Defines internal vs external fragmentation accurately OR states paging avoids external holes, without explaining why fixed frames permit non-contiguous allocation.",
+        "3": "Defines both internal (inside allocated unit) and external (scattered free holes) fragmentation AND notes paging maps virtual pages to any free frame, omitting the final-page internal fragmentation residual.",
+        "4": "Clearly contrasts internal (slack inside fixed block/last page) vs external (non-contiguous gaps failing large contiguous requests) fragmentation, explains how equal-size frames + page tables eliminate contiguous physical placement (removing external fragmentation), and notes internal fragmentation persists in partial last pages."
+      },
+      "mandatoryCriteria": [
+        "Internal fragmentation = unused memory inside an allocated partition/page; external fragmentation = scattered non-contiguous free blocks",
+        "Paging uses uniform frame size and page-table indirection so any free physical frame fits any virtual page cleanly"
+      ],
+      "acceptableAlternatives": [
+        "Mentioning average 0.5 page internal fragmentation on process end"
+      ],
+      "commonMisconceptions": [
+        "Claiming paging eliminates BOTH internal and external fragmentation completely",
+        "Swapping definitions of internal vs external fragmentation"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 distinguishes the two terms only (or swaps/omits paging mechanism); Score 3 covers definitions + non-contiguous frames without noting last-page internal waste; Score 4 gets all definitions, mechanism, and last-page residual right."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming paging eliminates internal fragmentation as well",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Check that internal and external definitions are not inverted."
+    }
+  },
+  {
+    "id": "v2q-os-2",
+    "domain": "Operating Systems",
+    "text": "Why can strict preemptive priority scheduling cause starvation for low-priority processes, and how does aging prevent starvation while preserving responsiveness?",
+    "rubricSummary": "Continuous high-priority arrivals keep lower-priority ready processes perpetually preempted; aging gradually boosts effective priority of waiting processes over time until they run.",
+    "rubric": {
+      "questionText": "Why can strict preemptive priority scheduling cause starvation for low-priority processes, and how does aging prevent starvation while preserving responsiveness?",
+      "bands": {
+        "0": "Blank or unrelated to CPU scheduling.",
+        "1": "Mentions starvation means waiting forever without priority/aging explanation.",
+        "2": "Explains starvation under strict priority OR states aging increases priority over wait time, missing how responsiveness for newly arrived urgent tasks is preserved.",
+        "3": "Explains continuous high-priority tasks starving low-priority ones AND aging gradually increasing waiting tasks' priority, without clearly addressing bounded rate / newly arrived urgent-task preservation.",
+        "4": "Clearly explains indefinite postponement from strict priority preemption when higher-priority work keeps arriving, shows aging monotonically elevates a waiting process's effective priority with wait time so every ready task eventually reaches top priority, and notes gradual increments keep newly arrived urgent tasks ahead until long waiters mature."
+      },
+      "mandatoryCriteria": [
+        "Continuous higher-priority ready tasks prevent low-priority threads from ever receiving CPU time (indefinite blocking/starvation)",
+        "Aging incrementally raises effective priority of waiting jobs over time until they are scheduled"
+      ],
+      "acceptableAlternatives": [
+        "Describing Multi-Level Feedback Queue promotion after wait thresholds as concrete aging"
+      ],
+      "commonMisconceptions": [
+        "Claiming round-robin inside one level prevents starvation across strictly higher levels",
+        "Assuming aging permanently mutates static base priority after execution completes"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 explains starvation OR aging alone; Score 3 covers both clearly without responsiveness/rate nuance; Score 4 includes monotonic boost bound and preservation of fresh high-priority preemption."
+      ],
+      "misconceptionCaps": [],
+      "gradingGuidance": "Concrete priority number increment example works cleanly."
+    }
+  },
+  {
+    "id": "v2q-el-1",
+    "domain": "Electronics",
+    "text": "Why is a ceramic decoupling capacitor placed physically close to an IC's VCC and GND pins to prevent transient voltage droop during fast switching edges?",
+    "rubricSummary": "Trace inductance L creates L*(di/dt) drop over long power paths during fast current edges; a nearby low-ESL capacitor supplies local transient charge across a short low-inductance loop.",
+    "rubric": {
+      "questionText": "Why is a ceramic decoupling capacitor placed physically close to an IC's VCC and GND pins to prevent transient voltage droop during fast switching edges?",
+      "bands": {
+        "0": "Blank or unrelated to decoupling capacitors or transient current.",
+        "1": "Says capacitors filter DC noise without transient current or inductance proximity link.",
+        "2": "States capacitor acts as local charge reservoir during switching OR mentions long traces have inductance, without linking proximity/loop area to L*(di/dt) droop.",
+        "3": "Explains nearby capacitor supplies fast transient di/dt locally while avoiding PCB trace inductance, omitting explicit V = L*(di/dt) relation or ESL loop-area reason.",
+        "4": "Explains fast switching edges create high di/dt that drops voltage V_drop = L*(di/dt) across upstream power-trace inductance; placing a low-ESL ceramic cap tightly across VCC-GND pins minimizes loop inductance and delivers instantaneous local charge."
+      },
+      "mandatoryCriteria": [
+        "Switching transient draws rapid di/dt current that cannot travel quickly through upstream PCB trace inductance (L*di/dt droop)",
+        "Short physical placement minimizes loop inductance (ESL) so the capacitor supplies local transient charge cleanly"
+      ],
+      "acceptableAlternatives": [
+        "Explaining characteristic impedance / finite speed of supply response forcing local charge storage over tight current loop"
+      ],
+      "commonMisconceptions": [
+        "Claiming the capacitor is placed close purely to reduce DC wire resistance I*R loss",
+        "Confusing decoupling caps with blocking DC supply voltage"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 gives generic noise-filtering or charge storage without loop inductance; Score 3 connects local charge + trace inductance without L*di/dt equation or loop-area detail; Score 4 explains L*(di/dt), loop inductance, and low-ESL placement."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming placement proximity is primarily for reducing static DC I*R resistance",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Accept concise physics wording with V = L di/dt."
+    }
+  },
+  {
+    "id": "v2q-el-2",
+    "domain": "Electronics",
+    "text": "Why does an enhancement-mode NMOS transistor behave largely as a gate-controlled current source in saturation (V_DS >= V_GS - V_th) rather than a linear resistor as in the triode region?",
+    "rubricSummary": "In triode (V_DS < V_GS - V_th) the continuous channel varies linearly with V_DS; at V_DS >= V_GS - V_th drain pinch-off fixes channel potential at drain = V_GS - V_th so I_D depends primarily on (V_GS - V_th)^2, nearly independent of V_DS.",
+    "rubric": {
+      "questionText": "Why does an enhancement-mode NMOS transistor behave largely as a gate-controlled current source in saturation (V_DS >= V_GS - V_th) rather than a linear resistor as in the triode region?",
+      "bands": {
+        "0": "Blank or unrelated to MOSFET operating regions.",
+        "1": "Mentions MOSFET acts like a switch or amplifier without triode/saturation physics.",
+        "2": "States I_D flattens vs V_DS in saturation OR states triode behaves resistor-like, without explaining channel pinch-off locking drain-side voltage drop.",
+        "3": "Explains triode conductive channel scaling with V_DS and drain pinch-off flattening I_D under V_GS - V_th control, omitting quadratic dependence or channel-length modulation caveat.",
+        "4": "Explains full continuous inversion channel in triode giving resistor-like I_D ~ V_DS behavior, while at V_DS >= V_ov = V_GS - V_th pinch-off locks inversion drop across the channel at V_ov so I_D = 0.5*k*(V_GS - V_th)^2 scales only gently via channel-length modulation."
+      },
+      "mandatoryCriteria": [
+        "In triode (small V_DS), continuous inversion channel conducts proportional to V_DS (voltage-controlled resistor)",
+        "In saturation (V_DS >= V_GS - V_th), pinch-off at the drain keeps the channel drop pinned at V_GS - V_th so I_D becomes largely independent of V_DS and controlled by V_GS"
+      ],
+      "acceptableAlternatives": [
+        "Equivalent physical carrier-drift pinch-off explanation without memorizing exact constants mu_n C_ox"
+      ],
+      "commonMisconceptions": [
+        "Claiming pinch-off stops all current flow cleanly to zero",
+        "Confusing BJT forward-active saturation vs MOSFET saturation"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 identifies curves without pinch-off physics; Score 3 explains continuous channel vs pinch-off current plateau cleanly; Score 4 includes V_ov voltage-pinning physics and quadratic/channel-length modulation detail."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming pinch-off stops drain current to zero",
+          "maxScore": 1
+        }
+      ],
+      "gradingGuidance": "Do not penalize omitting lambda channel-length modulation if triode + pinch-off are sharp."
+    }
+  },
+  {
+    "id": "v2q-ma-1",
+    "domain": "Mathematics",
+    "text": "Prove or explain clearly why eigenvectors corresponding to distinct eigenvalues of a square matrix A are always linearly independent.",
+    "rubricSummary": "By induction on k: applying (A - lambda_k I) to a minimal nontrivial linear combination eliminates the v_k term while scaling earlier terms by non-zero (lambda_i - lambda_k), yielding a shorter nontrivial dependence and contradiction.",
+    "rubric": {
+      "questionText": "Prove or explain clearly why eigenvectors corresponding to distinct eigenvalues of a square matrix A are always linearly independent.",
+      "bands": {
+        "0": "Blank or unrelated to eigenvalues/eigenvectors.",
+        "1": "Repeats distinct eigenvalues give independent eigenvectors without proof.",
+        "2": "Verifies the 2-eigenvector case only OR starts linear combination sum c_i v_i = 0 cleanly without completing general elimination/induction.",
+        "3": "Gives the core operator elimination argument applying (A - lambda_k I) or A to eliminate one term using lambda_i != lambda_k, with minor rigor gaps in minimal-index induction.",
+        "4": "Gives a complete valid proof (minimal counterexample / induction on k): assuming sum_{i=1}^k c_i v_i = 0, applying A and subtracting lambda_k * equation gives sum_{i=1}^{k-1} c_i (lambda_i - lambda_k) v_i = 0; since lambda_i != lambda_k and earlier vectors are independent, every c_i = 0."
+      },
+      "mandatoryCriteria": [
+        "Sets up nontrivial linear combination / inductive or minimal counterexample step across eigenvectors",
+        "Eliminates one eigenvector via A*v_i = lambda_i*v_i and invokes distinctness (lambda_i - lambda_k != 0) to force coefficients to zero"
+      ],
+      "acceptableAlternatives": [
+        "Vandermonde matrix determinant proof on powers of eigenvalues cleanly worked out",
+        "Minimal-length nonzero linear combination contradiction proof"
+      ],
+      "commonMisconceptions": [
+        "Claiming eigenvectors must be orthogonal (only holds generally for symmetric/normal matrices)",
+        "Assuming matrix A must have n distinct eigenvalues or be symmetric"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 proves k=2 case only or drops distinctness factor; Score 3 handles general k elimination with minor inductive formalism omitted; Score 4 gives airtight induction or minimal-counterexample proof."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming eigenvectors of general square matrices with distinct eigenvalues are always orthogonal",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Accept concise valid induction on k or minimal counterexample."
+    }
+  },
+  {
+    "id": "v2q-ma-2",
+    "domain": "Mathematics",
+    "text": "Why does the Extreme Value Theorem guarantee that every continuous function f: [a,b] -> R attains both a global maximum and minimum, and what fails on an open interval (0,1)? Give a concrete counterexample on (0,1).",
+    "rubricSummary": "Continuous image of compact closed bounded [a,b] is compact (closed and bounded), hence contains its finite supremum and infimum; f(x) = x or 1/x on (0,1) fails closed/bounded attainment.",
+    "rubric": {
+      "questionText": "Why does the Extreme Value Theorem guarantee that every continuous function f: [a,b] -> R attains both a global maximum and minimum, and what fails on an open interval (0,1)? Give a concrete counterexample on (0,1).",
+      "bands": {
+        "0": "Blank or unrelated to continuity/extrema.",
+        "1": "Restates the theorem or gives a vague graph intuition with no closed/bounded mechanism or counterexample.",
+        "2": "Gives a valid counterexample on (0,1) (e.g. f(x)=x or 1/x) OR states compactness/closedness of [a,b], without explaining both boundedness and endpoint/limit attainment.",
+        "3": "Explains [a,b] closed + bounded forces bounded image containing limit points (via Bolzano-Weierstrass or compactness) AND gives a valid (0,1) counterexample, with slight gap distinguishing bounded supremum from attainment.",
+        "4": "Rigorously explains compactness/closed+bounded [a,b] ensures bounded image containing limit points (Wait: sequential Bolzano-Weierstrass convergent subsequence hits x* in [a,b] so f(x*)=sup) AND gives a sharp counterexample on (0,1) explaining why sup=1 or +inf fails attainment."
+      },
+      "mandatoryCriteria": [
+        "Explains why closed and bounded [a,b] guarantees BOTH boundedness and attainment of sup/inf (compact image / Bolzano-Weierstrass sequence limit stays inside [a,b])",
+        "Provides a concrete continuous counterexample on (0,1) (such as f(x)=x failing max/min attainment or f(x)=1/x unbounded) explaining what fails"
+      ],
+      "acceptableAlternatives": [
+        "Topological proof (continuous image of compact set is compact, hence closed and bounded, containing its sup and inf)",
+        "Sequential Bolzano-Weierstrass proof taking x_n -> sup f and extracting convergent subsequence"
+      ],
+      "commonMisconceptions": [
+        "Claiming boundedness alone on (0,1) guarantees maximum attainment",
+        "Giving a discontinuous counterexample on [a,b] instead of a continuous one on (0,1)"
+      ],
+      "partialCreditDistinctions": [
+        "Score 2 provides counterexample OR compactness statement alone; Score 3 covers intuition of closed+bounded attainment plus valid counterexample; Score 4 connects compactness/Bolzano-Weierstrass directly to attainment + explains (0,1) failure."
+      ],
+      "misconceptionCaps": [
+        {
+          "misconception": "Claiming any bounded continuous function on (0,1) attains its supremum",
+          "maxScore": 2
+        }
+      ],
+      "gradingGuidance": "Verify the counterexample is genuinely continuous on (0,1) and clearly explained."
+    }
+  }
+]
