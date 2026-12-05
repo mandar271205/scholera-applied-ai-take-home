@@ -2,13 +2,17 @@ import { escapeHtml } from "./charts.js";
 
 function renderRubricPreview(question, customState) {
   if (customState) {
-    return `
-      <div class="quote-box"><strong>Custom 0–4 Rubric Preview</strong>
-0: ${escapeHtml(customState.bands["0"])}
-1: ${escapeHtml(customState.bands["1"])}
-2: ${escapeHtml(customState.bands["2"])}
-3: ${escapeHtml(customState.bands["3"])}
-4: ${escapeHtml(customState.bands["4"])}</div>`;
+    const lines = [
+      `0: ${customState.bands["0"]}`,
+      `1: ${customState.bands["1"]}`,
+      `2: ${customState.bands["2"]}`,
+      `3: ${customState.bands["3"]}`,
+      `4: ${customState.bands["4"]}`,
+    ];
+    if (customState.mandatoryText?.trim()) lines.push(`Mandatory: ${customState.mandatoryText.trim()}`);
+    if (customState.partialCreditText?.trim()) lines.push(`Partial-credit distinctions: ${customState.partialCreditText.trim()}`);
+    if (customState.misconceptionsText?.trim()) lines.push(`Common misconceptions: ${customState.misconceptionsText.trim()}`);
+    return `<div class="quote-box"><strong>Custom 0–4 Rubric Preview</strong>\n${escapeHtml(lines.join("\n"))}</div>`;
   }
   if (!question) return "";
   if (question.rubricMarkdown) {
@@ -19,6 +23,15 @@ function renderRubricPreview(question, customState) {
     const lines = ["0", "1", "2", "3", "4"].map((k) => `- **${k}:** ${b[k] ?? ""}`);
     if (Array.isArray(question.rubric.mandatoryCriteria) && question.rubric.mandatoryCriteria.length) {
       lines.push(`Mandatory: ${question.rubric.mandatoryCriteria.join("; ")}`);
+    }
+    if (Array.isArray(question.rubric.partialCreditDistinctions) && question.rubric.partialCreditDistinctions.length) {
+      lines.push(`Partial-credit distinctions: ${question.rubric.partialCreditDistinctions.join("; ")}`);
+    }
+    if (Array.isArray(question.rubric.commonMisconceptions) && question.rubric.commonMisconceptions.length) {
+      lines.push(`Common misconceptions: ${question.rubric.commonMisconceptions.join("; ")}`);
+    }
+    if (Array.isArray(question.rubric.misconceptionCaps) && question.rubric.misconceptionCaps.length) {
+      lines.push(`Misconception caps: ${question.rubric.misconceptionCaps.map((c) => `${c.misconception} (max ${c.maxScore})`).join("; ")}`);
     }
     return `<div class="quote-box">${escapeHtml(lines.join("\n"))}</div>`;
   }
@@ -40,9 +53,11 @@ export function renderLiveGradingStudio(ctx) {
   const { evidence, health, studioState, viewMode } = ctx;
   const origQs = evidence.questions.original;
   const freshQs = evidence.questions.fresh;
+  const vnext2Qs = evidence.questions.vnext2 ?? [];
   const allPresets = [
     ...origQs.map((q) => ({ ...q, groupLabel: "Original Data Structures" })),
-    ...freshQs.map((q) => ({ ...q, groupLabel: `Fresh Benchmark — ${q.domain}` })),
+    ...freshQs.map((q) => ({ ...q, groupLabel: `S4B Fresh — ${q.domain}` })),
+    ...vnext2Qs.map((q) => ({ ...q, groupLabel: `S7B VNext.2 Fresh — ${q.domain}` })),
   ];
   const selectedQ = allPresets.find((q) => q.id === studioState.questionId) ?? origQs[0];
   const isCustom = studioState.questionMode === "custom";
@@ -70,7 +85,9 @@ export function renderLiveGradingStudio(ctx) {
             )
             .join("")}
         </div>
-        <div class="field" style="margin-bottom:0;"><label for="custom-mandatory">Mandatory Criteria (semicolon-separated, optional)</label><input class="input" id="custom-mandatory" value="${escapeHtml(studioState.customQuestion.mandatoryText)}" /></div>
+        <div class="field"><label for="custom-mandatory">Mandatory Criteria (semicolon-separated, optional)</label><input class="input" id="custom-mandatory" value="${escapeHtml(studioState.customQuestion.mandatoryText)}" /></div>
+        <div class="field"><label for="custom-partial">Partial-Credit Distinctions (semicolon-separated, used by VNext.2)</label><input class="input" id="custom-partial" value="${escapeHtml(studioState.customQuestion.partialCreditText ?? "")}" /></div>
+        <div class="field" style="margin-bottom:0;"><label for="custom-misconceptions">Common Misconceptions (semicolon-separated, used by VNext.2)</label><input class="input" id="custom-misconceptions" value="${escapeHtml(studioState.customQuestion.misconceptionsText ?? "")}" /></div>
       </div>`
     : "";
 
@@ -115,7 +132,8 @@ export function renderLiveGradingStudio(ctx) {
           <div class="field">
             <label for="studio-profile">Grading Engine Profile</label>
             <select id="studio-profile">
-              <option value="vnext" ${studioState.profile === "vnext" ? "selected" : ""}>VNext — Assisted Draft + Reliability + Fairness + Verifier (Studio Default)</option>
+              <option value="vnext" ${studioState.profile === "vnext" ? "selected" : ""}>VNext — Assisted Draft + Reliability + Verifier (Studio Default)</option>
+              <option value="vnext2" ${studioState.profile === "vnext2" ? "selected" : ""}>VNext.2 — Full Custom Rubrics + Criterion Evidence Spans (S7 Experimental)</option>
               <option value="v2.1" ${studioState.profile === "v2.1" ? "selected" : ""}>V2.1 — Frozen Core Library Default (Single-Turn)</option>
               <option value="v0" ${studioState.profile === "v0" ? "selected" : ""}>V0 — Original Starter Baseline (Summary-Only TA Prompt)</option>
             </select>
@@ -127,10 +145,10 @@ export function renderLiveGradingStudio(ctx) {
 
           <div class="btn-row">
             <button type="button" class="btn-primary" id="studio-run-btn" ${studioState.submitting ? "disabled" : ""}>
-              ${studioState.submitting ? "Grading…" : studioState.profile === "vnext" ? "Submit VNext Grading Job (Live)" : `Run ${studioState.profile.toUpperCase()} Grade (Live)`}
+              ${studioState.submitting ? "Grading…" : studioState.profile === "vnext" || studioState.profile === "vnext2" ? `Submit ${studioState.profile === "vnext2" ? "VNext.2" : "VNext"} Grading Job (Live)` : `Run ${studioState.profile.toUpperCase()} Grade (Live)`}
             </button>
             <button type="button" class="btn-outline" id="studio-compare-btn" ${studioState.submitting ? "disabled" : ""}>
-              Compare V0 Baseline vs ${studioState.profile === "v2.1" ? "V2.1" : "VNext"} (Live)
+              Compare V0 Baseline vs ${studioState.profile === "v2.1" ? "V2.1" : studioState.profile === "vnext2" ? "VNext.2" : "VNext"} (Live)
             </button>
             <button type="button" class="btn-outline" id="studio-sample-btn">Load Newly Authored Sample Answer</button>
           </div>
@@ -233,8 +251,41 @@ function renderAssessmentBody(a) {
   `;
 }
 
+function renderVNext2CriterionDetails(v2, evidenceCheck) {
+  if (!v2) return "";
+  const rows = (v2.criterionAssessments ?? []).map((c) => {
+    const badgeClass =
+      c.status === "demonstrated"
+        ? "badge-success"
+        : c.status === "partial"
+          ? "badge-warning"
+          : c.status === "contradicted"
+            ? "badge-danger"
+            : "";
+    return `<tr>
+      <td><code>${escapeHtml(c.criterionId)}</code><br/>${escapeHtml(c.criterion)}</td>
+      <td><span class="badge ${badgeClass}">${escapeHtml(c.status)}</span></td>
+      <td>${c.evidenceSpan ? `<code>"${escapeHtml(c.evidenceSpan)}"</code>` : "<em>none</em>"}</td>
+      <td>${escapeHtml(c.reasoningNote)}</td>
+    </tr>`;
+  }).join("");
+
+  const spanMeta = evidenceCheck
+    ? `Evidence spans verified: ${evidenceCheck.verifiedSpans}/${evidenceCheck.checkedSpans}${evidenceCheck.unsupportedSpans?.length ? ` (unsupported: ${evidenceCheck.unsupportedSpans.join("; ")})` : ""}`
+    : "";
+
+  return `
+    <div style="margin-top:12px;">
+      <div style="font-size:0.82rem; font-weight:700; margin-bottom:6px;">VNext.2 Structured Criterion Evidence ${spanMeta ? `— <span class="meta-line">${escapeHtml(spanMeta)}</span>` : ""}</div>
+      ${rows ? `<div class="table-wrap"><table><thead><tr><th>Criterion</th><th>Status</th><th>Verbatim Span</th><th>Reasoning Note</th></tr></thead><tbody>${rows}</tbody></table></div>` : ""}
+      ${(v2.detectedMisconceptions ?? []).length ? `<p class="meta-line" style="margin-top:6px;"><strong>Detected Misconceptions:</strong> ${escapeHtml(v2.detectedMisconceptions.join("; "))}</p>` : ""}
+      ${(v2.manipulationSignals ?? []).length ? `<p class="meta-line" style="margin-top:4px;"><strong>Manipulation Signals:</strong> ${escapeHtml(v2.manipulationSignals.join(", "))}</p>` : ""}
+    </div>`;
+}
+
 function renderVNextJobCard(envelope, isSimple) {
   const { origin, job, telemetry } = envelope;
+  const profileLabel = job.profile === "vnext2" ? "VNext.2" : "VNext";
   const originBadge =
     origin === "simulated_fault_demo"
       ? `<span class="badge badge-warning">Offline Simulated Demo (Zero API Spend)</span>`
@@ -257,8 +308,8 @@ function renderVNextJobCard(envelope, isSimple) {
     <div class="card">
       <div class="card-header">
         <div>
-          <h3 class="card-title">VNext Assisted Grading Job (${escapeHtml(job.submissionId)})</h3>
-          <p class="card-desc">Model: ${escapeHtml(job.model)} • Rubric: ${escapeHtml(job.resolvedRubric.source)} (${escapeHtml(job.resolvedRubric.reason)})</p>
+          <h3 class="card-title">${profileLabel} Assisted Grading Job (${escapeHtml(job.submissionId)})</h3>
+          <p class="card-desc">Model: ${escapeHtml(job.model)} • Profile: <code>${escapeHtml(job.profile ?? "vnext")}</code> • Rubric: ${escapeHtml(job.resolvedRubric.source)} (${escapeHtml(job.resolvedRubric.reason)})</p>
         </div>
         <div class="btn-row">${originBadge}${stateBadge}</div>
       </div>
@@ -268,13 +319,14 @@ function renderVNextJobCard(envelope, isSimple) {
       ${job.lastError ? `<div class="banner banner-danger" style="margin-bottom:12px;"><strong>Provider / Job Error:</strong> ${escapeHtml(job.lastError.category)} ${job.lastError.httpStatus ? `(HTTP ${job.lastError.httpStatus})` : ""} — provisional mark never defaulted to 0.</div>` : ""}
 
       ${job.provisionalAssessment ? renderAssessmentBody(job.provisionalAssessment) : ""}
+      ${renderVNext2CriterionDetails(job.vnext2Assessment, job.evidenceCheck)}
 
       <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; font-size:0.84rem;">
         <div><strong>Review Status:</strong> ${job.reviewRecommended ? `Flagged for human check (${escapeHtml(job.reviewReasons.join(", "))})` : "Routine provisional draft (still requires explicit professor sign-off before final grade posting)"}</div>
         <div><strong>Independent Verifier:</strong> ${escapeHtml(job.verifierStatus)}${job.verifierScore !== null ? ` (verifier score: ${job.verifierScore}/4)` : ""}</div>
         ${isSimple
           ? ""
-          : `<div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
+          : `<div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Persist: ${telemetry.persistenceMs ?? 0}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
       </div>
 
       ${(job.state === "awaiting_review" || job.state === "failed")
@@ -363,8 +415,9 @@ export function renderProfessorReviewStudio(ctx) {
         <div class="field"><label>Resolved Rubric (${escapeHtml(selected.rubric.source)} / ${escapeHtml(selected.rubric.reason)})</label><div class="quote-box">${escapeHtml(selected.rubric.text)}</div></div>
 
         <div class="card" style="background:var(--surface-muted); margin-bottom:14px;">
-          <div style="font-weight:700; margin-bottom:6px;">Immutable Provisional AI Draft</div>
+          <div style="font-weight:700; margin-bottom:6px;">Immutable Provisional AI Draft (Profile: ${escapeHtml(selected.profile ?? "vnext")})</div>
           ${selected.provisionalAssessment ? renderAssessmentBody(selected.provisionalAssessment) : `<p style="margin:0;">No valid provisional AI score produced (${escapeHtml(selected.lastError?.category ?? "failed")}).</p>`}
+          ${renderVNext2CriterionDetails(selected.vnext2Assessment, selected.evidenceCheck)}
           <div style="margin-top:10px; font-size:0.84rem;">
             <strong>Review Flags:</strong> ${selected.reviewReasons.length ? escapeHtml(selected.reviewReasons.join(", ")) : "None"}<br/>
             <strong>Verifier Status:</strong> ${escapeHtml(selected.verifierStatus)}${selected.verifierScore !== null ? ` (Score: ${selected.verifierScore}/4)` : ""}

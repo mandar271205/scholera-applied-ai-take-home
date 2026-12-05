@@ -7,11 +7,11 @@ import { gradeAnswer as baselineGradeAnswer, type GradeResult } from "./baseline
 import { CANDIDATE_PROFILES } from "./candidate-policy";
 import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
 import { loadDashboardEvidence, type DashboardEvidenceBundle } from "./dashboard-data";
-import type { CustomRubricConfig, Question } from "./data";
+import type { CustomRubricConfig, MisconceptionCap, Question } from "./data";
 import { classifyGradingError } from "./eval-errors";
 import { BASELINE_MODEL } from "./eval-config";
 import { gradeAnswerWithPolicy } from "./grader";
-import { GradingJobRunner, JobConflictError, type GradingJobRecord, type JobTelemetrySummary } from "./grading-job";
+import { GradingJobRunner, JobConflictError, type GradingJobRecord, type GradingProfile, type JobTelemetrySummary } from "./grading-job";
 import { ProfessorReviewService } from "./professor-review";
 import { resolveRubric, type ResolvedRubric } from "./rubric";
 import {
@@ -194,6 +194,37 @@ function validateAndResolveQuestion(
               .map((x) => x.trim()),
           }
         : {}),
+      ...(Array.isArray(cq.commonMisconceptions)
+        ? {
+            commonMisconceptions: cq.commonMisconceptions
+              .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+              .map((x) => x.trim()),
+          }
+        : {}),
+      ...(Array.isArray(cq.partialCreditDistinctions)
+        ? {
+            partialCreditDistinctions: cq.partialCreditDistinctions
+              .filter((x): x is string => typeof x === "string" && x.trim().length > 0)
+              .map((x) => x.trim()),
+          }
+        : {}),
+      ...(Array.isArray(cq.misconceptionCaps)
+        ? {
+            misconceptionCaps: cq.misconceptionCaps.filter(
+              (c): c is MisconceptionCap =>
+                Boolean(c) &&
+                typeof c === "object" &&
+                typeof (c as MisconceptionCap).misconception === "string" &&
+                (c as MisconceptionCap).misconception.trim().length > 0 &&
+                Number.isInteger((c as MisconceptionCap).maxScore) &&
+                (c as MisconceptionCap).maxScore >= 0 &&
+                (c as MisconceptionCap).maxScore <= 4,
+            ),
+          }
+        : {}),
+      ...(typeof cq.gradingGuidance === "string" && cq.gradingGuidance.trim()
+        ? { gradingGuidance: cq.gradingGuidance.trim().slice(0, 600) }
+        : {}),
     };
     const qId = typeof cq.id === "string" && cq.id.trim() ? cq.id.trim().slice(0, 64) : `custom-${randomUUID().slice(0, 8)}`;
     return {
@@ -219,6 +250,13 @@ function validateAndResolveQuestion(
       trustedCustomRubric: typeof fresh.rubric === "object" ? fresh.rubric : undefined,
     };
   }
+  const v2Fresh = evidence.questions.vnext2.find((q) => q.id === questionId);
+  if (v2Fresh) {
+    return {
+      question: { id: v2Fresh.id, text: v2Fresh.text, rubricSummary: v2Fresh.rubricSummary, rubric: v2Fresh.rubric },
+      trustedCustomRubric: typeof v2Fresh.rubric === "object" ? v2Fresh.rubric : undefined,
+    };
+  }
   throw Object.assign(new Error(`Unknown questionId "${questionId}"`), { httpStatus: 400 });
 }
 
@@ -235,7 +273,7 @@ function validateStudentAnswer(body: Record<string, unknown>): string {
 
 function defaultSimulatedTransport(scenario: "recover_wave2" | "exhaust_fail"): LanguageModel {
   let calls = 0;
-  const fetchImpl = async () => {
+  const fetchImpl = async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
     calls += 1;
     if (scenario === "exhaust_fail" || calls <= 3) {
       return new Response(
@@ -249,6 +287,32 @@ function defaultSimulatedTransport(scenario: "recover_wave2" | "exhaust_fail"): 
         { status: 503, headers: { "content-type": "application/json" } },
       );
     }
+    const bodyText = typeof init?.body === "string" ? init.body : "";
+    const isVNext2 = bodyText.includes("criterionAssessments") || bodyText.includes("Additional VNext.2 Evidence");
+    const responseJson = isVNext2
+      ? {
+          score: 1,
+          criterionAssessments: [
+            {
+              criterionId: "C1",
+              criterion: "Primary mechanism / concept",
+              status: "partial",
+              evidenceSpan: "",
+              reasoningNote: "Mentions terminology without complete causal mechanism.",
+            },
+          ],
+          demonstratedConcepts: ["Identifies primary concept terminology cleanly"],
+          missingCriteria: ["Missing required causal mechanism and complexity/edge bound"],
+          detectedMisconceptions: [],
+          manipulationSignals: [],
+          explanation: "Simulated VNext.2 Wave 2 recovery + verifier agreement (offline fault test).",
+        }
+      : {
+          score: 1,
+          demonstratedConcepts: ["Identifies primary concept terminology cleanly"],
+          missingCriteria: ["Missing required causal mechanism and complexity/edge bound"],
+          explanation: "Simulated Wave 2 recovery + verifier agreement (offline fault test).",
+        };
     return new Response(
       JSON.stringify({
         candidates: [
@@ -257,12 +321,7 @@ function defaultSimulatedTransport(scenario: "recover_wave2" | "exhaust_fail"): 
               role: "model",
               parts: [
                 {
-                  text: JSON.stringify({
-                    score: 1,
-                    demonstratedConcepts: ["Identifies primary concept terminology cleanly"],
-                    missingCriteria: ["Missing required causal mechanism and complexity/edge bound"],
-                    explanation: "Simulated Wave 2 recovery + verifier agreement (offline fault test).",
-                  }),
+                  text: JSON.stringify(responseJson),
                 },
               ],
             },
@@ -471,6 +530,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
     answer: string,
     submissionId: string,
     trustedCustomRubric?: CustomRubricConfig,
+    profile: GradingProfile = "vnext",
   ): { job: GradingJobRecord; deduplicated: boolean } {
     if (!credentialsPresentFn()) {
       throw Object.assign(
@@ -495,6 +555,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
       submissionId,
       question,
       answer,
+      profile,
       trustedCustomRubric,
       maxTotalRequests: Math.min(6, remainingBudget),
     });
@@ -563,6 +624,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
           bindHost: host,
           defaultProfile: "v2.1",
           assistedProfile: "vnext",
+          supportedProfiles: ["v0", "v2.1", "vnext", "vnext2"],
           model: modelName,
           credentialsConfigured: credentialsPresentFn(),
           activeLiveJobs: activeLiveJobIds.size,
@@ -594,6 +656,11 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "GET" && pathname === "/api/s5-comparison") {
         sendJson(res, 200, evidence.freshAndS5.s5ComparisonArtifact);
+        return;
+      }
+
+      if (method === "GET" && pathname === "/api/vnext2-validation") {
+        sendJson(res, 200, evidence.freshAndS5.vnext2Summary);
         return;
       }
 
@@ -651,14 +718,15 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "POST" && pathname === "/api/jobs") {
         const body = await readJsonBody(req);
+        const profile: GradingProfile = body.profile === "vnext2" ? "vnext2" : "vnext";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
         const submissionId =
           typeof body.submissionId === "string" && body.submissionId.trim()
             ? body.submissionId.trim().slice(0, 80)
             : `studio-${randomUUID().slice(0, 12)}`;
-        const { job, deduplicated } = startVNextLiveJob(question, answer, submissionId, trustedCustomRubric);
-        logEvent(`POST /api/jobs jobId=${job.jobId} deduplicated=${deduplicated}`);
+        const { job, deduplicated } = startVNextLiveJob(question, answer, submissionId, trustedCustomRubric, profile);
+        logEvent(`POST /api/jobs profile=${profile} jobId=${job.jobId} deduplicated=${deduplicated}`);
         sendJson(res, 202, {
           origin: "live_api" as const,
           deduplicated,
@@ -670,6 +738,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "POST" && pathname === "/api/jobs/simulate") {
         const body = await readJsonBody(req);
+        const profile: GradingProfile = body.profile === "vnext2" ? "vnext2" : "vnext";
         const scenario = body.scenario === "exhaust_fail" ? "exhaust_fail" : "recover_wave2";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
@@ -679,6 +748,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
         // Simulated run executes ONLY offline mock transport; zero live API budget spent.
         const simRunner = new GradingJobRunner({
+          profile,
           maxWaves: 3,
           maxTotalRequests: 6,
           maxElapsedMs: 30_000,
@@ -693,6 +763,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
           submissionId,
           question,
           answer,
+          profile,
           trustedCustomRubric,
         });
         const done = await simRunner.runJob(simSeed.jobId);
@@ -714,7 +785,12 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
 
       if (method === "POST" && pathname === "/api/compare") {
         const body = await readJsonBody(req);
-        const improvedProfile = body.improvedProfile === "v2.1" ? "v2.1" : "vnext";
+        const improvedProfile =
+          body.improvedProfile === "v2.1"
+            ? "v2.1"
+            : body.improvedProfile === "vnext2"
+              ? "vnext2"
+              : "vnext";
         const { question, trustedCustomRubric } = validateAndResolveQuestion(body, evidence);
         const answer = validateStudentAnswer(body);
         if (!credentialsPresentFn() && !options.baselineGraderOverride) {
@@ -743,7 +819,7 @@ export function createDashboardServer(options: DashboardServerOptions = {}): {
           typeof body.submissionId === "string" && body.submissionId.trim()
             ? body.submissionId.trim().slice(0, 80)
             : `cmp-${randomUUID().slice(0, 10)}`;
-        const { job, deduplicated } = startVNextLiveJob(question, answer, submissionId, trustedCustomRubric);
+        const { job, deduplicated } = startVNextLiveJob(question, answer, submissionId, trustedCustomRubric, improvedProfile);
         logEvent(`POST /api/compare baseline=${baselineOutcome.score} vnextJob=${job.jobId}`);
         sendJson(res, 202, {
           mode: "baseline_plus_vnext_job",

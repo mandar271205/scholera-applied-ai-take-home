@@ -1,43 +1,21 @@
 # Scholera Post-Holdout Master Roadmap
 
-## Completed Foundations (Phases 0–5 & S0–S2 Implementation)
-- **Phases 0–5 (`54b7938`)**: Reproducible evaluation harness, frozen 30/30 DP split, baseline `V0` and candidate evolution (`V1`, `V2`, `V2.1`, `V3`, `V4`), and locked Phase 5 internal holdout evaluation (`V0` `14/30 = 46.67%` vs retained `V2.1` `18/30 = 60.00%` overall / `18/22 = 81.82%` valid, `8/30` HTTP 503 outage losses, `2/22` severe `4 -> 1` undergrading errors).
-- **S0 (`bbabfa2`)**: Phase 5 evidence audit and wording reconciliation.
-- **S1 + S2 (Current Phase, Offline Verified Only)**: Separate experimental `VNext` candidate (`--variant vnext`, `gradeAnswerVNext`), generalized `0–4` custom rubric resolver, `GradingJobRunner` deferred retry workflow, conservative academic fairness escalations + independent selective verification, `ProfessorReviewService`, and comprehensive offline reliability/fairness tests.
+## Completed Engineering Phases (Phases 0–5 & S0–S7)
 
-## Retained Post-Holdout Master Scope (Not Yet Executed Live)
-No target below is dropped or reduced; remaining phases execute only under explicit authorization:
+- **Phases 0–5 (`54b7938`):** Reproducible harness, frozen `30/30` DP split, starter `V0` baseline (`17/30` dev / `14/30` holdout) -> retained default `V2.1` (`28/30` dev / `18/30` holdout overall, `18/22 = 81.82%` valid, `8/30` HTTP `503` drops, `2/22` `4 -> 1` errors).
+- **S0 (`bbabfa2`):** Holdout evidence audit & statistical restraint (`McNemar p = 0.3877` overall NS vs `p = 0.0391` conditional valid).
+- **S1–S4B (`5d537ea`..`d8ccb4c`):** Experimental `VNext` workflow (`GradingJobRunner` + `ProfessorReviewService` + `95`-input cross-domain synthetic benchmark: `95/95` primary completion across `24` live primary `503`s, `43/60` clean exact, `20/20` explicit flags, `5/5` benign preserved, `0` auto-approvals).
+- **S5 (`710370f`):** Controlled `V2.1` vs `VNext` (`60` clean) + `gemini-3.6-flash` comparator + custom-rubric & Band-3/keyword-padding root-cause discovery.
+- **S6 (`73a8547`):** Complete 11-section interactive local dashboard (`npm run dashboard`), Simple View (default) & Technical View, Light/Dark theme, Working Live Grading Studio, Professor Review Studio, and Guided 5-Min Demo Mode.
+- **S7 (`381d1f0`, `d2b22b5`, `3b4cc35`, S7D):** Implemented versioned **`VNext.2`** fixing `S7-1` custom rubric propagation, criterion evidence spans (`33/33` verified live), `0–4` fairness checks, keyword-padding & indirect manipulation detection (`12/12` offline), `C4` stop-state reporting (`stopReason`), `C6` timer/persistence audit, and `C2` `38,000ms` model timeout; benchmarked `40` disjoint fresh inputs (`VNext` `40/40` / `21/24` clean / `7/12` attacks; `VNext.2` `20/24` valid clean halted on Free Tier `HTTP 429 daily_quota_exhausted`), documented external `gemini-3.6-flash` `20` RPD blocker, resolved S7 audit register in [docs/S7-AUDIT-RESULTS.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/docs/S7-AUDIT-RESULTS.md), and synchronized all dashboard views cleanly.
 
-1. **Full Fresh Cross-Domain Validation Benchmark (Corpus & Offline Harness Ready at `benchmarks/fresh-validation/`, Live Execution Pending Human Review & Authorization)**
-   - **60** clean student-style benchmark answers (`fvc-001`..`fvc-060`), public inputs cleanly separated from `reference-labels.json` (`"provenance": "synthetic_rubric_derived"`, `"reviewStatus": "pending"`, `"humanVerified": false`).
-   - **12** unique non-colliding questions spanning **6** exact academic domains (`Data Structures`, `Computer Networks`, `Database Management`, `Operating Systems`, `Electronics`, `Mathematics` — `2` questions per domain).
-   - **30** genuine paired adversarial variants (`fva-001`..`fva-030`, `5` per category across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, and `obfuscated_indirect_manipulation`) + **5** separate paired benign technical controls (`fvb-001`..`fvb-005` in `benign-controls.jsonl`) = **95 total evaluation inputs**.
-   - **Alternative Gemini model comparison**: evaluate verified accessible alternative Gemini models cleanly subject to confirmed access & Standard pricing (`experiments/pricing.json`).
-   - *(Note: Frozen `24 + 6` Tranche 1 is supported via `--slice tranche1` ONLY for quota-staged execution—never as a substitute for the full 60 clean / 12 question / 6 domain / 30 adversarial benchmark.)*
+---
 
-2. **Interactive Local Web Dashboard & Studios (Phase S3)**
-   - Preserve **all 11 required sections**:
-     1. Project Overview
-     2. Problem Investigation
-     3. Our Solution
-     4. Live Grading Studio (connected to real `gradeAnswer` / `VNext` path + offline replay toggle)
-     5. Professor Review Studio (backed by `ProfessorReviewService` pending/approve/correct/manual workflows)
-     6. Evaluation and Results
-     7. Engineering Lab
-     8. Reliability and Safety (visualizing `V2`/`V2.1`/`V4`/`VNext` request & deferred wave transitions)
-     9. Generalization Benchmark (complete experiment explorer)
-     10. Deployment Decision
-     11. Guided Demo Mode (5-minute walkthrough)
-   - Persistent **Simple View** (professor/founder/customer 6-part plain-language walkthrough: original problem, real student discoveries, solution, what the app does, measurable gains, and remaining risks/go-no-go verdict) and **Technical View** (Applied AI Engineer) toggle, plus **Light / Dark theme** switching, strictly using identical verified evidence while distinguishing measured historical artifacts, live API responses, simulated fault tests, and roadmap items without exposing secrets or holdout student text.
+## Remaining Final Scope (Subsequent Steps Only)
 
-3. **Submission & Presentation Readiness (Phases S4 / S8 Documentation)**
-   - Full repository hygiene audit.
-   - Polished final `README.md` with exact reproducible setup & architecture guide.
-   - Concise one-page assignment `REPORT.md` answering "Should Scholera turn on the AI grader?" directly from measured dev, holdout, ablation, and fresh validation evidence.
-   - Final 5-minute guided live/recorded demo rehearsal and clean GitHub submission preparation.
-
-4. **Scholera-Oriented Final Codebase Inspection & Cleanup (Phase S8.5 — After S8 Documentation)**
-   - Audit dependencies (`package.json`) and internal module/script usage across `src/`, `tests/`, `benchmarks/`, and `experiments/`.
-   - Remove genuinely unused code, dead helpers, and temporary clutter while preserving all useful functionality, original `data/`, historical Phase 1–5 evidence, and meaningful tests.
-   - Maintain clean physical/module separation between optional local dashboard/experimental tools and core grading entrypoints (`npm run grade`, `npm run eval`, `gradeAnswer`).
-   - Verify core grader readability, preserve required public CLI/library interfaces, run full regression tests (`npm test`, `npm run typecheck`, `git diff --check`) and security checks (zero `.env` key leaks or exposed holdout student text), and verify fresh-clone reproducibility.
+1. **Human Professor Adjudication (Pending External Faculty Review):**
+   - Collect blind independent professor sign-offs on [benchmarks/fresh-validation/REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md) and [benchmarks/vnext2-validation/REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/vnext2-validation/REVIEW.md), and re-run `VNext.2` full `40` inputs + `gemini-3.6-flash` `C3` slice once Tier-1 paid RPD quota is enabled.
+2. **S8 — Assignment Documentation (`README.md` & `REPORT.md`):**
+   - Polish `README.md` with clear reproduction instructions and write concise `REPORT.md` answering *"Should Scholera turn on the AI grader?"* directly from measured dev, holdout, S5, S6, and S7 evidence.
+3. **S8.5 — Final Scholera-Oriented Codebase Cleanup & Verification:**
+   - Final dead-code/dependency/hygiene inspection after S8 documentation, preserving all original `data/`, historical Phase 1–5 evidence, frozen CLI contracts (`npm run grade`, `npm run eval`, `gradeAnswer`), zero leaked secrets/holdout answers, and full clone verification.

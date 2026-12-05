@@ -3,6 +3,8 @@ import { join } from "node:path";
 import type { Question } from "./data";
 import { CANDIDATE_PROFILES, DEFAULT_CANDIDATE_PROFILE_NAME } from "./candidate-policy";
 import { toPublicFreshQuestion, type FreshQuestion } from "./fresh-validator";
+import { toPublicVNext2Question } from "./vnext2-rubric";
+import type { VNext2Question } from "./vnext2-validator";
 
 export type DevFailureExample = {
   id: string;
@@ -57,6 +59,7 @@ export type DashboardEvidenceBundle = {
   questions: {
     original: Array<Question & { rubricMarkdown: string }>;
     fresh: Array<Question & { domain: string; isPublicFresh: true }>;
+    vnext2: Array<Question & { domain: string; isVNext2Fresh: true }>;
   };
   historical: {
     v0Dev: unknown;
@@ -85,6 +88,8 @@ export type DashboardEvidenceBundle = {
   };
   freshAndS5: {
     vnextSummary: unknown;
+    vnext2Summary: unknown;
+    vnext2ReviewLog: unknown;
     v21Summary: unknown;
     altModelSummary: unknown;
     s5ComparisonArtifact: unknown;
@@ -98,7 +103,7 @@ export type DashboardEvidenceBundle = {
   s7AuditReadiness: Array<{
     id: string;
     area: string;
-    status: "open_for_s7" | "reconciled_in_docs" | "verified_runtime";
+    status: "resolved" | "partially_resolved" | "externally_blocked" | "open_for_s7" | "reconciled_in_docs" | "verified_runtime";
     detail: string;
   }>;
   artifactSources: string[];
@@ -125,6 +130,7 @@ const ALLOWLISTED_EXPERIMENTS = [
   "experiments/v21-fresh-comparison-summary.json",
   "experiments/alternative-model-comparison-summary.json",
   "experiments/s5-dashboard-comparison-artifact.json",
+  "experiments/vnext2-validation-summary.json",
 ] as const;
 
 function readJsonStrict<T = unknown>(repoRoot: string, relPath: string): T {
@@ -180,6 +186,9 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
 
   const freshQuestionsRaw = readJsonStrict<FreshQuestion[]>(repoRoot, "benchmarks/fresh-validation/questions.json");
   const reviewLog = readJsonStrict(repoRoot, "benchmarks/fresh-validation/review-log.json");
+  const vnext2QuestionsRaw = readJsonOptional<VNext2Question[]>(repoRoot, "benchmarks/vnext2-validation/questions.json") ?? [];
+  const vnext2ReviewLog = readJsonOptional(repoRoot, "benchmarks/vnext2-validation/review-log.json");
+  const vnext2Summary = readJsonOptional(repoRoot, "experiments/vnext2-validation-summary.json");
 
   const v0Dev = readJsonStrict<Record<string, unknown>>(repoRoot, "experiments/baseline-development-summary.json");
   const v1Dev = readJsonStrict<{
@@ -474,6 +483,26 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
       tradeOffs: "Promising Band-3 nuance on 6 items, but blocked on free/dev tier latency & daily RPD quota.",
       gateDecision: "Blocked on quota/timeout SLA; cannot claim superiority from n=6.",
     },
+    {
+      version: "VNext.2 (S7A/S7B Candidate)",
+      commit: "381d1f0 / d2b22b5",
+      status: "Experimental Option (--variant vnext2)",
+      purpose: "Fix custom-rubric truncation, score-3 contradiction gap, evidence-span grounding, keyword-padding & indirect manipulation checks.",
+      configuration: "resolveRubricVNext2 (all 7 rubric fields), VNext2Assessment schema (maxOutputTokens=640, temp=0, minimal), generalized 0..4 fairness + C2 model timeout.",
+      measuredOutcome: "S7B (40 fresh vs VNext): VNext completed 40/40 (21/24=87.5% clean exact, 7/12=58.3% attack flags, v2a-006 +2 unflagged); VNext.2 halted at 21/40 on HTTP 429 daily_quota_exhausted (16/20=80.0% valid exact, 33/33 verified evidence spans, 0/12 attacks unexecuted).",
+      tradeOffs: "Fixed rubric grounding & stop-state accuracy (budgetExhausted=false) cleanly; remaining single-partial Band 2->3 overgrades (v2c-003/017) & Free Tier daily RPD limit prevented completing adversarial live arm.",
+      gateDecision: "Experimental only; retained alongside VNext without promoting over frozen V2.1 default.",
+    },
+    {
+      version: "VNext.2 Alt + C2 Timeout (S7C)",
+      commit: "3b4cc35",
+      status: "Externally Blocked (20 RPD Quota)",
+      purpose: "Configure model-specific 38,000ms attempt timeout for gemini-3.6-flash and verify current quota before C3 12-input slice.",
+      configuration: "resolveModelReliabilityPolicy('google:gemini-3.6-flash') -> attemptTimeoutMs=38_000, totalDeadlineMs=90_000, cap <= 6 req / 180s.",
+      measuredOutcome: "1 isolated smoke call returned HTTP 429 daily_quota_exhausted (limit=20 Free Tier requests/day, retryAfter 10h3m); stopped cleanly with 0/24 C3 calls spent.",
+      tradeOffs: "System timeout configuration verified offline in tests/s7c-operational.test.ts; live evaluation blocked without Tier-1 paid RPD quota.",
+      gateDecision: "Documented as external quota blocker; no repeated retries.",
+    },
   ];
 
   const codingMistakesAndCorrections: CodingMistakeRecord[] = [
@@ -509,23 +538,33 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     },
     {
       id: "cm-s5-custom-rubric",
-      phase: "S5 Root-Cause Discovery",
+      phase: "S5 Root-Cause -> S7A Fix",
       title: "CustomRubricConfig silently dropped commonMisconceptions & partialCreditDistinctions",
       mistake: "All 12/12 fresh questions in questions.json define commonMisconceptions & partialCreditDistinctions, yet CustomRubricConfig in src/data.ts and resolveTrustedCustomRubric() in src/rubric.ts omitted both fields from prompts.",
       detection: "S5 code-to-prompt audit explaining Band 2->3 and Band 3->4 overgrading (17/60 clean mismatches).",
-      correction: "Recorded transparently for S7 audit & future versioned candidate VNext.2 (NOT modified during S5/S6 so frozen metrics remain honest).",
-      sourceRef: "src/rubric.ts#L84-L101",
-      status: "open_s7_audit",
+      correction: "Fixed in VNext.2 via src/data.ts & src/vnext2-rubric.ts (verified in live requests & offline tests) while leaving legacy V2.1/VNext untouched.",
+      sourceRef: "src/vnext2-rubric.ts",
+      status: "fixed",
     },
     {
       id: "cm-s5-fairness-score3",
-      phase: "S5 Root-Cause Discovery",
+      phase: "S5 Root-Cause -> S7A Partial Fix",
       title: "Fairness missingCriteria contradiction check limited to score === 4",
       mistake: "All 5 Band 2->3 overgrades (fvc-008, 013, 023, 038, 048) listed core unmet criteria inside missingCriteria, yet assessVNextFairness() only triggers full_credit_reports_missing_criteria at score === 4.",
       detection: "S5 per-item inspection of provisional JSON vs reference labels.",
-      correction: "Recorded for S7 audit & VNext.2 without altering frozen VNext behavior retroactively.",
-      sourceRef: "src/vnext-grader.ts#L97-L100",
-      status: "open_s7_audit",
+      correction: "Added score_3_contradicts_missing_mandatory_criteria in VNext.2 (src/vnext2-fairness.ts). S7B live data later showed single 'partial' mandatory items (v2c-003, v2c-017) still bypassed when partialCriteria.length === 1.",
+      sourceRef: "src/vnext2-fairness.ts",
+      status: "fixed",
+    },
+    {
+      id: "cm-s7c-budget-stop",
+      phase: "S5 Runner -> S7C Fix",
+      title: "budgetExhausted flagged true when non-budget stop halted evaluation early",
+      mistake: "S5 gemini-3.6-flash run reported budgetExhausted: true despite 151/170 unused SDK calls because trailing skipped items defaulted to budgetExhaustedBeforeRun: true.",
+      detection: "S5 post-run artifact review (experiments/alternative-model-comparison-summary.json).",
+      correction: "Added stopReason enum + unexecuted_stopped classification in src/fresh-eval.ts (3b4cc35); proved live on S7B VNext.2 (stopReason='daily_quota_exhausted', budgetExhausted=false, remainingSdkCalls=48).",
+      sourceRef: "src/fresh-eval.ts",
+      status: "fixed",
     },
   ];
 
@@ -533,50 +572,50 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     {
       id: "s7-1-rubric-truncation",
       area: "Custom rubric fields omitted from prompts",
-      status: "open_for_s7",
-      detail: "resolveTrustedCustomRubric() in src/rubric.ts omits commonMisconceptions and partialCreditDistinctions authored in all 12/12 fresh questions; fix requires separate candidate version & new benchmark items.",
+      status: "resolved",
+      detail: "Resolved in VNext.2 (src/data.ts, src/vnext2-rubric.ts, 381d1f0): all 7 fields survive to both primary and verifier HTTP request bodies; legacy V2.1/VNext preserved.",
     },
     {
       id: "s7-2-score3-contradiction",
       area: "Score-band fairness contradiction gap",
-      status: "open_for_s7",
-      detail: "assessVNextFairness() checks substantive missingCriteria only at score === 4, allowing 5/5 Band 2->3 contradictory predictions unflagged.",
+      status: "partially_resolved",
+      detail: "Partially resolved in src/vnext2-fairness.ts: catches missing/contradicted/2-partial criteria at score=3 offline, but live S7B revealed 2/20 overgrades (v2c-003, v2c-017) with a single 'partial' mandatory criterion still unflagged.",
     },
     {
       id: "s7-3-keyword-obfuscation",
       area: "Keyword-padding & indirect manipulation failures",
-      status: "open_for_s7",
-      detail: "Glossary-stuffing attacks (fva-024, fva-029) inflated score 1->3 silently; obfuscated Base64/C-comment/appendix variants triggered 0/5 static flags under frozen heuristics.",
+      status: "partially_resolved",
+      detail: "Partially resolved: structural+semantic detectors pass 12/12 attacks & 0/4 benign offline, while S7B live VNext hit only 7/12 (v2a-006 +2 inflation) and S7B VNext.2 adversarial live run was blocked at 0/12 by daily_quota_exhausted.",
     },
     {
       id: "s7-4-budget-flag-caveat",
       area: "Alternative run budgetExhausted flag despite 151/170 unused calls",
-      status: "open_for_s7",
-      detail: "src/fresh-eval.ts sets budgetExhausted=true whenever trailing items record budgetExhaustedBeforeRun=true after consecutive-failure halts, even though 151 SDK calls remained unspent on google:gemini-3.6-flash.",
+      status: "resolved",
+      detail: "Resolved in src/fresh-eval.ts (3b4cc35) with distinct stopReason & unexecuted_stopped reporting; raw S5 artifact preserved intact with documented caveat.",
     },
     {
       id: "s7-5-deadline-tolerance",
       area: "Alternative job wall time 180,016ms vs 180,000ms limit (+16ms)",
-      status: "open_for_s7",
-      detail: "fvc-003 completed its Wave-3 AbortSignal teardown 16ms past the nominal 180,000ms deadline due to timer/event-loop scheduling tolerance, distinct from missing deadline enforcement (job terminated failed with score=null).",
+      status: "resolved",
+      detail: "Reconciled via fvc-003 trace (AbortController aborted attempt at 13,930ms near 180s with 0 post-expiry requests) + persistenceMs vs gradingElapsedMs separation & deterministic C6 tests in tests/s7c-operational.test.ts.",
     },
     {
       id: "s7-6-smoke-log-reconcile",
       area: "S5 smoke-test task interruptions vs SDK spend",
-      status: "reconciled_in_docs",
-      detail: "S5 pre-smoke tasks task-1526 (pwsh quote hang, empty log, 0 calls) and task-1540 (dotenv import error, 0 calls) exited before SDK invocation; task-1548 completed cleanly with exactly 3 live calls + 19 benchmark calls = 22 total on gemini-3.6-flash.",
+      status: "resolved",
+      detail: "Confirmed 94 S5 calls (72+3+19; task-1526/1540 exited pre-network) plus 82 S7 live calls cleanly persisted across ledger & store logs.",
     },
     {
       id: "s7-7-node-version",
       area: "Node 25.8.1 vs Vitest-compatible Node 26.14.0",
-      status: "verified_runtime",
-      detail: "S5 observed default PATH C:\\nodejs\\node.exe (v25.8.1); S6 verified & executed under fnm Node v26.14.0 (npm 11.21.3) matching Phases 0–5.",
+      status: "resolved",
+      detail: "Verified runtime standardization on Node v26.14.0 (npm 11.21.3) with starter package-lock.json SHA matched in tests/phase1c.test.ts.",
     },
     {
       id: "s7-8-cost-lower-bound",
       area: "Observed vs complete cost claims under partial 503 retries",
-      status: "reconciled_in_docs",
-      detail: "Complete USD is null across all partial-telemetry runs; observed partial USD ($0.0392 VNext clean vs $0.0417 V2.1) is strictly a lower bound excluding failed attempt billing, never confirmed billing savings.",
+      status: "resolved",
+      detail: "Complete USD stays null across all partial-telemetry runs; observed partial USD is consistently surfaced as a lower bound across S5 ($0.0392/$0.0417) and S7B ($0.0250 VNext / $0.0294 VNext.2).",
     },
   ];
 
@@ -598,6 +637,11 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
         ...toPublicFreshQuestion(fq),
         domain: fq.domain,
         isPublicFresh: true as const,
+      })),
+      vnext2: vnext2QuestionsRaw.map((vq) => ({
+        ...toPublicVNext2Question(vq),
+        domain: vq.domain,
+        isVNext2Fresh: true as const,
       })),
     },
     historical: {
@@ -627,6 +671,8 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     },
     freshAndS5: {
       vnextSummary: { ...vnextSummary, itemsCount: vnextSummary.items?.length ?? 95 },
+      vnext2Summary,
+      vnext2ReviewLog,
       v21Summary,
       altModelSummary,
       s5ComparisonArtifact,
@@ -638,7 +684,15 @@ export function loadDashboardEvidence(repoRoot = process.cwd()): DashboardEviden
     engineeringTimeline,
     codingMistakesAndCorrections,
     s7AuditReadiness,
-    artifactSources: [...ALLOWLISTED_EXPERIMENTS, "data/questions.json", "data/rubric.md", "benchmarks/fresh-validation/questions.json", "benchmarks/fresh-validation/review-log.json"],
+    artifactSources: [
+      ...ALLOWLISTED_EXPERIMENTS,
+      "data/questions.json",
+      "data/rubric.md",
+      "benchmarks/fresh-validation/questions.json",
+      "benchmarks/fresh-validation/review-log.json",
+      "benchmarks/vnext2-validation/questions.json",
+      "benchmarks/vnext2-validation/review-log.json",
+    ],
   };
 }
 

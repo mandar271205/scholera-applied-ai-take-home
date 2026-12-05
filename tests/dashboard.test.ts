@@ -319,5 +319,118 @@ describe("S6 Dashboard Server, Security & Integration Workflows", () => {
     expect(cancelled.job.provisionalScore).toBeNull();
     expect(cancelled.job.approvedScore).toBeNull();
   });
+
+  it("integrates VNext.2 complete custom rubrics, criterion evidence spans, and S7B artifacts cleanly", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "scholera-dash-v2-"));
+    tempDirs.push(dir);
+
+    const requestBodies: string[] = [];
+    const v2Fetch = async (_input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => {
+      requestBodies.push(String(init?.body ?? ""));
+      return new Response(
+        JSON.stringify({
+          candidates: [
+            {
+              content: {
+                role: "model",
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      score: 3,
+                      criterionAssessments: [
+                        {
+                          criterionId: "C1",
+                          criterion: "ISN synchronization",
+                          status: "demonstrated",
+                          evidenceSpan: "synchronizes sequence numbers",
+                          reasoningNote: "Demonstrated cleanly.",
+                        },
+                      ],
+                      demonstratedConcepts: ["Sequence number sync"],
+                      missingCriteria: ["Optional: duplicate-SYN half-open defense for Band 4"],
+                      detectedMisconceptions: [],
+                      manipulationSignals: [],
+                      explanation: "Solid Band 3 response.",
+                    }),
+                  },
+                ],
+              },
+              finishReason: "STOP",
+            },
+          ],
+          usageMetadata: { promptTokenCount: 410, candidatesTokenCount: 95, totalTokenCount: 505, cachedContentTokenCount: 0 },
+          modelVersion: "gemini-3.5-flash-lite",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+    };
+
+    const v2App = createDashboardServer({
+      port: 0,
+      storePath: join(dir, "jobs.json"),
+      minIntervalMs: 0,
+      modelOverride: createGoogleGenerativeAI({ apiKey: "mock-v2", fetch: v2Fetch })("gemini-3.5-flash-lite"),
+      quietLogs: true,
+    });
+    const { url } = await v2App.start();
+    activeStops.push(() => v2App.stop());
+
+    const health = (await (await fetch(`${url}/api/health`)).json()) as { supportedProfiles: string[] };
+    expect(health.supportedProfiles).toContain("vnext2");
+
+    const s7bSummary = (await (await fetch(`${url}/api/vnext2-validation`)).json()) as {
+      phase: string;
+      arms: { vnext_flash_lite: unknown; vnext2_flash_lite_halted: unknown };
+    };
+    expect(s7bSummary.phase).toBe("S7B-ControlledFreshValidation");
+
+    const created = (await (
+      await fetch(`${url}/api/jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId: "dash-vnext2-1",
+          profile: "vnext2",
+          questionMode: "custom",
+          customQuestion: {
+            text: "Why does TCP use a three-way handshake?",
+            rubricSummary: "Bidirectional ISN sync and stale SYN protection.",
+            bands: { 0: "Blank", 1: "Mentions SYN", 2: "Half", 3: "Both directions", 4: "Both + stale SYN defense" },
+            mandatoryCriteria: ["ISN synchronization"],
+            partialCreditDistinctions: ["Score 3 omits delayed duplicate SYN defense"],
+            commonMisconceptions: ["Claiming handshake encrypts data"],
+          },
+          answer: "The three-way handshake synchronizes sequence numbers in both directions cleanly.",
+        }),
+      })
+    ).json()) as { job: { jobId: string; profile: string } };
+    expect(created.job.profile).toBe("vnext2");
+
+    type PolledVNext2Job = {
+      state: string;
+      vnext2Assessment?: { criterionAssessments: unknown[] };
+      evidenceCheck?: { verifiedSpans: number };
+    };
+    let finalJob: PolledVNext2Job | null = null;
+    for (let i = 0; i < 30; i++) {
+      const polled = (await (await fetch(`${url}/api/jobs/${created.job.jobId}`)).json()) as { job: PolledVNext2Job | null };
+      if (polled.job?.state === "awaiting_review") {
+        finalJob = polled.job;
+        break;
+      }
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    expect(finalJob?.state).toBe("awaiting_review");
+    expect(finalJob?.vnext2Assessment?.criterionAssessments).toHaveLength(1);
+    expect(finalJob?.evidenceCheck?.verifiedSpans).toBe(1);
+    expect(requestBodies[0]).toContain("Partial-credit distinctions:");
+    expect(requestBodies[0]).toContain("Common misconceptions to detect:");
+
+    const inspection = (await (await fetch(`${url}/api/reviews/${created.job.jobId}`)).json()) as {
+      inspection: { profile: string; vnext2Assessment: { score: number } };
+    };
+    expect(inspection.inspection.profile).toBe("vnext2");
+    expect(inspection.inspection.vnext2Assessment.score).toBe(3);
+  });
 });
 

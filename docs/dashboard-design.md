@@ -70,9 +70,9 @@ type DashboardSummariesResponse = {
 type SubmitJobRequest = {
   submissionId: string;
   revision?: string;
-  question: Question; // optional CustomRubricConfig in question.rubric
+  question: Question; // optional CustomRubricConfig in question.rubric (incl. VNext.2 fields)
   answer: string;
-  profile?: "v0" | "v2.1" | "vnext";
+  profile?: "vnext" | "vnext2";
   mode?: "live" | "simulated_replay";
 };
 type SubmitJobResponse = {
@@ -184,6 +184,7 @@ type FreshDashboardArtifact = {
 };
 
 // GET /api/s5-comparison -> S5 Three-Arm Comparison Explorer (experiments/s5-dashboard-comparison-artifact.json)
+// GET /api/vnext2-validation -> S7B 40-Input VNext vs VNext.2 Explorer (experiments/vnext2-validation-summary.json)
 type S5DashboardComparisonArtifact = {
   schemaVersion: 1;
   phase: "S5-ControlledComparisonAndAssessment";

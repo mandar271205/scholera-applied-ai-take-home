@@ -169,6 +169,7 @@ export type SubmitJobInput = {
   submissionId: string;
   question: Question;
   answer: string;
+  profile?: GradingProfile;
   revision?: string;
   trustedCustomRubric?: string | CustomRubricConfig;
   maxTotalRequests?: number;
@@ -337,12 +338,12 @@ export class GradingJobRunner {
     onDuration?.(performance.now() - t0);
   }
 
-  private computeFingerprint(input: SubmitJobInput, rubric: ResolvedRubric): string {
+  private computeFingerprint(input: SubmitJobInput, rubric: ResolvedRubric, jobProfile: GradingProfile = this.profile): string {
     return hash(
       JSON.stringify({
         submissionId: input.submissionId,
         revision: input.revision ?? "r1",
-        profile: this.profile,
+        profile: jobProfile,
         questionId: input.question.id,
         questionText: input.question.text,
         rubricSummary: input.question.rubricSummary,
@@ -358,13 +359,14 @@ export class GradingJobRunner {
     if (!input.submissionId.trim()) {
       throw new Error("submissionId must not be empty");
     }
+    const jobProfile: GradingProfile = input.profile ?? this.profile;
     const questionSnapshot = cloneSnapshot(input.question);
     const trustedCustomSnapshot = input.trustedCustomRubric !== undefined ? cloneSnapshot(input.trustedCustomRubric) : undefined;
     const resolvedRubric =
-      this.profile === "vnext2"
+      jobProfile === "vnext2"
         ? resolveRubricVNext2(questionSnapshot, undefined, trustedCustomSnapshot)
         : resolveRubric(questionSnapshot, undefined, trustedCustomSnapshot);
-    const inputFingerprint = this.computeFingerprint(input, resolvedRubric);
+    const inputFingerprint = this.computeFingerprint(input, resolvedRubric, jobProfile);
 
     const existingId = this.submissionIndex.get(input.submissionId);
     if (existingId) {
@@ -382,7 +384,7 @@ export class GradingJobRunner {
       revision: input.revision ?? "r1",
       inputFingerprint,
       state: "pending",
-      profile: this.profile,
+      profile: jobProfile,
       questionSnapshot,
       answerSnapshot: input.answer,
       resolvedRubric,

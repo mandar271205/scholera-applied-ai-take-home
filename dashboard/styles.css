@@ -416,6 +416,13 @@ th, td {
   padding: 10px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
+}
+
+td {
+  overflow-wrap: break-word;
+}
+
+td code {
   overflow-wrap: anywhere;
 }
 
@@ -426,6 +433,7 @@ th {
   font-size: 0.78rem;
   text-transform: uppercase;
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 tr:last-child td { border-bottom: 0; }
