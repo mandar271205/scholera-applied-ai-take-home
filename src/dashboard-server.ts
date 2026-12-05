@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import type { LanguageModel } from "ai";
 import { isAssessment, type Assessment } from "./assessment";
 import { gradeAnswer as baselineGradeAnswer, type GradeResult } from "./baseline";
@@ -340,9 +341,6 @@ function defaultSimulatedTransport(scenario: "recover_wave2" | "exhaust_fail"): 
       { status: 200, headers: { "content-type": "application/json" } },
     );
   };
-  // Import dynamically via model helper style without triggering real network calls.
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const { createGoogleGenerativeAI } = require("@ai-sdk/google") as typeof import("@ai-sdk/google");
   return createGoogleGenerativeAI({ apiKey: "offline-simulated-demo-key", fetch: fetchImpl })("gemini-3.5-flash-lite");
 }
 
