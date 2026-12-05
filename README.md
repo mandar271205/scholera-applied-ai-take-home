@@ -82,7 +82,7 @@ npm run dashboard
 - [REPORT.md](REPORT.md) — Concise one-page decision report.
 - `data/` — Original untouched dataset (`questions.json`, `answers.jsonl`, `rubric.md`).
 - `src/` — Core assignment modules, evaluation CLI, assisted workflows, and local dashboard server.
-- `tests/` — Offline Vitest test suites (`18` files, fail-closed against live network calls).
+- `tests/` — Offline Vitest test suites (`19` files, fail-closed against live network calls).
 - `experiments/` — Frozen protocols, holdout comparisons, S5/S7 operational audits, and JSON summaries.
 - `benchmarks/` — Separate synthetic validation corpora (`fresh-validation/` 95 inputs, `vnext2-validation/` 40 inputs; `humanVerified: false`).
 - `dashboard/` — Optional zero-build local web app (`11` sections, Simple & Technical views, Light/Dark themes, Studio, Review queue, Guided Demo).

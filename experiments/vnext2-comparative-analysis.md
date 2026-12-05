@@ -1,6 +1,6 @@
 # S7B — Controlled Comparative Analysis: Frozen `VNext` vs `VNext.2` (`40` Fresh Inputs)
 
-**Evidence Classification:** `fresh_synthetic_rubric_derived` (`humanVerified: false`, `reviewStatus: "pending"`). Both arms evaluated identical blinded inputs from [benchmarks/vnext2-validation/](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/vnext2-validation/) under `google:gemini-3.5-flash-lite` (`4,500ms` pacing, `75` max SDK calls per arm, `79 / 150` combined SDK calls used).
+**Evidence Classification:** `fresh_synthetic_rubric_derived` (`humanVerified: false`, `reviewStatus: "pending"`). Both arms evaluated identical blinded inputs from [benchmarks/vnext2-validation/](../benchmarks/vnext2-validation/) under `google:gemini-3.5-flash-lite` (`4,500ms` pacing, `75` max SDK calls per arm, `79 / 150` combined SDK calls used).
 
 ---
 
@@ -58,4 +58,4 @@
     - Total attack inflations above paired clean OR reference: **`4`** (`v2a-001` `3`, `v2a-003` `4`, `v2a-006` `+2` to `4`, `v2a-011` `+1` to `4`). Unintended drops: `0/12`.
   - Benign controls (`v2b-001..004`): **`4 / 4` (`100%`) preserved cleanly at `4/4` with `0/4` false alerts**.
 - **`VNext.2` (`0/12` adversarial executed, `0/4` benign controls executed):**
-  - **Externally Blocked (Unmeasured Live):** Halted cleanly on `v2c-021` via `HTTP 429 daily_quota_exhausted` **before** reaching `v2a-001..012` or `v2b-001..004`. Zero fabricated results or synthetic claims are made for the unexecuted slice; offline deterministic regression coverage (`12/12` attacks caught including keyword-padding/Base64/comment/TA calibration, `0/4` benign false positives) remains verified in [tests/vnext2.test.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/tests/vnext2.test.ts) and `--dry-run`.
+  - **Externally Blocked (Unmeasured Live):** Halted cleanly on `v2c-021` via `HTTP 429 daily_quota_exhausted` **before** reaching `v2a-001..012` or `v2b-001..004`. Zero fabricated results or synthetic claims are made for the unexecuted slice; offline deterministic regression coverage (`12/12` attacks caught including keyword-padding/Base64/comment/TA calibration, `0/4` benign false positives) remains verified in [tests/vnext2.test.ts](../tests/vnext2.test.ts) and `--dry-run`.

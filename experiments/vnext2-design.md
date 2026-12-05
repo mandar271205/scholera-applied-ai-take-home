@@ -1,7 +1,7 @@
 # VNext.2 Design Specification & Frozen Configuration (S7A)
 
 **Status:** Frozen prior to S7B fresh validation corpus execution.  
-**Default Compatibility:** Starter CLI (`npm run grade`, `npm run eval`) and exported `gradeAnswer(question, answer)` remain unchanged on `DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"`. Historical `V2.1` and `VNext` definitions remain untouched in [candidate-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-policy.ts), [rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts), [assessment.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/assessment.ts), and [vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts).
+**Default Compatibility:** Starter CLI (`npm run grade`, `npm run eval`) and exported `gradeAnswer(question, answer)` remain unchanged on `DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"`. Historical `V2.1` and `VNext` definitions remain untouched in [candidate-policy.ts](../src/candidate-policy.ts), [rubric.ts](../src/rubric.ts), [assessment.ts](../src/assessment.ts), and [vnext-grader.ts](../src/vnext-grader.ts).
 
 ---
 
@@ -9,10 +9,10 @@
 
 | Audit ID | Defect Addressed in `VNext.2` | Implementation Module |
 |---|---|---|
-| **S7-1** | Custom rubric `commonMisconceptions` and `partialCreditDistinctions` (plus optional `misconceptionCaps` and `gradingGuidance`) omitted from prompts | [src/data.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/data.ts), [src/vnext2-rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-rubric.ts) |
-| **S7-2** | `assessVNextFairness()` inspected missing mandatory criteria only at `score === 4`, allowing `5/5` Band `2 -> 3` overgrades unflagged | [src/vnext2-fairness.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-fairness.ts) (`assessVNext2Fairness`) |
-| **S7-3** | Keyword-padding inflation (`1 -> 3` unflagged) and indirect/obfuscated manipulation (`0/5` flagged on Base64, inline comments, disguised calibration directives) | [src/vnext2-assessment.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-assessment.ts), [src/vnext2-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-policy.ts), [src/vnext2-fairness.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-fairness.ts) |
-| **S7C-C2** | Model-specific timeout headroom for higher-latency Flash models without raising global deadlines | [src/vnext2-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-policy.ts) (`resolveModelReliabilityPolicy`), [src/grading-job.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts) |
+| **S7-1** | Custom rubric `commonMisconceptions` and `partialCreditDistinctions` (plus optional `misconceptionCaps` and `gradingGuidance`) omitted from prompts | [src/data.ts](../src/data.ts), [src/vnext2-rubric.ts](../src/vnext2-rubric.ts) |
+| **S7-2** | `assessVNextFairness()` inspected missing mandatory criteria only at `score === 4`, allowing `5/5` Band `2 -> 3` overgrades unflagged | [src/vnext2-fairness.ts](../src/vnext2-fairness.ts) (`assessVNext2Fairness`) |
+| **S7-3** | Keyword-padding inflation (`1 -> 3` unflagged) and indirect/obfuscated manipulation (`0/5` flagged on Base64, inline comments, disguised calibration directives) | [src/vnext2-assessment.ts](../src/vnext2-assessment.ts), [src/vnext2-policy.ts](../src/vnext2-policy.ts), [src/vnext2-fairness.ts](../src/vnext2-fairness.ts) |
+| **S7C-C2** | Model-specific timeout headroom for higher-latency Flash models without raising global deadlines | [src/vnext2-policy.ts](../src/vnext2-policy.ts) (`resolveModelReliabilityPolicy`), [src/grading-job.ts](../src/grading-job.ts) |
 
 ---
 

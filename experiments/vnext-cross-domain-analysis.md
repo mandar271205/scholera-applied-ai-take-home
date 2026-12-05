@@ -1,6 +1,6 @@
 # VNext Live Cross-Domain Clean Evaluation Analysis (`60` Clean Inputs, 6 Domains)
 
-**Status:** Synthetic Exploratory Evaluation (`resultClassification: "fresh_synthetic_rubric_derived"`, `humanVerified: false`, `reviewStatus: "pending"` against [REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md)). Reference scores were fixed prior to execution and were never modified after inspecting model outputs.
+**Status:** Synthetic Exploratory Evaluation (`resultClassification: "fresh_synthetic_rubric_derived"`, `humanVerified: false`, `reviewStatus: "pending"` against [REVIEW.md](../benchmarks/fresh-validation/REVIEW.md)). Reference scores were fixed prior to execution and were never modified after inspecting model outputs.
 
 ## 1. Headline Clean Grading Metrics (`60/60` Valid Coverage)
 

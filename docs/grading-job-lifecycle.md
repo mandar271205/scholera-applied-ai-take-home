@@ -20,7 +20,7 @@
                   └──────────► [approved] ◄──────┘
 ```
 
-- **Completed AI assessment vs professor-approved mark:** `awaiting_review` holds the AI provisional assessment (`approvedScore: null`). Only explicit actions in [ProfessorReviewService](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/professor-review.ts) can transition a submission to `approved`.
+- **Completed AI assessment vs professor-approved mark:** `awaiting_review` holds the AI provisional assessment (`approvedScore: null`). Only explicit actions in [ProfessorReviewService](../src/professor-review.ts) can transition a submission to `approved`.
 - **Zero score fabrication:** `failed`, `retrying`, `pending`, and `cancelled` jobs maintain `approvedScore: null` (`provisionalScore: null` on failed/cancelled), never substituting `0`.
 
 ## 2. Hard Shared Resource & Time Limits (No Budget Multiplication)

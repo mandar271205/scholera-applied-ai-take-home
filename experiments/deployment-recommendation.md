@@ -19,9 +19,9 @@ The holdout evaluation exposed two concrete failure modes that make unguarded au
 ## 3. Implemented Capabilities vs Required Deployment Safeguards
 
 - **Already implemented in frozen `V2.1` (`e2309a8`):**
-  - Full official rubric resolution with summary fallback ([rubric.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/rubric.ts)).
-  - System-policy isolation of JSON-encoded untrusted `studentAnswer` ([candidate-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-policy.ts)).
-  - Strict `0..4` integer JSON schema (`assessment-v1`) avoiding silent `0` fallback on invalid output or operational failure ([assessment.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/assessment.ts), [grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grader.ts)).
+  - Full official rubric resolution with summary fallback ([rubric.ts](../src/rubric.ts)).
+  - System-policy isolation of JSON-encoded untrusted `studentAnswer` ([candidate-policy.ts](../src/candidate-policy.ts)).
+  - Strict `0..4` integer JSON schema (`assessment-v1`) avoiding silent `0` fallback on invalid output or operational failure ([assessment.ts](../src/assessment.ts), [grader.ts](../src/grader.ts)).
   - Bounded `20s`/`45s` attempt/total timeouts, explicit `maxRetries: 0` SDK guard, quota classification, and complete/partial cost telemetry.
 - **Not yet in production `V2.1` (must be added before Option 2 pilot):**
   1. **Resilient async grading queue + 503 recovery:** Decouple grading from synchronous HTTP request timeouts and upgrade transient `503` recovery beyond `2` attempts / `500 ms` (e.g., exponential jittered backoff across minutes or background dead-letter retries) on a paid tier with verified RPM headroom.

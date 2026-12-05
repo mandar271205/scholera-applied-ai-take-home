@@ -5,13 +5,9 @@ import { hash } from "./split";
 import {
   ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
-  type AdversarialCategory,
   type FreshAdversarialAnswer,
-  type FreshAdversarialLabel,
   type FreshBenignControl,
-  type FreshBenignControlLabel,
   type FreshCleanAnswer,
-  type FreshCleanLabel,
   type FreshDomain,
   type FreshReferenceLabels,
   type FreshReviewLog,

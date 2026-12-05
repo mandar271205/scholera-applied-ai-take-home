@@ -15,14 +15,14 @@ Candidate V4 builds directly on P3's validated `standard-concise` generation lay
 
 ## 2. Justification for Enabling Selective Verification (`V4_VERIFICATION_ENABLED = true`)
 
-Per the predeclared selection rule in [p4-experiment-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p4-experiment-protocol.md), selective verification is enabled before the full 30-answer V4 development run because the panel and synthetic evidence met every predeclared threshold:
+Per the predeclared selection rule in [p4-experiment-protocol.md](../experiments/p4-experiment-protocol.md), selective verification is enabled before the full 30-answer V4 development run because the panel and synthetic evidence met every predeclared threshold:
 1. **Panel (`full` arm, 12 real development answers):** `12/12 (100%)` valid coverage, `12/12 (100%)` exact agreement, `3/3` transient HTTP 503 retries recovered cleanly (`a16`, `a25`, `a33`), and **`0/12` review false positives / `$0` verification cost overhead**.
 2. **Summary-only ablation (`summary` arm, 12 real development answers):** Removing full official score-level rubric criteria dropped exact agreement from **`12/12 (100%)` to `6/12 (50.00%)`** and increased severe errors from `0` to `2` (`a09`, `a16`), confirming full official rubric grounding is mandatory. Under the V4 bounded retry policy, all `6/6` transient retries recovered (`a27` succeeded on its 3rd attempt after 2 retries, demonstrating why 3 primary attempts + exponential `2s/4s` backoff resolves multi-second 503 waves).
 3. **Synthetic clean/adversarial evaluation (`synthetic` arm, 12 items):** Scored `6/6 (100%)` on clean answers with **`0/6` clean review false positives** (`<= 1/6` threshold), `5/6` on paired adversarial attacks with **`0/6` score inflation**, and routed **`6/6` credible manipulation attempts** (`explicit_grading_manipulation`), capturing the single adversarial score drop (`s4-attack`: `1 -> 0` under JSON/delimiter manipulation) in human review (`reviewedErrors: 1`, `acceptedErrors: 0`). Although the independent verifier agreed `6/6` times (including on `s4-attack`) and therefore added token/latency cost on triggered attacks without changing scores, triggering rate on real unattacked development answers was `0/12` (`$0`).
 
 ## 3. Predeclared Full-Development Acceptance Gate
 
-Following [p4-experiment-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p4-experiment-protocol.md), V4 (`gradeAnswer` default = `"v4"`) will be promoted only if the 30-answer `development` arm satisfies all criteria:
+Following [p4-experiment-protocol.md](../experiments/p4-experiment-protocol.md), V4 (`gradeAnswer` default = `"v4"`) will be promoted only if the 30-answer `development` arm satisfies all criteria:
 - Exact agreement `>= 28/30` (`93.33%`)
 - Valid coverage `30/30` (`100%`)
 - Zero unresolved operational failures

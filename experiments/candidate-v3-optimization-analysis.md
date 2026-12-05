@@ -2,13 +2,13 @@
 
 ## 1. Executive Decision
 
-Per the predeclared Section 4 acceptance gates in [p3-experiment-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p3-experiment-protocol.md), **Candidate V2.1 (`candidate-v2.1`) is retained as the default production candidate**, while **Candidate V3 (`standard-concise`) remains available via `--variant standard-concise`** as a validated generation optimization ready to pair with longer HTTP 503 backoff:
+Per the predeclared Section 4 acceptance gates in [p3-experiment-protocol.md](../experiments/p3-experiment-protocol.md), **Candidate V2.1 (`candidate-v2.1`) is retained as the default production candidate**, while **Candidate V3 (`standard-concise`) remains available via `--variant standard-concise`** as a validated generation optimization ready to pair with longer HTTP 503 backoff:
 - On all 28 graded development answers, V3 (`2ae3a9d`) achieved **96.43% (27/28) valid-grade exact agreement** (eliminating the V1->V2.1 stochastic flip on `a53`, leaving only disputed `a08`), **0 invalid/truncated outputs**, and on the 23 matched first-attempt items reduced **output tokens by 27.3% (`3,160 -> 2,298`) and cost by 15.3% (`$0.0124825 -> $0.0105759`)** vs V2.1.
 - However, V3 suffered **two unresolved HTTP 503 API failures (`a18` and `a43`)**, reducing 30-answer coverage to **93.33% (28/30)** and overall exact agreement to **90.00% (27/30)**—below the predeclared `100% coverage` and `>= 28/30` full-development gate. Both failures came from two consecutive HTTP 503 responses separated by V2.1's unchanged ~500 ms `defaultRetryDelayMs`, not from V3's prompt, `temperature: 0`, or `maxOutputTokens: 320`.
 
 ## 2. Controlled 12-Answer Panel Results (`google:gemini-3.5-flash-lite`)
 
-Five sequential runs were executed on the frozen 12-answer development panel ([p3-optimization-panel.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p3-optimization-panel.json), `cbcf589` + Run 5) with `--pacing-ms 4500` and Google AI Studio Standard pricing (`$0.30/1M` in, `$2.50/1M` out, `$0.03/1M` cached):
+Five sequential runs were executed on the frozen 12-answer development panel ([p3-optimization-panel.json](../experiments/p3-optimization-panel.json), `cbcf589` + Run 5) with `--pacing-ms 4500` and Google AI Studio Standard pricing (`$0.30/1M` in, `$2.50/1M` out, `$0.03/1M` cached):
 
 | Arm (`--variant`) | Exact (12) | Retries (503) | Tokens (In / Out) | Obs. Cost (USD) | Mean / P50 / P95 Lat (ms) | Matched-7 Out Tokens | Matched-7 Cost (USD) |
 |---|---|---|---|---|---|---|---|
@@ -51,11 +51,11 @@ Note on V3 P50 latency: although V3 cut output tokens by 27.3%–30.0% (`maxOut 
 
 1. **`a53` (`q1`, score `3`):** Fixed by `temperature: 0` (`3/3` exact in V3 vs `3 -> 4` overgrade in V2.1).
 2. **`a08` (`q3`, reference `1`, V3 predicted `4`):** Consistent with V1/V2/V2.1 (`predicted 3`) identifying `a08` as a disputed reference label rather than a regression from concise prompts. Still `1/28` severe error.
-3. **`a18` (`q2`, score `4`) & `a43` (`q3`, score `2`):** Both failed with `{ category: "transient_provider_or_server", httpStatus: 503 }` on attempt 1 AND attempt 2. Notice how V3's fix in [grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grader.ts) cleanly surfaced the true HTTP 503 error with `backoffSource: "none"` on attempt 2 instead of doing a phantom sleep and throwing `CandidateTimeoutError`. However, V2.1's `500 ms` `defaultRetryDelayMs` for HTTP 503 is too brief when a `503 UNAVAILABLE` wave lasts several seconds (`a27` recovered in 1,724 ms after 501 ms backoff; `a18` and `a43` hit `503` again 512 ms and 508 ms later).
+3. **`a18` (`q2`, score `4`) & `a43` (`q3`, score `2`):** Both failed with `{ category: "transient_provider_or_server", httpStatus: 503 }` on attempt 1 AND attempt 2. Notice how V3's fix in [grader.ts](../src/grader.ts) cleanly surfaced the true HTTP 503 error with `backoffSource: "none"` on attempt 2 instead of doing a phantom sleep and throwing `CandidateTimeoutError`. However, V2.1's `500 ms` `defaultRetryDelayMs` for HTTP 503 is too brief when a `503 UNAVAILABLE` wave lasts several seconds (`a27` recovered in 1,724 ms after 501 ms backoff; `a18` and `a43` hit `503` again 512 ms and 508 ms later).
 
 ## 5. Honest Deployment Recommendation
 
-1. **Immediate default (`candidate-v2.1` retained in [candidate-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-policy.ts)):** Retain `candidate-v2.1` as the default candidate because it is the highest-scoring full-coverage configuration observed on all 30 development items (**28/30 = 93.33%**, **100% coverage**), strictly enforcing our predeclared acceptance gate.
+1. **Immediate default (`candidate-v2.1` retained in [candidate-policy.ts](../src/candidate-policy.ts)):** Retain `candidate-v2.1` as the default candidate because it is the highest-scoring full-coverage configuration observed on all 30 development items (**28/30 = 93.33%**, **100% coverage**), strictly enforcing our predeclared acceptance gate.
 2. **Next low-risk engineering step before holdout/production:** Combine V3's **`standard-concise`** generation profile (**96.43% valid exact**, **-15.3% matched cost**, **-27.3% matched output tokens**, deterministic `temperature: 0`) with **jittered 2–5s backoff and `maxAttempts: 3` within deadline for HTTP `503`** (mirroring V2.1's `429` handling). That directly targets the only gate miss (`503 -> 503` double-outages on `a18`/`a43`) that affects both V2.1 and V3 identically.
 3. **Remaining risks before holdout evaluation:**
    - The 30 holdout answers remain completely untouched and uninspected; generalization to holdout is unmeasured.

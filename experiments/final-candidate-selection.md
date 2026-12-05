@@ -2,7 +2,7 @@
 
 ## 1. Predeclared Gate Outcome (`development` Arm)
 
-Evaluated strictly against [p4-experiment-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p4-experiment-protocol.md) (`V4` run directory `results/p4/2026-12-04T13-57-24-934Z-2dcd3b61-ca1d-46fe-a9cf-4c331e638556`, commit `07a0205`):
+Evaluated strictly against [p4-experiment-protocol.md](../experiments/p4-experiment-protocol.md) (`V4` run directory `results/p4/2026-12-04T13-57-24-934Z-2dcd3b61-ca1d-46fe-a9cf-4c331e638556`, commit `07a0205`):
 
 | Acceptance Criterion | Required Threshold | Measured V4 (`development`) | Status |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Evaluated strictly against [p4-experiment-protocol.md](file:///c:/Users/sawan/On
 | Additional severe errors vs V2.1 | `<= V2.1` (`a08` only) | `0/29` valid (`a08` ungraded via 503) | **PASS** |
 | Systematic academic unfairness | None observed | `29/29` valid matched professor score; `QWK 1.0`, `MAE 0` | **PASS** |
 
-Because V4 missed the `30/30 valid grades` and `0 unresolved operational failures` criteria, **`numericalGatePassed` is `false`**. Under the frozen selection protocol—which prohibits post-hoc threshold relaxation, hybrid defaults, or repeated runs to chase luck—**Candidate V2.1 (`candidate-v2.1`, commit `4d7d041`) is retained as the default `gradeAnswer` configuration** (`DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"` in [candidate-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-policy.ts)).
+Because V4 missed the `30/30 valid grades` and `0 unresolved operational failures` criteria, **`numericalGatePassed` is `false`**. Under the frozen selection protocol—which prohibits post-hoc threshold relaxation, hybrid defaults, or repeated runs to chase luck—**Candidate V2.1 (`candidate-v2.1`, commit `4d7d041`) is retained as the default `gradeAnswer` configuration** (`DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"` in [candidate-policy.ts](../src/candidate-policy.ts)).
 
 ## 2. Trade-off Assessment & Why `candidate-v2.1` Is Retained Over `V1` and `V4`
 

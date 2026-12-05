@@ -21,7 +21,6 @@ import {
   estimateObservedCost,
   validatePricing,
   type Pricing,
-  type Telemetry,
 } from "./telemetry";
 import { join } from "node:path";
 

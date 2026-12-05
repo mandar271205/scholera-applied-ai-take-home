@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { summarizeMetrics, type Outcome } from './metrics';
 import { selectiveMetrics } from './selective-metrics';
 import { hash } from './split';
-import { emptyTelemetry, estimateCost, estimateObservedCost, latencySummary, type Telemetry } from './telemetry';
+import { estimateCost, estimateObservedCost, type Telemetry } from './telemetry';
 const read = (p:string)=>JSON.parse(readFileSync(p,'utf8'));
 const save = (p:string,v:unknown)=>writeFileSync(p,JSON.stringify(v,null,2)+'\n');
 const model='google:gemini-3.5-flash-lite';

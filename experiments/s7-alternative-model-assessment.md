@@ -14,7 +14,7 @@
 
 ## 2. Model-Specific Timeout Configuration (`C2`)
 
-Implemented opt-in per-model timeout policy `resolveModelReliabilityPolicy()` in [src/vnext2-policy.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext2-policy.ts) and wired `attemptTimeoutMs` into [GradingJobRunner](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grading-job.ts):
+Implemented opt-in per-model timeout policy `resolveModelReliabilityPolicy()` in [src/vnext2-policy.ts](../src/vnext2-policy.ts) and wired `attemptTimeoutMs` into [GradingJobRunner](../src/grading-job.ts):
 - **`gemini-3.5-flash-lite` (unchanged):** `attemptTimeoutMs = 20_000 ms`, `totalDeadlineMs = 45_000 ms`.
 - **`gemini-3.6-flash` (configured C2 profile):** `attemptTimeoutMs = 38_000 ms`, `totalDeadlineMs = 90_000 ms` per wave — keeping the per-job limits (`maxTotalRequests = 6`, `maxElapsedMs = 180_000 ms`) intact and explicitly identified as a system-timeout + model change (`tests/s7c-operational.test.ts` verified).
 

@@ -423,7 +423,7 @@ function renderEvaluationResults() {
     { id: "s5-clean", label: "4. S5 V2.1 vs VNext (60)" },
     { id: "alt-model", label: "5. S5/S7C 3.6-Flash (Halted)" },
     { id: "s7b-comp", label: "6. S7B VNext vs VNext.2 (40)" },
-    { id: "offline-sim", label: "7. Offline Suites (255 Tests)" },
+    { id: "offline-sim", label: "7. Offline Suites (257 Tests)" },
   ];
 
   let body = "";
@@ -574,7 +574,7 @@ function renderEvaluationResults() {
   } else {
     body = `
       <div class="banner" style="margin-bottom:14px;">
-        <strong>Offline Simulated Verification (Zero Live API Calls):</strong> 255 tests across 18 test files in <code>tests/*.test.ts</code> validate VNext &amp; VNext.2 rubric grounding, fairness checks, C4 stop-states, C6 deadline enforcement, telemetry completeness, baseline immutability, and dashboard security.
+        <strong>Offline Simulated Verification (Zero Live API Calls):</strong> 257 tests across 19 test files in <code>tests/*.test.ts</code> validate VNext &amp; VNext.2 rubric grounding, fairness checks, C4 stop-states, C6 deadline enforcement, telemetry completeness, baseline immutability, fail-closed test network isolation, and dashboard security.
       </div>
       <div class="table-wrap">
         <table>

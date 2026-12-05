@@ -3,7 +3,7 @@
 ## 1. Execution & Integrity Status
 - **Live Gemini API Calls Made:** `0` (strictly offline readiness and dry-run verified only).
 - **Retained Default Profile:** `DEFAULT_CANDIDATE_PROFILE_NAME = "v2.1"` unchanged; starter `data/`, `src/baseline.ts`, `experiments/split.json`, and Phase 5 holdout outputs remain untouched.
-- **Human Review Packet:** [benchmarks/fresh-validation/REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md)
+- **Human Review Packet:** [benchmarks/fresh-validation/REVIEW.md](../benchmarks/fresh-validation/REVIEW.md)
 - **Review Status:** `pending` (`humanVerified: false`, `labelOrigin: "synthetic_rubric_derived"`, `aiConsistencyAuditCompleted: true`). No fabricated human approvals exist.
 
 ## 2. Final Benchmark Scope (`95` Total Inputs)

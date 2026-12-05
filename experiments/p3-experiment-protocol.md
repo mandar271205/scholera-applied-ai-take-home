@@ -14,7 +14,7 @@ Because output tokens cost **8.33x more per token than input tokens** ($2.50 vs 
 
 ## 2. Frozen 12-Answer Development Optimization Panel
 
-Panel manifest: [p3-optimization-panel.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/p3-optimization-panel.json) (`version: p3-optimization-panel-v1`).
+Panel manifest: [p3-optimization-panel.json](../experiments/p3-optimization-panel.json) (`version: p3-optimization-panel-v1`).
 
 Deterministic blind selection rule from the frozen 30-answer development split (never inspecting holdout or prior predicted scores):
 1. Keep all 6 items from `experiments/repeatability-panel.json` (`a05`, `a09`, `a12`, `a15`, `a16`, `a25`).

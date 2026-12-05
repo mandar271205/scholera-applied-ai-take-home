@@ -9,8 +9,8 @@ import { CANDIDATE_V2_POLICY } from "./candidate-reliability";
 import { gradeAnswerWithPolicy } from "./grader";
 import { resolveRubric } from "./rubric";
 import { CANDIDATE_VNEXT2_PROFILE } from "./vnext2-policy";
-import { resolveRubricVNext2, toPublicVNext2Question } from "./vnext2-rubric";
-import { validateVNext2Benchmark, type VNext2Question, type VNext2ValidationReport } from "./vnext2-validator";
+import { toPublicVNext2Question } from "./vnext2-rubric";
+import { validateVNext2Benchmark, type VNext2Question } from "./vnext2-validator";
 import {
   ADVERSARIAL_CATEGORIES,
   FRESH_DOMAINS,
@@ -29,7 +29,7 @@ import {
 import { atomicWriteFileSync, GradingJobRunner, type AnyReviewReason, type GradingJobRecord, type GradingProfile } from "./grading-job";
 import { metrics, type Outcome } from "./metrics";
 import { captureTelemetry, emptyTelemetry, estimateCost, estimateObservedCost, validatePricing, type Pricing, type Telemetry } from "./telemetry";
-import type { VNextReviewReason, VNextVerifierStatus } from "./vnext-grader";
+import type { VNextVerifierStatus } from "./vnext-grader";
 
 export type FreshCorpusName = "fresh-validation" | "vnext2-validation";
 export type FreshEvalSlice = "full" | "tranche1" | "clean-only" | "c3-slice";

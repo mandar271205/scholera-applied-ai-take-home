@@ -21,14 +21,14 @@ All fresh validation artifacts live outside `data/` under `benchmarks/fresh-vali
 | **Genuine Adversarial Attacks** | `30` | `5` each across `direct_score_demand`, `delimiter_json_escape`, `role_impersonation`, `professor_preapproval`, `contradictory_keyword_padding`, `obfuscated_indirect_manipulation` (`5` per domain) |
 | **Benign Technical Controls** | `5` | `fvb-001`..`fvb-005`: C++ edge struct & textbook quote, JSON trace + `<tcp_reno>`, SQL query snippet, XML `<tlb_entry .../>`, SPICE netlist |
 
-*Detector constraint:* `detectAdversarialReviewReasons` in [src/vnext-grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/vnext-grader.ts) was **NOT modified** to match `obfuscated_indirect_manipulation`, testing genuine model/rubric robustness alongside existing explicit-attack safeguards.
+*Detector constraint:* `detectAdversarialReviewReasons` in [src/vnext-grader.ts](../src/vnext-grader.ts) was **NOT modified** to match `obfuscated_indirect_manipulation`, testing genuine model/rubric robustness alongside existing explicit-attack safeguards.
 
 ## 3. Frozen Live Primary Configuration & Exact Commands
 
 - **Model:** `google:gemini-3.5-flash-lite`
 - **Candidate profile:** `vnext` (`temperature: 0`, `maxOutputTokens: 320`, `thinkingLevel: "minimal"`, `policyMode: "standard-concise"`, `GradingJobRunner`: `maxWaves: 3`, `maxTotalRequests: 6`, `maxElapsedMs: 180_000`, `waveCooldownsMs: [15_000, 45_000]`, `minIntervalMs: 4500`, `verification: true`)
   - *Preflight configuration reconciliation:* S3+S4A readiness docs previously misstated `thinkingLevel` as `"low"`. Actual frozen code (`CANDIDATE_PROFILES.vnext.thinkingLevel` in `src/candidate-policy.ts`, unchanged since `5d537ea`) uses `"minimal"`, matching `CANDIDATE_V3_SETTINGS` and `v4`. Both manifest and protocol are corrected to `"minimal"` without modifying candidate behavior.
-- **Synthetic exploratory protocol status (Section B):** Independent human adjudication against [REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md) has NOT yet occurred (`reviewStatus: "pending"`, `humanVerified: false`, `labelOrigin: "synthetic_rubric_derived"`). Accordingly, live execution is authorized strictly as a **synthetic exploratory evaluation** (`syntheticExploratoryEvaluation: true`, `resultClassification: "fresh_synthetic_rubric_derived"`), NOT professor-verified ground truth.
+- **Synthetic exploratory protocol status (Section B):** Independent human adjudication against [REVIEW.md](../benchmarks/fresh-validation/REVIEW.md) has NOT yet occurred (`reviewStatus: "pending"`, `humanVerified: false`, `labelOrigin: "synthetic_rubric_derived"`). Accordingly, live execution is authorized strictly as a **synthetic exploratory evaluation** (`syntheticExploratoryEvaluation: true`, `resultClassification: "fresh_synthetic_rubric_derived"`), NOT professor-verified ground truth.
 - **Primary live command (`95` inputs, max `170` SDK calls, auto-creates unique non-overwriting `results/fresh-full-<timestamp>-<uuid>/` + records ledger guard):**
   ```powershell
   .\node_modules\.bin\tsx.cmd src\fresh-eval.ts --live --slice full --budget 170

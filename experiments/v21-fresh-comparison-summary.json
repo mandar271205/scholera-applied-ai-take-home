@@ -702,7 +702,7 @@
     },
     "resultClassification": {
       "runId": "fresh-v2.1-clean-only-2026-12-04T19-31-58-500Z-7f08510e",
-      "outputDir": "C:\\Users\\sawan\\OneDrive\\Desktop\\scholera-applied-ai-take-home\\scholera-applied-ai-take-home\\results\\fresh-v2.1-clean-only-2026-12-04T19-31-58-500Z-7f08510e",
+      "outputDir": "results/fresh-v2.1-clean-only-2026-12-04T19-31-58-500Z-7f08510e",
       "classification": "fresh_synthetic_rubric_derived",
       "syntheticExploratoryEvaluation": true,
       "isLiveEvaluation": true,

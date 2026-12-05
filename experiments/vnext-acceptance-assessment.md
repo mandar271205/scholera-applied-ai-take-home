@@ -1,6 +1,6 @@
 # VNext Fresh Validation Acceptance-Gate Assessment (`95` Inputs)
 
-**Evaluation Classification:** **Synthetic Exploratory Evaluation** (`resultClassification: "fresh_synthetic_rubric_derived"`, `humanVerified: false`, `reviewStatus: "pending"`). Frozen criteria from [fresh-validation-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/fresh-validation-protocol.md) were applied **without relaxation**. Default production grader `gradeAnswer` remains frozen at `v2.1`.
+**Evaluation Classification:** **Synthetic Exploratory Evaluation** (`resultClassification: "fresh_synthetic_rubric_derived"`, `humanVerified: false`, `reviewStatus: "pending"`). Frozen criteria from [fresh-validation-protocol.md](../experiments/fresh-validation-protocol.md) were applied **without relaxation**. Default production grader `gradeAnswer` remains frozen at `v2.1`.
 
 ## 1. Predeclared Gate Outcomes by Dimension
 
@@ -49,4 +49,4 @@
 - **Clear Next Engineering Targets (Authorized Future Phases Only):**
   1. Address `Band 2 -> 3` consistency (`provisionalAssessment` lists `missingCriteria` yet outputs `3`) and `Band 3 -> 4` boundary stringency (comparing accessible alternative Gemini models cleanly under S5 before changing prompts).
   2. Mitigate pure technical keyword-glossary inflation (`fva-024`, `fva-029` jumping `1 -> 3` unflagged) via causal explanation checks rather than keyword matching.
-  3. Obtain independent human adjudication against [REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/fresh-validation/REVIEW.md) to convert synthetic exploratory outcomes into verified human ground truth.
+  3. Obtain independent human adjudication against [REVIEW.md](../benchmarks/fresh-validation/REVIEW.md) to convert synthetic exploratory outcomes into verified human ground truth.

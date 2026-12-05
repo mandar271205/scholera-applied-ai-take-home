@@ -5,7 +5,7 @@
 Work was recovered cleanly from commit `e5761e3`:
 - **Codex (`full` arm):** Executed `12` primary invocations (`15` SDK HTTP calls including `3` recovered retries) in `results/p4/2026-12-04T13-44-36-242Z-b49f9c94-fe8c-4d96-9254-80f0748a9ed6`.
 - **Antigravity recovery (`summary`, `synthetic`, `development`):** Executed `54` primary invocations (`12 + 12 + 30`) and `73` total HTTP SDK calls (`18` `summary`, `20` `synthetic` including `6` verifier passes, `35` `development`).
-- **Combined P4 totals:** **66 primary invocations** (strictly within the `66` cap) and **88 total SDK HTTP calls** (`82` primary + `6` verifier, within the `198` primary / `54` verifier ceiling). All runs executed sequentially on `google:gemini-3.5-flash-lite` with `4500 ms` start pacing and verified pricing from [pricing.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/pricing.json) (`$0.30/1M` in, `$2.50/1M` out, `$0.03/1M` cached).
+- **Combined P4 totals:** **66 primary invocations** (strictly within the `66` cap) and **88 total SDK HTTP calls** (`82` primary + `6` verifier, within the `198` primary / `54` verifier ceiling). All runs executed sequentially on `google:gemini-3.5-flash-lite` with `4500 ms` start pacing and verified pricing from [pricing.json](../experiments/pricing.json) (`$0.30/1M` in, `$2.50/1M` out, `$0.03/1M` cached).
 
 ## 2. Reliability Across All P4 Arms (`CANDIDATE_V4_POLICY`)
 

@@ -1512,7 +1512,7 @@
     },
     "resultClassification": {
       "runId": "fresh-vnext-full-2026-12-04T18-59-02-575Z-4921a2b0",
-      "outputDir": "C:\\Users\\sawan\\OneDrive\\Desktop\\scholera-applied-ai-take-home\\scholera-applied-ai-take-home\\results\\fresh-vnext-full-2026-12-04T18-59-02-575Z-4921a2b0",
+      "outputDir": "results/fresh-vnext-full-2026-12-04T18-59-02-575Z-4921a2b0",
       "classification": "fresh_synthetic_rubric_derived",
       "syntheticExploratoryEvaluation": true,
       "isLiveEvaluation": true,

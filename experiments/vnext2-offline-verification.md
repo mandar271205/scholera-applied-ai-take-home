@@ -2,7 +2,7 @@
 
 **Runtime Verified:** `Node v26.14.0`, `npm 11.21.3`  
 **Verification Date:** `2026-12-05`  
-**Live API Calls Used During S7A:** `0` (all grading calls in [tests/vnext2.test.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/tests/vnext2.test.ts) use deterministic mocked HTTP fetch transports and fake clocks; zero real accuracy claims are made from offline tests).
+**Live API Calls Used During S7A:** `0` (all grading calls in [tests/vnext2.test.ts](../tests/vnext2.test.ts) use deterministic mocked HTTP fetch transports and fake clocks; zero real accuracy claims are made from offline tests).
 
 ---
 
@@ -12,7 +12,7 @@
 - `npm run typecheck` (`tsc --noEmit`): **0 errors**.
 - `git diff --check`: **clean**.
 
-## 2. Offline Regression Matrix Covered ([tests/vnext2.test.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/tests/vnext2.test.ts))
+## 2. Offline Regression Matrix Covered ([tests/vnext2.test.ts](../tests/vnext2.test.ts))
 
 1. **Complete custom rubric field propagation & malformed rejection:** Verified `bands`, `[C1..Ck]` `mandatoryCriteria`, `acceptableAlternatives`, `partialCreditDistinctions`, `commonMisconceptions`, `misconceptionCaps`, and `gradingGuidance` all appear inside serialized primary and independent verifier HTTP request bodies (`expectedScore`/`domain` stripped); malformed `misconceptionCaps` fail closed to `summary`.
 2. **Original Q1–Q3 rubric compatibility:** All starter questions continue resolving to `source: "official"` (`matched_question_text`).

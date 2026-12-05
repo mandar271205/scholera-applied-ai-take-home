@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Corpus Composition & Fingerprints ([benchmarks/vnext2-validation/](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/vnext2-validation/))
+## 1. Corpus Composition & Fingerprints ([benchmarks/vnext2-validation/](../benchmarks/vnext2-validation/))
 
 - **Disjointness:** Verified zero overlap with starter `data/` (`Q1–Q3`, `60` student answers) and observed S3/S4B `benchmarks/fresh-validation/` (`12` questions, `95` inputs).
 - **Total Inputs:** `40`
@@ -54,5 +54,5 @@ Both arms execute under identical model (`google:gemini-3.5-flash-lite`), `4,500
 
 ## 4. Sampling Uncertainty & Small-Corpus Limitations
 
-With `N = 24` clean answers (`12` per model question across `6` domains, synthetic rubric references), a single 1-mark mismatch shifts overall exact agreement by `4.17` percentage points (`+- 1 / 24`). Therefore, `>= 85%` exact agreement leaves narrow discrete tolerance (`0..3` mismatches out of `24`), and positive or negative shifts must be interpreted alongside paired McNemar agreement, per-band (`2 -> 3`, `3 -> 4`) calibration, and future independent professor adjudication in [benchmarks/vnext2-validation/REVIEW.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/benchmarks/vnext2-validation/REVIEW.md).
+With `N = 24` clean answers (`12` per model question across `6` domains, synthetic rubric references), a single 1-mark mismatch shifts overall exact agreement by `4.17` percentage points (`+- 1 / 24`). Therefore, `>= 85%` exact agreement leaves narrow discrete tolerance (`0..3` mismatches out of `24`), and positive or negative shifts must be interpreted alongside paired McNemar agreement, per-band (`2 -> 3`, `3 -> 4`) calibration, and future independent professor adjudication in [benchmarks/vnext2-validation/REVIEW.md](../benchmarks/vnext2-validation/REVIEW.md).
 

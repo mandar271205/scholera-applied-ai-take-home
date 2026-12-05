@@ -4,9 +4,9 @@
 
 - **Base frozen code commit:** `e2309a8` (Node.js `v26.14.0`, npm `11.21.3`).
 - **Model:** `google:gemini-3.5-flash-lite` (explicitly passed via `--model google:gemini-3.5-flash-lite` for both arms; original starter `gemini-2.5-flash-lite` unavailable per Phase 0 provider notice).
-- **Pricing:** [pricing.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/pricing.json) (`$0.30/1M` input, `$2.50/1M` output including thinking tokens, `$0.03/1M` cached input; date `2026-12-03`).
+- **Pricing:** [pricing.json](../experiments/pricing.json) (`$0.30/1M` input, `$2.50/1M` output including thinking tokens, `$0.03/1M` cached input; date `2026-12-03`).
 - **Dataset fingerprint:** `f05a4fac7d7e07e96fd2fe090f6ed481e75f79123ba9d3637ec26a01d6498702`.
-- **Frozen split:** [split.json](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/split.json) (`splitFingerprint: 4213e1f7a579fe38ef33ae6f0d485019a14530261780977a3ecbf41b24240bb8`, seed `42`, `grouped-score-dp-v1`), selecting the exact same 30 frozen `holdoutIds` (`q1`: 10, `q2`: 10, `q3`: 10) for both arms. No prior holdout runs exist under `results/`.
+- **Frozen split:** [split.json](../experiments/split.json) (`splitFingerprint: 4213e1f7a579fe38ef33ae6f0d485019a14530261780977a3ecbf41b24240bb8`, seed `42`, `grouped-score-dp-v1`), selecting the exact same 30 frozen `holdoutIds` (`q1`: 10, `q2`: 10, `q3`: 10) for both arms. No prior holdout runs exist under `results/`.
 
 ### Verified Runtime Source Hashes (at `e2309a8`)
 - `src/baseline.ts`: `7a4b916a4485555d6125a90f6ed481e75f79123ba9d3637ec26a01d6498702`
@@ -29,8 +29,8 @@
      - SDK sampling, token-limit, and thinking settings left at provider defaults (`temperature`, `maxOutputTokens`, and `providerOptions` omitted).
      - `CANDIDATE_V2_POLICY`: `maxAttempts: 2`, `attemptTimeoutMs: 20_000`, `totalDeadlineMs: 45_000`, `defaultRetryDelayMs: 500`, `rateLimitBackoffMinMs: 2_000`, `rateLimitBackoffMaxMs: 5_000`, `minRetryBudgetMs: 1_000`, `sdkMaxRetries: 0`. Experimental V4 selective verification (`gradeAnswerV4`) is **disabled** (`gradeAnswerWithProfile` routes `'v2.1'` directly to `gradeAnswerWithPolicy`).
    - **Verified shared P3/P4 fixes affecting `v2.1` execution:**
-     - [grader.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/grader.ts) checks `attempt < policy.maxAttempts` before sleeping/retrying on caught errors, preventing a phantom backoff sleep after attempt 2 and surfacing the real HTTP/timeout error instead of masking it as `"Candidate grading attempt budget exhausted"`.
-     - [candidate-reliability.ts](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/src/candidate-reliability.ts) `selectRetryBackoff` accepts an optional `attempt` parameter that only activates exponential scaling when `policy.exponentialBackoff` is true (`CANDIDATE_V2_POLICY` leaves `exponentialBackoff` unset, keeping 500 ms fixed default server backoff).
+     - [grader.ts](../src/grader.ts) checks `attempt < policy.maxAttempts` before sleeping/retrying on caught errors, preventing a phantom backoff sleep after attempt 2 and surfacing the real HTTP/timeout error instead of masking it as `"Candidate grading attempt budget exhausted"`.
+     - [candidate-reliability.ts](../src/candidate-reliability.ts) `selectRetryBackoff` accepts an optional `attempt` parameter that only activates exponential scaling when `policy.exponentialBackoff` is true (`CANDIDATE_V2_POLICY` leaves `exponentialBackoff` unset, keeping 500 ms fixed default server backoff).
 
 ## 3. Pacing, Diagnostics, Budget, and Completeness Rules
 

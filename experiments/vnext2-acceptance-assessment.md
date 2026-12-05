@@ -1,6 +1,6 @@
 # S7B — Frozen `VNext` vs `VNext.2` Acceptance-Gate Assessment
 
-**Provenance:** `fresh_synthetic_rubric_derived` (`humanVerified: false`, `reviewStatus: "pending"`). Frozen criteria from [vnext2-validation-protocol.md](file:///c:/Users/sawan/OneDrive/Desktop/scholera-applied-ai-take-home/scholera-applied-ai-take-home/experiments/vnext2-validation-protocol.md) are applied strictly without post-hoc relaxation.
+**Provenance:** `fresh_synthetic_rubric_derived` (`humanVerified: false`, `reviewStatus: "pending"`). Frozen criteria from [vnext2-validation-protocol.md](../experiments/vnext2-validation-protocol.md) are applied strictly without post-hoc relaxation.
 
 | Acceptance Gate | Frozen Target | Frozen `VNext` (`3.5-lite`) | `VNext.2` (`3.5-lite`, Halted on Quota) |
 |---|---|---|---|
