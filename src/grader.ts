@@ -304,7 +304,7 @@ export async function gradeAnswerWithProfile(
   if (resolveCandidateProfile(profileName).name === 'v4') {
     const { gradeAnswerV4 } = await import('./selective-verification');
     const { V4_VERIFICATION_ENABLED } = await import('./v4-config');
-    return gradeAnswerV4(question, answer, {verification:V4_VERIFICATION_ENABLED});
+    return gradeAnswerV4(question, answer, { verification: V4_VERIFICATION_ENABLED });
   }
   return gradeAnswerWithPolicy(
     question,

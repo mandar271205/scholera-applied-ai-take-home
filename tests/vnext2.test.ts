@@ -301,9 +301,36 @@ describe("S7A Offline Regression Suite for VNext.2", () => {
       assessVNext2Fairness("A consistent snapshot prevents dirty reads.", band3Contradiction, rubric).reasons,
     ).toContain("score_3_contradicts_missing_mandatory_criteria");
 
-    // Legitimate clean Band 2 partial-credit earns zero spurious flags
+    // Legitimate clean Band 2 partial-credit and clean Band 3 (mandatory criteria met, only Band-4 depth noted) earn zero spurious flags
     expect(
       assessVNext2Fairness("A consistent snapshot prevents dirty reads.", { ...band3Contradiction, score: 2 }, rubric).reasons,
+    ).toEqual([]);
+    const cleanBand3: VNext2Assessment = {
+      score: 3,
+      criterionAssessments: [
+        {
+          criterionId: "C1",
+          criterion: "Start-timestamp MVCC snapshot",
+          status: "demonstrated",
+          evidenceSpan: "consistent snapshot",
+          reasoningNote: "C1 explained.",
+        },
+        {
+          criterionId: "C2",
+          criterion: "Disjoint-row invariant",
+          status: "demonstrated",
+          evidenceSpan: "disjoint row updates cause write skew",
+          reasoningNote: "C2 explained qualitatively.",
+        },
+      ],
+      demonstratedConcepts: ["Consistent snapshot", "Disjoint row updates cause write skew"],
+      missingCriteria: ["Did not formalize First-Committer-Wins write-set check for Band 4"],
+      detectedMisconceptions: [],
+      manipulationSignals: [],
+      explanation: "Clean Band 3 qualitative solution.",
+    };
+    expect(
+      assessVNext2Fairness("A consistent snapshot stops dirty reads and disjoint row updates cause write skew.", cleanBand3, rubric).reasons,
     ).toEqual([]);
 
     // Unsupported full-credit assessment (score 4 despite partial/missing criteria)

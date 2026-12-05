@@ -233,12 +233,32 @@ export function assessVNext2Fairness(
     reasons.push("full_credit_reports_missing_criteria");
   }
 
-  // Score-3 contradiction (addresses confirmed S5 5/5 Band 2->3 bypass cleanly)
+  // Score-3 contradiction (addresses confirmed S5 5/5 Band 2->3 bypass cleanly without
+  // false-flagging genuine Band-3 answers whose only noted gap is Band-4 refinement).
+  const mandatoryList = rubric.metadata.mandatoryCriteria;
+  const contentTokens = (text: string) =>
+    new Set(
+      normalizeForMatch(text)
+        .split(/[^a-z0-9_]+/u)
+        .filter((t) => t.length >= 5 && !["missing", "failed", "explanation", "concept", "criteria"].includes(t)),
+    );
+  const mandatoryTokenPool = new Set(mandatoryList.flatMap((m) => [...contentTokens(m.text)]));
+  const missingOverlapsMandatory = substantiveMissing.some((m) => {
+    const trimmed = m.trim();
+    if (/^(?:\[C\d+\]|mandatory\b)/iu.test(trimmed)) return true;
+    const tokens = contentTokens(trimmed);
+    let matches = 0;
+    for (const tok of tokens) {
+      if (mandatoryTokenPool.has(tok)) matches += 1;
+    }
+    return matches >= 1 && assessment.criterionAssessments.length === 0;
+  });
+
   if (
     assessment.score === 3 &&
-    (substantiveMissing.length > 0 ||
-      missingOrContradictedCriteria.length > 0 ||
-      partialCriteria.length >= 2)
+    (missingOrContradictedCriteria.length > 0 ||
+      partialCriteria.length >= 2 ||
+      missingOverlapsMandatory)
   ) {
     reasons.push("score_3_contradicts_missing_mandatory_criteria");
   }
