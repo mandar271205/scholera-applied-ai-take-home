@@ -73,13 +73,13 @@ export function renderLiveGradingStudio(ctx) {
   const isSimple = viewMode === "simple";
 
   const credsWarning = health && !health.credentialsConfigured
-    ? `<div class="banner banner-warning"><strong>Gemini API key not configured locally (.env).</strong> Live API grading calls will return a safe <code>missing_credentials</code> error with zero fabricated scores. You can still test the <strong>Offline Simulated Outage Demos</strong> and <strong>Professor Review Studio</strong> cleanly without an API key.</div>`
+    ? `<div class="banner banner-warning"><strong>Offline Demo Mode (.env key unset):</strong> Live grading calls safely return <code>missing_credentials</code> with no fabricated score 0. Offline fault demos and Professor Review remain active.</div>`
     : "";
 
   const budgetInfo = health
-    ? `<span class="badge">Session Live Calls: ${health.sessionSdkCallsSpent} / ${health.maxSessionSdkCalls}</span>
-       <span class="badge badge-accent">Studio Default: VNext (${escapeHtml(health.model)})</span>
-       ${isSimple ? "" : `<span class="badge">CLI Default: V2.1 (preserved)</span>`}`
+    ? `<span class="badge">Live Calls: ${health.sessionSdkCallsSpent} / ${health.maxSessionSdkCalls}</span>
+       <span class="badge badge-accent">Default: VNext</span>
+       ${isSimple ? "" : `<span class="badge">Model: ${escapeHtml(health.model)}</span><span class="badge">CLI Default: V2.1</span>`}`
     : "";
 
   const customFieldsHtml = isCustom
@@ -105,10 +105,10 @@ export function renderLiveGradingStudio(ctx) {
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Live Grading Workspace</h2>
+          <h2 class="card-title">Live Grading Studio</h2>
           <p class="card-desc">
             ${isSimple
-      ? "Pick a course question or write your own, paste a student response, and request an AI draft assessment. Nothing runs automatically when you browse."
+      ? "Choose a question, paste an answer, and run or compare AI grading. Nothing runs until you click."
       : "Connected directly to GradingJobRunner (VNext), frozen gradeAnswerWithPolicy (V2.1), and starter src/baseline.ts (V0). Zero duplicate frontend engines."}
           </p>
         </div>
@@ -174,10 +174,12 @@ export function renderLiveGradingStudio(ctx) {
 
         <div>
           <div style="font-size:0.82rem; font-weight:600; color:var(--text-muted); margin-bottom:6px;">
-            ${isCustom ? "Trusted Custom Question Rubric" : `Active Question & Trusted Rubric (${escapeHtml(selectedQ?.id ?? "")})`}
+            ${isCustom ? "Trusted Custom Question Rubric" : `Active Question (${escapeHtml(selectedQ?.id ?? "")})`}
           </div>
           ${isCustom ? "" : `<p style="margin:0 0 10px; font-weight:600;">${escapeHtml(selectedQ?.text ?? "")}</p>`}
-          ${renderRubricPreview(isCustom ? null : selectedQ, isCustom ? studioState.customQuestion : null)}
+          ${isSimple && !isCustom
+      ? `<details class="tech-details"><summary>Inspect Trusted 0–4 Rubric (${escapeHtml(selectedQ?.id ?? "")})</summary><div class="tech-details-body">${renderRubricPreview(selectedQ, null)}</div></details>`
+      : renderRubricPreview(isCustom ? null : selectedQ, isCustom ? studioState.customQuestion : null)}
         </div>
       </div>
     </section>
@@ -209,13 +211,16 @@ function renderSingleResultCard(title, res, isSimple) {
         <div class="card-header">
           <div>
             <h3 class="card-title">${escapeHtml(title)}</h3>
-            <p class="card-desc">Model: ${escapeHtml(res.model)} • Prompt uses rubricSummary only</p>
+            <p class="card-desc">rubricSummary prompt only</p>
           </div>
           <span class="badge ${res.score === null ? "badge-danger" : "badge-accent"}">Score: ${res.score === null ? "null (failed)" : `${res.score} / 4`}</span>
         </div>
-        <div style="font-size:0.82rem; font-weight:600; color:var(--text-muted); margin-bottom:6px;">Raw V0 Model Output (No structured fields or review routing in V0)</div>
-        <div class="quote-box">${escapeHtml(res.raw ?? "")}</div>
-        ${isSimple ? "" : `<p class="meta-line" style="margin-top:10px;">Requests: ${res.telemetry.sdkCalls} | Latency: ${res.telemetry.latencyMs}ms | Tokens: ${res.telemetry.inputTokens ?? "n/a"} in / ${res.telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(res.telemetry)}</p>`}
+        ${isSimple
+      ? `<p class="meta-line" style="margin:0;">Produces score + raw text only (no structured criteria or human review gate).</p>
+         <details class="tech-details"><summary>Raw V0 Output &amp; Diagnostics</summary><div class="tech-details-body"><div class="quote-box">${escapeHtml(res.raw ?? "")}</div><p class="meta-line" style="margin-top:8px;">Model: ${escapeHtml(res.model)} | Requests: ${res.telemetry.sdkCalls} | Latency: ${res.telemetry.latencyMs}ms | ${renderUsdDisplay(res.telemetry)}</p></div></details>`
+      : `<div style="font-size:0.82rem; font-weight:600; color:var(--text-muted); margin-bottom:6px;">Raw V0 Model Output (No structured fields or review routing in V0)</div>
+         <div class="quote-box">${escapeHtml(res.raw ?? "")}</div>
+         <p class="meta-line" style="margin-top:10px;">Model: ${escapeHtml(res.model)} | Requests: ${res.telemetry.sdkCalls} | Latency: ${res.telemetry.latencyMs}ms | Tokens: ${res.telemetry.inputTokens ?? "n/a"} in / ${res.telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(res.telemetry)}</p>`}
       </div>
     `;
   }
@@ -228,12 +233,14 @@ function renderSingleResultCard(title, res, isSimple) {
         <div class="card-header">
           <div>
             <h3 class="card-title">${escapeHtml(title)}</h3>
-            <p class="card-desc">Model: ${escapeHtml(res.model)} • Rubric: ${escapeHtml(res.rubric?.source ?? "unknown")} (${escapeHtml(res.rubric?.reason ?? "")})</p>
+            <p class="card-desc">Rubric: ${escapeHtml(res.rubric?.source ?? "unknown")}</p>
           </div>
           <span class="badge ${res.score === null ? "badge-danger" : "badge-success"}">V2.1 Score: ${res.score === null ? "null (failed)" : `${res.score} / 4`}</span>
         </div>
-        ${a ? renderAssessmentBody(a) : `<div class="quote-box">${escapeHtml(res.raw ?? "")}</div>`}
-        ${isSimple ? "" : `<p class="meta-line" style="margin-top:10px;">Requests: ${res.telemetry.sdkCalls} (retries: ${res.telemetry.applicationRetries ?? 0}) | Latency: ${res.telemetry.latencyMs}ms | Tokens: ${res.telemetry.inputTokens ?? "n/a"} in / ${res.telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(res.telemetry)}</p>`}
+        ${a ? renderAssessmentBody(a, isSimple) : `<div class="quote-box">${escapeHtml(res.raw ?? "")}</div>`}
+        ${isSimple
+      ? `<details class="tech-details"><summary>Explanation, Raw Output &amp; Telemetry</summary><div class="tech-details-body">${a?.explanation ? `<p style="margin:0 0 8px; font-size:0.86rem;"><strong>Evidence Explanation:</strong> ${escapeHtml(a.explanation)}</p>` : ""}<div class="quote-box">${escapeHtml(res.raw ?? "")}</div><p class="meta-line" style="margin-top:8px;">Model: ${escapeHtml(res.model)} | Requests: ${res.telemetry.sdkCalls} (retries: ${res.telemetry.applicationRetries ?? 0}) | Latency: ${res.telemetry.latencyMs}ms | ${renderUsdDisplay(res.telemetry)}</p></div></details>`
+      : `<p class="meta-line" style="margin-top:10px;">Model: ${escapeHtml(res.model)} | Requests: ${res.telemetry.sdkCalls} (retries: ${res.telemetry.applicationRetries ?? 0}) | Latency: ${res.telemetry.latencyMs}ms | Tokens: ${res.telemetry.inputTokens ?? "n/a"} in / ${res.telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(res.telemetry)}</p>`}
       </div>
     `;
   }
@@ -241,7 +248,7 @@ function renderSingleResultCard(title, res, isSimple) {
   return "";
 }
 
-function renderAssessmentBody(a) {
+function renderAssessmentBody(a, isSimple = false) {
   return `
     <div class="grid-2" style="margin-top:10px;">
       <div>
@@ -257,7 +264,7 @@ function renderAssessmentBody(a) {
         </ul>
       </div>
     </div>
-    <p style="margin:10px 0 0; font-size:0.88rem;"><strong>Evidence Explanation:</strong> ${escapeHtml(a.explanation ?? "")}</p>
+    ${isSimple ? "" : `<p style="margin:10px 0 0; font-size:0.88rem;"><strong>Evidence Explanation:</strong> ${escapeHtml(a.explanation ?? "")}</p>`}
   `;
 }
 
@@ -328,15 +335,20 @@ function renderVNextJobCard(envelope, isSimple) {
 
       ${job.lastError ? `<div class="banner banner-danger" style="margin-bottom:12px;"><strong>Provider / Job Error:</strong> ${escapeHtml(job.lastError.category)} ${job.lastError.httpStatus ? `(HTTP ${job.lastError.httpStatus})` : ""} — provisional mark never defaulted to 0.</div>` : ""}
 
-      ${job.provisionalAssessment ? renderAssessmentBody(job.provisionalAssessment) : ""}
-      ${renderVNext2CriterionDetails(job.vnext2Assessment, job.evidenceCheck)}
+      ${job.provisionalAssessment ? renderAssessmentBody(job.provisionalAssessment, isSimple) : ""}
+      ${isSimple ? "" : renderVNext2CriterionDetails(job.vnext2Assessment, job.evidenceCheck)}
 
-      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; font-size:0.84rem;">
-        <div><strong>Review Status:</strong> ${job.reviewRecommended ? `Flagged for human check (${escapeHtml(job.reviewReasons.join(", "))})` : "Routine provisional draft (still requires explicit professor sign-off before final grade posting)"}</div>
-        <div><strong>Independent Verifier:</strong> ${escapeHtml(job.verifierStatus)}${job.verifierScore !== null ? ` (verifier score: ${job.verifierScore}/4)` : ""}</div>
+      <div style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); display:flex; flex-direction:column; gap:6px; font-size:0.84rem;">
+        <div><strong>Review Status:</strong> ${job.reviewRecommended ? `Flagged (${escapeHtml(job.reviewReasons.join(", "))})` : "Provisional draft (requires local professor sign-off)"}</div>
         ${isSimple
-      ? ""
-      : `<div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Persist: ${telemetry.persistenceMs ?? 0}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
+      ? `<details class="tech-details"><summary>Explanation, Verifier &amp; Extended Diagnostics</summary><div class="tech-details-body">
+          ${job.provisionalAssessment?.explanation ? `<p style="margin:0 0 8px; font-size:0.86rem;"><strong>Evidence Explanation:</strong> ${escapeHtml(job.provisionalAssessment.explanation)}</p>` : ""}
+          ${renderVNext2CriterionDetails(job.vnext2Assessment, job.evidenceCheck)}
+          <div style="font-size:0.83rem; margin-top:8px;"><strong>Independent Verifier:</strong> ${escapeHtml(job.verifierStatus)}${job.verifierScore !== null ? ` (verifier score: ${job.verifierScore}/4)` : ""}</div>
+          <div class="meta-line" style="margin-top:6px;">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Total: ${telemetry.totalElapsedMs}ms | ${renderUsdDisplay(job.attemptUsage)}</div>
+        </div></details>`
+      : `<div><strong>Independent Verifier:</strong> ${escapeHtml(job.verifierStatus)}${job.verifierScore !== null ? ` (verifier score: ${job.verifierScore}/4)` : ""}</div>
+         <div class="meta-line">Job ID: <code>${escapeHtml(job.jobId)}</code> | Requests: ${telemetry.requestCount}/${job.maxTotalRequests} | Primary Retries: ${telemetry.primaryRetries} | Deferred Waves: ${telemetry.deferredWaves} | Verifier Calls: ${telemetry.verifierCalls} | Active: ${telemetry.activeGradingMs}ms | Cooldown: ${telemetry.retryCooldownMs}ms | Persist: ${telemetry.persistenceMs ?? 0}ms | Total: ${telemetry.totalElapsedMs}ms | Tokens: ${telemetry.inputTokens ?? "n/a"} in / ${telemetry.outputTokens ?? "n/a"} out | ${renderUsdDisplay(job.attemptUsage)}</div>`}
       </div>
 
       ${(job.state === "awaiting_review" || job.state === "failed")
@@ -401,17 +413,36 @@ export function renderProfessorReviewStudio(ctx) {
       .join("")
     : `<div class="empty-box">No pending submissions in the local queue yet. Run a VNext grading job or Offline Simulated Demo in Live Grading Studio first, or click below to seed a local offline demo case.</div>`;
 
-  let detailHtml = `<div class="empty-box">Select a submission from the queue to inspect the student's answer, full rubric, immutable AI assessment, and submit a professor approval or correction.</div>`;
+  let detailHtml = `<div class="empty-box">Select a submission to inspect the student answer, provisional AI draft, and submit a local professor approval or correction.</div>`;
   if (selected) {
     const canApproveOrCorrect = selected.state === "awaiting_review";
     const canManual = selected.state === "failed";
     const defaultScore = selected.provisionalScore ?? 2;
+    const rubricAndDetailsHtml = `
+      <div class="field"><label>Question</label><div style="font-weight:600;">${escapeHtml(selected.question.text)}</div></div>
+      <div class="field"><label>Resolved Rubric (${escapeHtml(selected.rubric.source)} / ${escapeHtml(selected.rubric.reason)})</label><div class="quote-box">${escapeHtml(selected.rubric.text)}</div></div>
+      ${selected.provisionalAssessment?.explanation ? `<div class="field"><label>AI Evidence Explanation</label><p style="margin:0; font-size:0.86rem;">${escapeHtml(selected.provisionalAssessment.explanation)}</p></div>` : ""}
+      ${renderVNext2CriterionDetails(selected.vnext2Assessment, selected.evidenceCheck)}
+      <div style="font-size:0.84rem; margin-top:8px;">
+        <strong>Job ID:</strong> <code>${escapeHtml(selected.jobId)}</code> • <strong>Profile:</strong> <code>${escapeHtml(selected.profile ?? "vnext")}</code> • <strong>Verifier:</strong> ${escapeHtml(selected.verifierStatus)}${selected.verifierScore !== null ? ` (${selected.verifierScore}/4)` : ""}
+      </div>
+      <div class="meta-line" style="margin-top:6px;">Requests: ${selected.telemetry.requestCount} | Retries: ${selected.telemetry.primaryRetries} | Deferred Waves: ${selected.telemetry.deferredWaves} | Active: ${selected.telemetry.activeGradingMs}ms | Cooldown: ${selected.telemetry.retryCooldownMs}ms</div>
+    `;
+    const auditHistoryHtml = selected.reviewHistory.length
+      ? `<div class="table-wrap"><table><thead><tr><th>Action</th><th>Reviewer</th><th>Prev</th><th>Approved</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${selected.reviewHistory
+        .map(
+          (h) =>
+            `<tr><td>${escapeHtml(h.action)}</td><td>${escapeHtml(h.reviewerId)}</td><td>${h.previousScore === null ? "null" : h.previousScore}</td><td><strong>${h.approvedScore}</strong></td><td>${escapeHtml(h.reason ?? "—")}</td><td>${escapeHtml(h.timestamp)}</td></tr>`,
+        )
+        .join("")}</tbody></table></div>`
+      : `<p class="meta-line" style="margin:0;">No human decision recorded yet.</p>`;
+
     detailHtml = `
       <div class="card">
         <div class="card-header">
           <div>
             <h3 class="card-title">Inspection: ${escapeHtml(selected.submissionId)}</h3>
-            <p class="card-desc">Job <code>${escapeHtml(selected.jobId)}</code> • State: <strong>${escapeHtml(selected.state)}</strong> • Auth: ${escapeHtml(selected.authMode)}</p>
+            <p class="card-desc">State: <strong>${escapeHtml(selected.state)}</strong>${selected.reviewReasons.length ? ` • Review Flags: ${escapeHtml(selected.reviewReasons.join(", "))}` : ""}</p>
           </div>
           <div class="btn-row">
             ${selectedOrigin === "simulated_fault_demo" ? `<span class="badge badge-warning">Offline Simulated Demo</span>` : `<span class="badge badge-accent">Live API Record</span>`}
@@ -420,27 +451,19 @@ export function renderProfessorReviewStudio(ctx) {
           </div>
         </div>
 
-        <div class="field"><label>Question</label><div style="font-weight:600;">${escapeHtml(selected.question.text)}</div></div>
         <div class="field"><label>Student Answer (Verbatim)</label><div class="quote-box">${escapeHtml(selected.answer)}</div></div>
-        <div class="field"><label>Resolved Rubric (${escapeHtml(selected.rubric.source)} / ${escapeHtml(selected.rubric.reason)})</label><div class="quote-box">${escapeHtml(selected.rubric.text)}</div></div>
 
         <div class="card" style="background:var(--surface-muted); margin-bottom:14px;">
-          <div style="font-weight:700; margin-bottom:6px;">Immutable Provisional AI Draft (Profile: ${escapeHtml(selected.profile ?? "vnext")})</div>
-          ${selected.provisionalAssessment ? renderAssessmentBody(selected.provisionalAssessment) : `<p style="margin:0;">No valid provisional AI score produced (${escapeHtml(selected.lastError?.category ?? "failed")}).</p>`}
-          ${renderVNext2CriterionDetails(selected.vnext2Assessment, selected.evidenceCheck)}
-          <div style="margin-top:10px; font-size:0.84rem;">
-            <strong>Review Flags:</strong> ${selected.reviewReasons.length ? escapeHtml(selected.reviewReasons.join(", ")) : "None"}<br/>
-            <strong>Verifier Status:</strong> ${escapeHtml(selected.verifierStatus)}${selected.verifierScore !== null ? ` (Score: ${selected.verifierScore}/4)` : ""}
-          </div>
-          ${isSimple ? "" : `<div class="meta-line" style="margin-top:8px;">Requests: ${selected.telemetry.requestCount} | Retries: ${selected.telemetry.primaryRetries} | Deferred Waves: ${selected.telemetry.deferredWaves} | Active: ${selected.telemetry.activeGradingMs}ms | Cooldown: ${selected.telemetry.retryCooldownMs}ms</div>`}
+          <div style="font-weight:700; margin-bottom:4px;">Provisional AI Draft (${escapeHtml(selected.profile ?? "vnext")})</div>
+          ${selected.provisionalAssessment ? renderAssessmentBody(selected.provisionalAssessment, isSimple) : `<p style="margin:0;">No valid provisional AI score produced (${escapeHtml(selected.lastError?.category ?? "failed")}).</p>`}
         </div>
 
         ${(canApproveOrCorrect || canManual)
         ? `
-          <div class="card" style="border-color:var(--border-strong);">
-            <div style="font-weight:700; margin-bottom:10px;">Explicit Professor Action Required</div>
+          <div class="card" style="border-color:var(--border-strong); margin-bottom:14px;">
+            <div style="font-weight:700; margin-bottom:10px;">Professor Action (Local Prototype Only — Does Not Publish Grades)</div>
             <div class="grid-2">
-              <div class="field"><label for="rev-actor">Local Reviewer Identifier (Audit Label)</label><input class="input" id="rev-actor" value="${escapeHtml(reviewState.reviewerId)}" /></div>
+              <div class="field"><label for="rev-actor">Local Reviewer Identifier</label><input class="input" id="rev-actor" value="${escapeHtml(reviewState.reviewerId)}" /></div>
               <div class="field">
                 <label for="rev-score">Final Score (0–4 Integer)</label>
                 <select id="rev-score">
@@ -456,55 +479,60 @@ export function renderProfessorReviewStudio(ctx) {
             </div>
             ${reviewState.actionError ? `<div class="banner banner-danger" style="margin-top:10px;">${escapeHtml(reviewState.actionError)}</div>` : ""}
           </div>`
-        : `<div class="banner banner-success">Finalized under decision <strong>${escapeHtml(selected.reviewDecision)}</strong> (Approved score: ${selected.approvedScore}/4). Original provisional score (${selected.provisionalScore ?? "null"}) remains preserved immutably.</div>`}
+        : `<div class="banner banner-success" style="margin-bottom:14px;">Finalized locally under <strong>${escapeHtml(selected.reviewDecision)}</strong> (Approved score: ${selected.approvedScore}/4). Provisional AI score (${selected.provisionalScore ?? "null"}) remains immutable.</div>`}
 
-        <div style="margin-top:16px;">
-          <div style="font-weight:700; font-size:0.88rem; margin-bottom:6px;">Audit Review History (${selected.reviewHistory.length})</div>
-          ${selected.reviewHistory.length
-        ? `<div class="table-wrap"><table><thead><tr><th>Action</th><th>Reviewer</th><th>Prev</th><th>Approved</th><th>Reason</th><th>Timestamp</th></tr></thead><tbody>${selected.reviewHistory
-          .map(
-            (h) =>
-              `<tr><td>${escapeHtml(h.action)}</td><td>${escapeHtml(h.reviewerId)}</td><td>${h.previousScore === null ? "null" : h.previousScore}</td><td><strong>${h.approvedScore}</strong></td><td>${escapeHtml(h.reason ?? "—")}</td><td>${escapeHtml(h.timestamp)}</td></tr>`,
-          )
-          .join("")}</tbody></table></div>`
-        : `<p class="meta-line">No human decision recorded yet.</p>`}
-        </div>
+        ${isSimple
+        ? `<details class="tech-details"><summary>Question, Full Rubric &amp; Technical Diagnostics</summary><div class="tech-details-body">${rubricAndDetailsHtml}</div></details>
+           <details class="tech-details"><summary>Audit Review History (${selected.reviewHistory.length})</summary><div class="tech-details-body">${auditHistoryHtml}</div></details>`
+        : `<details class="tech-details" open><summary>Question, Full Rubric &amp; Technical Diagnostics</summary><div class="tech-details-body">${rubricAndDetailsHtml}</div></details>
+           <div style="margin-top:14px;"><div style="font-weight:700; font-size:0.88rem; margin-bottom:6px;">Audit Review History (${selected.reviewHistory.length})</div>${auditHistoryHtml}</div>`}
       </div>
     `;
   }
 
+  const isEmptyQueue = pending.length === 0 && history.length === 0;
+
   return `
     <div class="banner banner-warning">
-      <strong>Local Prototype Workflow (${escapeHtml(reviewState.authMode ?? "local-prototype-unauthenticated")}):</strong>
-      Zero approvals are prepopulated and no AI grade becomes final until an instructor explicitly approves, corrects, or manually grades it here. This local reviewer label is NOT a production multi-tenant authentication system.
+      ${isSimple
+      ? `<strong>Local Prototype Sign-Off:</strong> No AI grade finalizes automatically, and approvals remain local here without publishing classroom grades.`
+      : `<strong>Local Prototype Workflow (${escapeHtml(reviewState.authMode ?? "local-prototype-unauthenticated")}):</strong> Zero approvals are prepopulated and no AI grade becomes final until an instructor explicitly approves, corrects, or manually grades it here. Local reviewer labels do not publish classroom grades or replace institutional authentication.`}
     </div>
 
-    <div class="grid-2" style="grid-template-columns: minmax(260px, 340px) minmax(0, 1fr);">
-      <div>
-        <div class="card">
-          <div class="card-header">
-            <h2 class="card-title">Pending Queue (${pending.length})</h2>
-            <button type="button" class="icon-btn" id="rev-refresh-btn">Refresh</button>
-          </div>
-          ${queueHtml}
-          <div class="btn-row" style="margin-top:12px;">
-            <button type="button" class="btn-outline" id="rev-seed-demo-btn" style="width:100%;">Load Local Offline Simulated Demo Item</button>
-          </div>
-        </div>
+    <div class="review-workspace ${isEmptyQueue ? "is-empty-queue" : ""}">
+      ${isEmptyQueue
+      ? `<div class="card compact-queue-bar">
+           <div><strong>Pending Queue (0)</strong> — <span class="meta-line">Run a VNext job in Live Grading Studio or load an offline demo item.</span></div>
+           <div class="btn-row">
+             <button type="button" class="icon-btn" id="rev-refresh-btn">Refresh</button>
+             <button type="button" class="btn-outline" id="rev-seed-demo-btn">Load Local Offline Simulated Demo Item</button>
+           </div>
+         </div>`
+      : `<div>
+           <div class="card">
+             <div class="card-header">
+               <h2 class="card-title">Pending Queue (${pending.length})</h2>
+               <button type="button" class="icon-btn" id="rev-refresh-btn">Refresh</button>
+             </div>
+             ${queueHtml}
+             <div class="btn-row" style="margin-top:12px;">
+               <button type="button" class="btn-outline" id="rev-seed-demo-btn" style="width:100%;">Load Local Offline Simulated Demo Item</button>
+             </div>
+           </div>
 
-        ${history.length
-      ? `<div class="card" style="margin-top:14px;">
-              <h3 class="card-title" style="margin-bottom:8px;">Reviewed / Closed (${history.length})</h3>
-              ${history
-        .slice(0, 8)
-        .map(
-          ({ job }) =>
-            `<button type="button" class="nav-item" data-select-review="${escapeHtml(job.jobId)}" style="justify-content:space-between; border:1px solid var(--border); margin-bottom:6px;"><span><strong>${escapeHtml(job.submissionId)}</strong><br/><span class="meta-line">${escapeHtml(job.reviewDecision)}</span></span><span class="badge badge-success">${job.approvedScore ?? "cancelled"}</span></button>`,
-        )
-        .join("")}
-            </div>`
-      : ""}
-      </div>
+           ${history.length
+        ? `<div class="card" style="margin-top:14px;">
+                 <h3 class="card-title" style="margin-bottom:8px;">Reviewed / Closed (${history.length})</h3>
+                 ${history
+          .slice(0, 8)
+          .map(
+            ({ job }) =>
+              `<button type="button" class="nav-item" data-select-review="${escapeHtml(job.jobId)}" style="justify-content:space-between; border:1px solid var(--border); margin-bottom:6px;"><span><strong>${escapeHtml(job.submissionId)}</strong><br/><span class="meta-line">${escapeHtml(job.reviewDecision)}</span></span><span class="badge badge-success">${job.approvedScore ?? "cancelled"}</span></button>`,
+          )
+          .join("")}
+               </div>`
+        : ""}
+         </div>`}
 
       <div>${detailHtml}</div>
     </div>

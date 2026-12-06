@@ -19,51 +19,51 @@ const DEMO_CHAPTERS = [
   {
     id: "ch1",
     slot: "0:00–0:30",
-    title: "Original Baseline, Cost & Latency",
-    simpleSummary: "Scholera's starter grader used a short TA prompt + regex digit extraction. It averaged ~$0.00022/grade on dev, but scored only 17/30 (56.67%) on dev and 14/30 (46.67%) on untouched holdout.",
-    techNotes: "src/baseline.ts: prompt sends question.rubricSummary only, parses first /\\d/, uses hidden AI SDK retries. Dev: 14,209ms mean latency, 3,506 in / 2,269 out tokens ($0.0067243). Holdout: 14/30 exact, MAE 0.7667, QWK 0.6404.",
+    title: "Where It Started (Baseline)",
+    simpleSummary: "Starter TA prompt (src/baseline.ts) + regex /\\d/ matched 17/30 (56.67%) dev and 14/30 (46.67%) holdout (~$0.000233/grade; 6,942 ms holdout mean).",
+    techNotes: "src/baseline.ts: sends question.rubricSummary only, parses first /\\d/, uses hidden AI SDK retries. Dev: 14,209 ms mean latency ($0.0067243). Holdout: 14/30 exact, MAE 0.7667 (n=30), QWK 0.6404.",
     targetSection: "evaluation",
     targetTab: "holdout",
   },
   {
     id: "ch2",
     slot: "0:30–2:00",
-    title: "Three Real Grading Failures & Their Causes",
-    simpleSummary: "Inspect concrete dev failures: a linked-list answer missing the random-access downside (a52) got 4 instead of 3; a five-word recursion answer (a16) got full credit (4 instead of 2); and a vague size answer (a09) lost rubric-defined partial credit (1 instead of 2).",
-    techNotes: "In Problem Investigation, inspect a52 (Q2 full-credit boundary omitted), a16 (Q3 lower-band overgrading), and a09 (Q2 partial-credit withholding). All answers come strictly from split.json developmentIds; holdout student text is never shown.",
+    title: "What Went Wrong (a52, a16, a09)",
+    simpleSummary: "Show a52 (3→4 omitted random-access downside), a16 (2→4 overcredited stack overflow), and a09 (2→1 withheld Band-2 credit); a08 stayed untouched.",
+    techNotes: "In Problem Investigation, inspect a52 (Q2 full-credit boundary omitted), a16 (Q3 lower-band overgrading), and a09 (Q2 partial-credit withholding). Strict dev split only; holdout answers never leave data/answers.jsonl.",
     targetSection: "problem",
   },
   {
     id: "ch3",
     slot: "2:00–3:00",
-    title: "Code Improvements & Untouched Holdout Results",
-    simpleSummary: "Grounding answers in full 0–4 rubrics, structured evidence lists, and retry rules pushed holdout exact accuracy on completed responses from 11/22 (50.0%) to 18/22 (81.82%), while exposing real 503 outage drops (8/30) and two 4->1 undergrades.",
-    techNotes: "V2.1 overall holdout: 18/30 (60.0%) vs Baseline 14/30 (46.67%) — exact two-sided McNemar p=0.3877 (not significant overall); conditional valid p=0.0391 on n=22. That gap directly motivated VNext's 3-wave GradingJobRunner & ProfessorReviewService.",
+    title: "Engineering Fixes & Holdout",
+    simpleSummary: "V2.1 full rubrics + JSON isolation reached 28/30 dev. Holdout overall 18/30 (60.00%) vs 14/30 (46.67%) was non-significant (p=0.3877); 8/30 failed 503, 2/22 dropped 4→1.",
+    techNotes: "V2.1 matched valid pairs rose 11/22 (50.0%) → 18/22 (81.82%, p=0.0391). Total holdout USD null across partial retries (matched n=15 cost 2.37x). Motivated async VNext + Professor Review.",
     targetSection: "overview",
   },
   {
     id: "ch4",
     slot: "3:00–3:45",
-    title: "Live Grading of a Newly Authored Answer",
-    simpleSummary: "Open Live Grading Studio, write or load a newly authored answer outside all benchmarks, click Compare V0 vs VNext (or Offline Simulated Demo if offline), and approve/correct it inside Professor Review Studio.",
-    techNotes: "Studio calls POST /api/compare or POST /api/jobs (real GradingJobRunner) only on explicit button click. Zero auto-calls occur on load; missing credentials/outages surface clean errors without defaulting to score 0.",
+    title: "Live Comparison & Review",
+    simpleSummary: "Open Live Grading Studio (q1, VNext), paste a newly authored answer missing collisions, click Compare V0 vs VNext (Live) (or Offline Wave-2 fallback), then approve in Professor Review.",
+    techNotes: "Studio calls POST /api/compare -> POST /api/jobs (GradingJobRunner) only on click. Missing credentials/outages surface safe errors without defaulting to 0; CLI gradeAnswer stays frozen at V2.1.",
     targetSection: "live-studio",
   },
   {
     id: "ch5",
     slot: "3:45–4:30",
-    title: "Genuine AI Coding Mistake, Detection & Fix",
-    simpleSummary: "In Candidate V2, the AI reliability update mistakenly treated HTTP 429 quota wording as permanent daily exhaustion—losing 5/30 grades (83.3% coverage). Subsequent calls succeeded seconds later, suggesting transient throttling rather than conclusively proving per-minute RPM exhaustion, leading to the V2.1 fix that restored 100% dev coverage.",
-    techNotes: "Inspect Engineering Lab -> Real Coding Mistakes: cm-v2-429 (classifyGoogle429Quota in src/candidate-reliability.ts, 3b132e9 -> 4d7d041), plus S5's open rubric-truncation discovery in src/rubric.ts#L84-L101.",
+    title: "Genuine AI Bug & Recovery Fix",
+    simpleSummary: "AI-written 429 check in V2 (3b132e9) dropped 5/30 dev items. Subsequent calls succeeded seconds later, suggesting transient throttling; 4d7d041 fixed it to 30/30 coverage.",
+    techNotes: "Run `git diff 3b132e9 4d7d041 -- src/candidate-reliability.ts` or inspect Engineering Lab -> Mistakes (cm-v2-429: classifyGoogle429Quota).",
     targetSection: "engineering-lab",
     targetTab: "mistakes",
   },
   {
     id: "ch6",
     slot: "4:30–5:00",
-    title: "Deployment Recommendation",
-    simpleSummary: "Do NOT turn on fully autonomous grading. Keep V2.1 frozen as the CLI default, and operate VNext (or experimental VNext.2 / VNext.3) strictly as a Professor-Assisted Drafting tool requiring explicit human approval and external faculty validation before any rollout.",
-    techNotes: "S4B/S5–S8.6 Acceptance: VNext completed 95/95 & 40/40; resumed VNext.2 S8.6B finished 23/24 valid (19/23=82.61% exact) with 12/12 (100%) live attack recall; VNext.2 outperformed VNext.3 on 20 new inputs (10/12 vs 9/12 exact) while S8.6C 3.6-flash completed 9 retest inputs across 11 SDK calls with 0 observed timeouts in 1,668–3,785 ms (below the 20s limit, so causal benefit of the 38s timeout was not established; 20 RPD limit).",
+    title: "Final Deployment Verdict",
+    simpleSummary: "Keep autonomous grading OFF. Keep CLI default frozen at V2.1, run VNext only for local professor-assisted drafting, expand quota, and run a ~200-answer faculty pilot.",
+    techNotes: "S4B VNext completed 95/95 primary; S8.6B VNext.2 flagged 12/12 attacks (3 flagged +1 inflations, 1/4 benign FP). No candidate cleared human-verified external validation.",
     targetSection: "decision",
   },
 ];
@@ -172,33 +172,39 @@ function renderOverview() {
   const holdoutKpis = `
     <div class="grid-4">
       <div class="kpi-card">
-        <div class="kpi-label">Baseline (V0) Holdout</div>
-        <div class="kpi-value">${hb.overall.exactAgreement.numerator}/${hb.overall.selected} (46.67%)</div>
-        <div class="kpi-sub">Original professor-scored unseen answers (30/30 completed)</div>
+        <div class="kpi-label">Baseline Holdout (V0)</div>
+        <div class="kpi-value">46.67%</div>
+        <div class="kpi-sub">14/30 exact match • 30/30 completed</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">Improved V2.1 Holdout</div>
-        <div class="kpi-value">${hc.overall.exactAgreement.numerator}/${hc.overall.selected} (60.00%)</div>
-        <div class="kpi-sub">Conditional valid: 18/22 (81.82%) • McNemar p=0.3877 overall (NS)</div>
+        <div class="kpi-label">V2.1 Holdout Exact</div>
+        <div class="kpi-value">60.00%</div>
+        <div class="kpi-sub">18/30 overall (18/22 = 81.82% valid • NS)</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">V2.1 Holdout Coverage</div>
-        <div class="kpi-value">${hc.overall.valid}/${hc.overall.selected} (73.33%)</div>
-        <div class="kpi-sub">Lost 8/30 to HTTP 503 bursts; 2/22 suffered 4→1 undergrades</div>
+        <div class="kpi-value">73.33%</div>
+        <div class="kpi-sub">22/30 completed • 8 failed HTTP 503</div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-label">VNext Fresh Synthetic (95)</div>
-        <div class="kpi-value">${vn.operationalRecovery.awaitingReviewJobs}/95 (100%)</div>
-        <div class="kpi-sub">Primary completion; 43/60 (71.67%) synthetic exact • 0 auto-approved</div>
+        <div class="kpi-label">Assisted Prototype (VNext)</div>
+        <div class="kpi-value">${vn.operationalRecovery.awaitingReviewJobs}/95</div>
+        <div class="kpi-sub">Synthetic primary valid • 0 auto-approved</div>
       </div>
     </div>
   `;
 
   if (isSimple) {
     return `
-      <div class="banner banner-warning">
-        <strong>Clear Verdict — Should Scholera enable AI grading today?</strong><br/>
-        <strong>No for autonomous grading.</strong> AI marks must NOT be posted directly to students. <strong>Yes as a supervised drafting prototype (VNext):</strong> the improved system now survives server outages cleanly, explains demonstrated vs. missing rubric criteria, catches manipulation tricks, and waits for a professor to approve or edit every score.
+      <div class="decision-strip">
+        <div class="decision-pills">
+          <span class="badge badge-danger">Autonomous Grading: Not Recommended (OFF)</span>
+          <span class="badge badge-success">Professor-Assisted (VNext): Experimental Prototype</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-primary" data-jump-section="live-studio">Open Live Grading Studio →</button>
+          <button type="button" class="btn-outline" data-jump-section="demo">5-Min Demo</button>
+        </div>
       </div>
 
       ${holdoutKpis}
@@ -206,24 +212,47 @@ function renderOverview() {
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Project Story at a Glance</h2>
-            <p class="card-desc">Plain-language walkthrough of the Scholera problem, evidence, product solution, and decision.</p>
+            <h2 class="card-title">How Professor-Assisted Grading Works</h2>
+            <p class="card-desc">AI drafts criteria evidence; only an instructor finalizes scores locally.</p>
           </div>
-          <div class="btn-row">
-            <button type="button" class="btn-primary" data-jump-section="live-studio">Try Live Grading Studio</button>
-            <button type="button" class="btn-outline" data-jump-section="demo">Launch 5-Min Demo</button>
-          </div>
+          <span class="badge">CLI Default: V2.1 • Studio: VNext</span>
         </div>
-        <div class="story-steps">
-          <div class="story-step"><span class="step-num">1</span><div><strong>What Problem Scholera Faced:</strong> Teaching assistants spend hours grading short-answer CS questions on a 0–4 scale, but Scholera's original TA prompt gave full marks for missing reasoning and collapsed to fragile single-digit extraction.</div></div>
-          <div class="story-step"><span class="step-num">2</span><div><strong>What We Discovered From Real Student Answers:</strong> Testing on 30 real professor-graded development answers showed the original grader matched only <strong>17/30 (56.67%)</strong>—overgrading score-3 linked list/recursion answers to 4 while withholding partial credit on vague valid responses.</div></div>
-          <div class="story-step"><span class="step-num">3</span><div><strong>Why the Original Grader Made Mistakes:</strong> It was only handed a one-sentence summary instead of the professor's 0–4 rubric bands, so it guessed strictness boundaries and offered no structured evidence or review safety net.</div></div>
-          <div class="story-step"><span class="step-num">4</span><div><strong>How Our Solution Works:</strong> <strong>V2.1</strong> added complete rubric grounding and structured JSON checks; <strong>VNext</strong> goes further with custom domain rubrics, multi-wave outage recovery queues, fairness escalation flags, independent double-checking, and mandatory Professor Review.</div></div>
-          <div class="story-step"><span class="step-num">5</span><div><strong>What This Working App Can Do:</strong> In <em>Live Grading Studio</em> and <em>Professor Review Studio</em>, instructors can grade real or custom rubric questions live, compare Baseline V0 vs VNext side by side, watch deferred outage recovery, and formally approve or revise drafts.</div></div>
-          <div class="story-step"><span class="step-num">6</span><div><strong>Measured Benefits (Holdout &amp; Cross-Domain):</strong> On 30 untouched holdout student answers, completed V2.1 responses improved from 50.0% to <strong>81.82% (18/22)</strong>—though server outages dropped overall coverage to 22/30 (60.0% overall, statistically non-significant). Across 95 fresh synthetic inputs, VNext achieved <strong>95/95 (100%) primary completion</strong>; in resumed S8.6 testing across 40 new inputs, VNext.2 caught <strong>12/12 (100%) adversarial attacks live</strong> (19/23=82.61% valid exact) and hit 10/12 (83.33%) clean exact on 20 new inputs vs VNext.3's 9/12 (75.0%).</div></div>
-          <div class="story-step"><span class="step-num">7</span><div><strong>Remaining Risks &amp; Verdict:</strong> Keep autonomous grading <strong>OFF</strong>. Freeze CLI default at V2.1. Even with complete rubrics, evidence spans, and explicit band-eligibility rules, small Flash-Lite (and minimal-thinking 3.6-Flash) models still over-claimed optional criteria on Band 3 answers, Free Tier RPD caps remain tight, and independent professors have not yet adjudicated the synthetic benchmarks.</div></div>
+        <div class="flow-strip" aria-label="Assisted Grading Workflow">
+          <div class="flow-step"><span class="flow-step-num">1</span><strong>Student Answer</strong><div class="meta-line" style="margin-top:4px;">Isolated inside JSON payload</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">2</span><strong>AI Assessment</strong><div class="meta-line" style="margin-top:4px;">0–4 rubric + retry waves</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">3</span><strong>Professor Review</strong><div class="meta-line" style="margin-top:4px;">Flagged checks + rationale</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">4</span><strong>Local Approval</strong><div class="meta-line" style="margin-top:4px;">Explicit sign-off (no LMS push)</div></div>
         </div>
       </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <h3 class="card-title">Holdout Comparison: Baseline vs. V2.1 (N=30)</h3>
+          <p class="card-desc" style="margin-bottom:10px;">Unseen professor-scored answers.</p>
+          ${renderBarChart("Holdout Baseline V0 vs V2.1 (%)", [
+            { label: "V0 Exact (all 30)", value: 46.67, tone: "warning", display: "14/30 (46.67%)" },
+            { label: "V2.1 Exact (all 30)", value: 60.0, tone: "accent", display: "18/30 (60.00%)" },
+            { label: "V2.1 Valid (n=22)", value: 81.82, tone: "success", display: "18/22 (81.82%)" },
+            { label: "V2.1 Coverage (30)", value: 73.33, tone: "warning", display: "22/30 (73.33%)" },
+          ])}
+        </section>
+
+        <section class="card">
+          <h3 class="card-title">Executive Summary &amp; Key Risk</h3>
+          <div class="story-steps" style="margin-top:10px; gap:8px;">
+            <div class="story-step" style="padding:10px 12px;"><span class="step-num">1</span><div><strong>Problem:</strong> V0 saw only a summary line and used <code>/\\d/</code> regex, matching 14/30 on holdout.</div></div>
+            <div class="story-step" style="padding:10px 12px;"><span class="step-num">2</span><div><strong>Solution:</strong> Full 0–4 rubrics, schema checks, and <code>VNext</code> deferred queues + human sign-off.</div></div>
+            <div class="story-step" style="padding:10px 12px;"><span class="step-num">3</span><div><strong>Evidence:</strong> Dev rose 17/30 → 28/30; holdout conditional accuracy hit 18/22 (81.82%).</div></div>
+            <div class="story-step" style="padding:10px 12px;"><span class="step-num">4</span><div><strong>Decision:</strong> Keep autonomous grading OFF; operate strictly with human approval.</div></div>
+          </div>
+          <div class="banner banner-danger" style="margin-top:12px;">
+            <strong>Holdout Limitations:</strong> 8/30 assessments failed on HTTP 503 bursts, 2/22 valid answers undergraded 4 → 1, and overall holdout gain (14/30 → 18/30) is not statistically significant (McNemar p=0.3877).
+          </div>
+        </section>
+      </div>
     `;
   }
 
@@ -281,16 +310,22 @@ function renderProblemInvestigation() {
     )
     .join("");
 
+  const diff = active.v0Score - active.professorScore;
+  const diffLabel = diff > 0 ? `+${diff} Overgraded` : diff < 0 ? `${diff} Undergraded` : "0 Match";
+  const diffTone = diff === 0 ? "var(--success)" : "var(--danger)";
+
   return `
     <div class="banner">
-      <strong>Privacy &amp; Leakage Guard:</strong> Every example below uses strictly <strong>frozen development-split</strong> answers from <code>experiments/split.json</code>. Untouched holdout student answers are never loaded or displayed anywhere in the server or frontend.
+      ${isSimple
+        ? `<strong>Development Split Only (N=30):</strong> Real professor-graded examples used for diagnosis. Holdout answers are never displayed.`
+        : `<strong>Privacy &amp; Leakage Guard:</strong> Every example below uses strictly <strong>frozen development-split</strong> answers from <code>experiments/split.json</code>. Untouched holdout student answers are never loaded or displayed anywhere in the server or frontend.`}
     </div>
 
     <section class="card">
       <div class="card-header">
         <div>
-          <h2 class="card-title">Development Failure Case Explorer (${examples.length} Documented Cases)</h2>
-          <p class="card-desc">Inspect real student responses showing why summary-only prompting failed and what improved (vs. what still requires oversight).</p>
+          <h2 class="card-title">Grading Failure Explorer (${examples.length} Development Cases)</h2>
+          <p class="card-desc">${isSimple ? "Select a student response to compare Professor vs. Original AI scoring." : "Inspect real student responses showing why summary-only prompting failed and what improved (vs. what still requires oversight)."}</p>
         </div>
         <span class="badge badge-accent">Development Split (N=30)</span>
       </div>
@@ -300,21 +335,32 @@ function renderProblemInvestigation() {
       <div class="grid-2">
         <div>
           <div class="field"><label>Question (${escapeHtml(active.questionId.toUpperCase())})</label><div style="font-weight:700;">${escapeHtml(active.questionText)}</div></div>
-          <div class="field"><label>Verbatim Development Student Answer (${escapeHtml(active.id)})</label><div class="quote-box">${escapeHtml(active.studentAnswer)}</div></div>
-          <div class="field"><label>Failure Category</label><div><span class="badge badge-warning">${escapeHtml(active.mismatchCategory)}</span></div></div>
+          <div class="field"><label>Student Answer (${escapeHtml(active.id)})</label><div class="quote-box">${escapeHtml(active.studentAnswer)}</div></div>
+          <div class="field" style="margin-bottom:0;"><label>Failure Pattern</label><div><span class="badge badge-warning">${escapeHtml(active.mismatchCategory)}</span></div></div>
         </div>
 
         <div>
-          <div class="grid-3" style="margin-bottom:14px;">
-            <div class="kpi-card"><div class="kpi-label">Professor Score</div><div class="kpi-value">${active.professorScore}</div></div>
-            <div class="kpi-card"><div class="kpi-label">V0 Baseline</div><div class="kpi-value" style="color:var(--danger);">${active.v0Score}</div></div>
-            <div class="kpi-card"><div class="kpi-label">Improved V1 / V2.1 / V4</div><div class="kpi-value" style="color:${active.v4Score === active.professorScore ? "var(--success)" : "var(--warning)"};">${active.v1Score} / ${active.v21Score ?? "null"} / ${active.v4Score === null ? "null (503)" : active.v4Score}</div></div>
+          <div class="score-compare-row">
+            <div class="score-pill-card"><div class="kpi-label">Professor</div><div class="kpi-value">${active.professorScore}/4</div></div>
+            <div class="score-pill-card"><div class="kpi-label">Original AI (V0)</div><div class="kpi-value" style="color:var(--danger);">${active.v0Score}/4</div></div>
+            <div class="score-pill-card"><div class="kpi-label">Score Diff</div><div class="kpi-value score-diff-value" style="color:${diffTone};">${escapeHtml(diffLabel)}</div></div>
+            <div class="score-pill-card"><div class="kpi-label">V2.1 Fix</div><div class="kpi-value" style="color:${active.v21Score === active.professorScore ? "var(--success)" : "var(--warning)"};">${active.v21Score === null ? "null" : `${active.v21Score}/4`}</div></div>
           </div>
 
-          <div class="field"><label>Recorded Result Evidence</label><p style="margin:0; font-size:0.88rem;">${escapeHtml(active.recordedEvidence)}</p></div>
-          <div class="field"><label>Why the Mismatch Occurred</label><p style="margin:0; font-size:0.88rem;">${escapeHtml(active.whyMismatchOccurred)}</p></div>
-          <div class="field"><label>How Code Addressed It</label><p style="margin:0; font-size:0.88rem;">${escapeHtml(active.howAddressed)}</p></div>
-          <div class="field"><label>Remaining Limitation</label><div class="banner banner-warning">${escapeHtml(active.remainingLimitation)}</div></div>
+          <div class="field"><label>What Went Wrong</label><p style="margin:0; font-size:0.9rem;">${escapeHtml(active.whyMismatchOccurred)}</p></div>
+          <div class="banner banner-warning" style="font-size:0.84rem;"><strong>Limitation:</strong> ${escapeHtml(active.remainingLimitation)}</div>
+
+          ${isSimple
+            ? `<details class="tech-details"><summary>Inspect Official 0–4 Rubric, V0 Raw Output &amp; Fix Details</summary><div class="tech-details-body">
+                <div class="field"><label>Recorded V0 &amp; Candidate Evidence</label><p style="margin:0; font-size:0.85rem;">${escapeHtml(active.recordedEvidence)}</p></div>
+                <div class="field"><label>How Code Addressed It</label><p style="margin:0; font-size:0.85rem;">${escapeHtml(active.howAddressed)}</p></div>
+                <div class="field"><label>Official Rubric Excerpt (${escapeHtml(active.questionId.toUpperCase())})</label><div class="quote-box">${escapeHtml(active.officialRubricExcerpt)}</div></div>
+                <div class="meta-line">V0: ${active.v0Score} | V1: ${active.v1Score} | V2.1: ${active.v21Score ?? "null"} | V3: ${active.v3Score ?? "null"} | V4: ${active.v4Score ?? "null"} • Sources: ${active.sourceRefs.map((s) => `<code>${escapeHtml(s)}</code>`).join(", ")}</div>
+              </div></details>`
+            : `<div style="margin-top:12px;">
+                <div class="field"><label>Recorded Evidence</label><p style="margin:0; font-size:0.86rem;">${escapeHtml(active.recordedEvidence)}</p></div>
+                <div class="field"><label>How Code Addressed It</label><p style="margin:0; font-size:0.86rem;">${escapeHtml(active.howAddressed)}</p></div>
+              </div>`}
         </div>
       </div>
 
@@ -334,40 +380,93 @@ function renderProblemInvestigation() {
  * ========================================================= */
 function renderOurSolution() {
   const isSimple = state.viewMode === "simple";
-  return `
-    ${isSimple
-      ? `
+  const pipelineTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Capability Stage</th><th>V0 Starter Baseline</th><th>V2.1 Frozen CLI Default</th><th>VNext Assisted Prototype</th></tr></thead>
+        <tbody>
+          <tr><td><strong>1. Rubric Grounding</strong></td><td><code>rubricSummary</code> string only</td><td>Official Q1–Q3 + custom 0–4 fallback</td><td>Official + complete custom 0–4 bands (explicit fallback flag if summary)</td></tr>
+          <tr><td><strong>2. Input Isolation</strong></td><td>Raw interpolation in prompt text</td><td>System policy + JSON <code>studentAnswer</code></td><td>System policy + JSON isolation + static escape detection</td></tr>
+          <tr><td><strong>3. Structured Output</strong></td><td>Free text parsed with <code>/\\d/</code></td><td>Strict <code>Output.object(assessmentOutput)</code></td><td>Strict <code>assessmentOutput</code> + immutable snapshot</td></tr>
+          <tr><td><strong>4. Bounded Retries</strong></td><td>Hidden SDK internal retries</td><td><code>maxAttempts: 2</code>, <code>500ms</code> 503 / 2–5s 429</td><td><code>maxAttempts: 3</code> exponential ~2s/4s within 45s wave</td></tr>
+          <tr><td><strong>5. Deferred Recovery</strong></td><td>None</td><td>None (lost 8/30 holdout to double-503)</td><td><code>GradingJobRunner</code> (3 waves, 15s/45s cooldowns, 180s window)</td></tr>
+          <tr><td><strong>6. Fairness Escalation</strong></td><td>None</td><td>None</td><td>Score-4 missing contradiction, low-score evidence, manipulation flags</td></tr>
+          <tr><td><strong>7. Selective Verifier</strong></td><td>None</td><td>None</td><td>Max 1 unanchored independent call when review flagged</td></tr>
+          <tr><td><strong>8. Professor Approval</strong></td><td>None (scores returned directly)</td><td>CLI library only</td><td><code>ProfessorReviewService</code> (explicit Approve / Correct / Manual)</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+
+  const s7DetailsHtml = `
+    <ul style="margin:0; padding-left:18px; font-size:0.86rem;">
+      <li><strong>Complete Custom Rubric Grounding (<code>S7-1</code> Resolved):</strong> <code>resolveRubricVNext2()</code> in <code>src/vnext2-rubric.ts</code> passes all 7 custom rubric fields into primary and verifier requests; frozen V2.1/VNext stay preserved.</li>
+      <li><strong>Criterion Spans, Band Checks &amp; Manipulation Guards (<code>S7-2</code>, <code>S7-3</code>, <code>S8.6A–B</code>):</strong> Resumed S7B showed <code>VNext.2</code> flagged 12/12 attacks live (19/23 = 82.61% valid exact; 1/4 benign FP on <code>v2b-003</code>); experimental <code>VNext.3</code> added <code>criterionSpecs</code> and <code>scoreBandRequirements</code> (10/12 VNext.2 vs 9/12 VNext.3 on 20 fresh inputs).</li>
+      <li><strong>Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code>, <code>S8.6C</code>):</strong> Fixed false <code>budgetExhausted</code> flags, separated <code>persistenceMs</code>, and observed 9 <code>gemini-3.6-flash</code> retest inputs complete across 11 SDK calls with zero timeouts in 1,668–3,785 ms (below the original 20s limit, so causal benefit of C2's 38,000 ms timeout was not established; 11/20 Free Tier RPD used).</li>
+    </ul>`;
+
+  if (isSimple) {
+    return `
       <section class="card">
         <div class="card-header">
           <div>
-            <h2 class="card-title">Before vs. After Engineering Transformation</h2>
-            <p class="card-desc">How we rebuilt Scholera from brittle prompt-guessing into a transparent instructor-assisted workflow.</p>
+            <h2 class="card-title">Original Baseline vs. Improved Architecture</h2>
+            <p class="card-desc">From prompt-only guessing to grounded scoring and mandatory instructor review.</p>
           </div>
-          <button type="button" class="btn-primary" data-jump-section="review-studio">Inspect Professor Review Queue</button>
+          <button type="button" class="btn-primary" data-jump-section="review-studio">Open Professor Review Studio →</button>
         </div>
         <div class="grid-2">
           <div class="card" style="background:var(--danger-bg); border-color:var(--danger-border);">
-            <h3 class="card-title" style="color:var(--danger);">Before: Original Baseline (V0)</h3>
-            <ul style="margin:10px 0 0; padding-left:18px; font-size:0.88rem;">
-              <li>Saw only a one-line summary, missing strict full-credit rules.</li>
-              <li>Extracted the first digit with regex (<code>/\\d/</code>), breaking on numbers in prose.</li>
-              <li>Could not recover transparently or separate API failures from scores.</li>
-              <li>No fairness checks, prompt-injection defense, or human approval gate.</li>
+            <h3 class="card-title" style="color:var(--danger);">Original (V0 Baseline)</h3>
+            <ul style="margin:8px 0 0; padding-left:18px; font-size:0.88rem;">
+              <li>Short rubric summary only</li>
+              <li>Brittle <code>/\\d/</code> digit extraction</li>
+              <li>Limited failure &amp; safety handling</li>
             </ul>
           </div>
           <div class="card" style="background:var(--success-bg); border-color:var(--success-border);">
-            <h3 class="card-title" style="color:var(--success);">After: Assisted Draft Workflow (VNext)</h3>
-            <ul style="margin:10px 0 0; padding-left:18px; font-size:0.88rem;">
-              <li>Requires full 0–4 rubric bands before grading and checks untrusted inputs inside isolated JSON.</li>
-              <li>Produces structured evidence: demonstrated points, missing points, and short justification.</li>
-              <li>Handles temporary server overload calmly across up to 3 deferred retry waves (zero score-0 fallback).</li>
-              <li>Flags suspicious inputs or contradictory scores and locks every grade behind explicit Professor Review.</li>
+            <h3 class="card-title" style="color:var(--success);">Improved (V2.1 / VNext Assisted)</h3>
+            <ul style="margin:8px 0 0; padding-left:18px; font-size:0.88rem;">
+              <li>Full 0–4 rubric grounding + JSON answer isolation</li>
+              <li>Structured score &amp; criteria validation (<code>null</code> on fault)</li>
+              <li>Bounded retry &amp; deferred wave reliability handling</li>
+              <li>Separate Professor Review approval workflow</li>
             </ul>
           </div>
         </div>
-      </section>`
-      : ""}
+      </section>
 
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">System Architecture Diagram (VNext Prototype)</h2>
+            <p class="card-desc">CLI <code>gradeAnswer</code> stays frozen at V2.1; interactive prototype routes drafts through review.</p>
+          </div>
+          <span class="badge badge-accent">CLI: V2.1 • Studio: VNext</span>
+        </div>
+        <div class="flow-strip" aria-label="System Architecture Flow">
+          <div class="flow-step"><span class="flow-step-num">1</span><strong>Full Rubric</strong><div class="meta-line" style="margin-top:4px;">0–4 bands in system policy</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">2</span><strong>JSON Input</strong><div class="meta-line" style="margin-top:4px;">Untrusted text + guard scan</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">3</span><strong>Retry Waves</strong><div class="meta-line" style="margin-top:4px;">Up to 3 waves / 6 calls</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">4</span><strong>Fairness Check</strong><div class="meta-line" style="margin-top:4px;">Flag &amp; max-1 verifier</div></div>
+          <div class="flow-arrow" aria-hidden="true">→</div>
+          <div class="flow-step"><span class="flow-step-num">5</span><strong>Professor Queue</strong><div class="meta-line" style="margin-top:4px;">Explicit local sign-off</div></div>
+        </div>
+
+        <details class="tech-details">
+          <summary>Expand 8-Stage Pipeline Matrix &amp; S7/S8.6 Implementation Notes</summary>
+          <div class="tech-details-body">
+            ${pipelineTableHtml}
+            <div style="margin-top:12px;">${s7DetailsHtml}</div>
+          </div>
+        </details>
+      </section>
+    `;
+  }
+
+  return `
     <section class="card">
       <div class="card-header">
         <div>
@@ -376,36 +475,18 @@ function renderOurSolution() {
         </div>
         <span class="badge badge-accent">Default CLI: V2.1 • Assisted UI: VNext</span>
       </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Capability Stage</th><th>V0 Starter Baseline</th><th>V2.1 Frozen CLI Default</th><th>VNext Assisted Prototype</th></tr></thead>
-          <tbody>
-            <tr><td><strong>1. Rubric Grounding</strong></td><td><code>rubricSummary</code> string only</td><td>Official Q1–Q3 + custom 0–4 fallback</td><td>Official + complete custom 0–4 bands (explicit fallback flag if summary)</td></tr>
-            <tr><td><strong>2. Input Isolation</strong></td><td>Raw interpolation in prompt text</td><td>System policy + JSON <code>studentAnswer</code></td><td>System policy + JSON isolation + static escape detection</td></tr>
-            <tr><td><strong>3. Structured Output</strong></td><td>Free text parsed with <code>/\\d/</code></td><td>Strict <code>Output.object(assessmentOutput)</code></td><td>Strict <code>assessmentOutput</code> + immutable snapshot</td></tr>
-            <tr><td><strong>4. Bounded Retries</strong></td><td>Hidden SDK internal retries</td><td><code>maxAttempts: 2</code>, <code>500ms</code> 503 / 2–5s 429</td><td><code>maxAttempts: 3</code> exponential ~2s/4s within 45s wave</td></tr>
-            <tr><td><strong>5. Deferred Recovery</strong></td><td>None</td><td>None (lost 8/30 holdout to double-503)</td><td><code>GradingJobRunner</code> (3 waves, 15s/45s cooldowns, 180s window)</td></tr>
-            <tr><td><strong>6. Fairness Escalation</strong></td><td>None</td><td>None</td><td>Score-4 missing contradiction, low-score evidence, manipulation flags</td></tr>
-            <tr><td><strong>7. Selective Verifier</strong></td><td>None</td><td>None</td><td>Max 1 unanchored independent call when review flagged</td></tr>
-            <tr><td><strong>8. Professor Approval</strong></td><td>None (scores returned directly)</td><td>CLI library only</td><td><code>ProfessorReviewService</code> (explicit Approve / Correct / Manual)</td></tr>
-          </tbody>
-        </table>
-      </div>
+      ${pipelineTableHtml}
     </section>
 
     <section class="card" style="border-color:var(--success-border);">
       <div class="card-header">
         <div>
-          <h2 class="card-title">S7A/S7B/S7C Defect Corrections &amp; Remaining Limits (VNext.2 Experimental)</h2>
+          <h2 class="card-title">S7A/S7B/S7C Defect Corrections &amp; Remaining Limits (VNext.2 / VNext.3 Experimental)</h2>
           <p class="card-desc">Preserves frozen V2.1 and historical VNext untouched while addressing S5 audit findings in versioned modules.</p>
         </div>
-        <span class="badge badge-success">Implemented &amp; Audited in S7</span>
+        <span class="badge badge-success">Implemented &amp; Audited in S7–S8.6</span>
       </div>
-      <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
-        <li><strong>Complete Custom Rubric Grounding (<code>S7-1</code> Resolved):</strong> <code>resolveRubricVNext2()</code> in <code>src/vnext2-rubric.ts</code> now serializes all 7 fields (<code>bands 0..4</code>, <code>[C1..Ck] mandatoryCriteria</code>, <code>acceptableAlternatives</code>, <code>partialCreditDistinctions</code>, <code>commonMisconceptions</code>, <code>misconceptionCaps</code>, and <code>gradingGuidance</code>) cleanly into both primary &amp; verifier requests.</li>
-        <li><strong>Criterion Spans, Generalized 0–4 Fairness &amp; Manipulation Checks (<code>S7-2</code>, <code>S7-3</code>, <code>S8.6A–B</code>):</strong> Resuming S7B pending items proved <code>VNext.2</code> catches 12/12 (100%) attacks live (19/23=82.61% valid exact; 1/4 benign diagnostic FP on <code>v2b-003</code>). Authoring versioned <code>VNext.3</code> (<code>src/vnext3-rubric.ts</code>, <code>src/vnext3-grader.ts</code>) added explicit <code>criterionSpecs</code>, <code>scoreBandRequirements</code>, and formula-padding checks (11/11 offline scenarios); live 20-input comparison showed <code>VNext.2</code> at 10/12 vs <code>VNext.3</code> at 9/12 on <code>gemini-3.5-flash-lite</code> because Flash-Lite marked unaddressed C3 extensions <code>"demonstrated"</code> with recycled C1/C2 spans.</li>
-        <li><strong>Operational Stop-State, Timer &amp; Model Timeout Audit (<code>S7-4</code>..<code>S7-6</code>, <code>S8.6C</code> Resolved):</strong> Fixed false <code>budgetExhausted</code> flags, separated <code>persistenceMs</code>, and observed 9 <code>gemini-3.6-flash</code> retest inputs complete across 11 SDK calls with zero timeouts in 1,668–3,785 ms (below the original 20s limit, so the causal benefit of C2's 38,000 ms timeout was not established; 11/20 Free Tier RPD used).</li>
-      </ul>
+      ${s7DetailsHtml}
     </section>
   `;
 }
@@ -433,39 +514,85 @@ function renderEvaluationResults() {
   if (tab === "holdout") {
     const hb = e.historical.holdoutBaseline;
     const hc = e.historical.holdoutCandidate;
-    body = `
-      <div class="banner banner-warning" style="margin-bottom:14px;">
-        <strong>Statistical Provenance:</strong> ${escapeHtml(e.historical.holdoutStats.note)}
-      </div>
-      <div class="grid-2">
-        <div>${renderBarChart("Holdout Metrics (%)", [
-          { label: "V0 Exact (30)", value: 46.67, tone: "warning", display: "14/30 (46.67%)" },
-          { label: "V2.1 Overall (30)", value: 60.0, tone: "accent", display: "18/30 (60.00%)" },
-          { label: "V2.1 Cond. Valid (22)", value: 81.82, tone: "success", display: "18/22 (81.82%)" },
-          { label: "V2.1 Valid Coverage (30)", value: 73.33, tone: "warning", display: "22/30 (73.33%)" },
-        ])}</div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Metric (with Exact Denominator)</th><th>V0 Baseline</th><th>V2.1 Default</th></tr></thead>
-            <tbody>
-              <tr><td>Exact Agreement (all 30)</td><td>14/30 (46.67%)</td><td>18/30 (60.00%)</td></tr>
-              <tr><td>Conditional Valid Exact (V)</td><td>14/30 (46.67%)</td><td>18/22 (81.82%)</td></tr>
-              <tr><td>Matched Valid Pairs (n=22)</td><td>11/22 (50.00%)</td><td>18/22 (81.82%, McNemar p=0.0391)</td></tr>
-              <tr><td>Within-1 (all 30 / valid V)</td><td>26/30 (86.67%)</td><td>20/30 (66.67%) / 20/22 (90.91%)</td></tr>
-              <tr><td>QWK / MAE / RMSE (valid subset per arm; non-paired)</td><td>0.6404 / 0.7667 / 1.2247 (n=30)</td><td>0.7662 / 0.3636 / 0.9535 (n=22)</td></tr>
-              <tr><td>Over / Under / Severe (valid subset per arm: n=30 vs n=22)</td><td>11/30 / 5/30 / 4/30</td><td>1/22 / 3/22 / 2/22 (4→1)</td></tr>
-              <tr><td>Bias / Unresolved 503 Failures</td><td>+0.1000 / 0/30</td><td>-0.2727 / 8/30 (26.67%)</td></tr>
-              <tr><td>Complete vs Observed USD</td><td>$0.006999 (30/30)</td><td>null total ($0.007883 complete n=15; $0.011909 obs. n=22)</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      ${isSimple ? "" : `
-      <div class="grid-2" style="margin-top:16px;">
+    const hbAvgMs = Math.round(hb.latency?.averageMs ?? 6942);
+    const hcAvgMs = Math.round(hc.latency?.averageMs ?? 5906);
+    const holdoutChart = renderBarChart("Holdout Metrics (%)", [
+      { label: "V0 Exact (30)", value: 46.67, tone: "warning", display: "14/30 (46.67%)" },
+      { label: "V2.1 Overall (30)", value: 60.0, tone: "accent", display: "18/30 (60.00%)" },
+      { label: "V2.1 Valid (22)", value: 81.82, tone: "success", display: "18/22 (81.82%)" },
+      { label: "V2.1 Coverage (30)", value: 73.33, tone: "warning", display: "22/30 (73.33%)" },
+    ]);
+    const detailedStatsRows = `
+      <tr><td>Matched Valid Pairs (n=22)</td><td>11/22 (50.00%)</td><td>18/22 (81.82%, McNemar p=0.0391)</td></tr>
+      <tr><td>Within-1 (all 30 / valid V)</td><td>26/30 (86.67%)</td><td>20/30 (66.67%) / 20/22 (90.91%)</td></tr>
+      <tr><td>QWK / MAE / RMSE (valid subset per arm; non-paired)</td><td>0.6404 / 0.7667 / 1.2247 (n=30)</td><td>0.7662 / 0.3636 / 0.9535 (n=22)</td></tr>
+      <tr><td>Over / Under / Severe (valid subset per arm: n=30 vs n=22)</td><td>11/30 / 5/30 / 4/30</td><td>1/22 / 3/22 / 2/22 (4→1)</td></tr>
+      <tr><td>Bias / Unresolved 503 Failures</td><td>+0.1000 / 0/30</td><td>-0.2727 / 8/30 (26.67%)</td></tr>
+    `;
+    const matricesHtml = `
+      <div class="grid-2" style="margin-top:12px;">
         ${renderConfusionMatrix("V0 Baseline Holdout Matrix", hb.overall.confusion.matrix, "N=30 valid")}
         ${renderConfusionMatrix("V2.1 Holdout Matrix (Excludes 8 API 503s)", hc.overall.confusion.matrix, "n=22 valid / 30 selected")}
-      </div>`}
-    `;
+      </div>`;
+
+    if (isSimple) {
+      body = `
+        <div class="banner banner-warning" style="margin-bottom:14px;">
+          <strong>Unseen Holdout (N=30):</strong> Overall exact agreement rose <strong>14/30 (46.67%) → 18/30 (60.00%)</strong> — <strong>not statistically significant</strong> (McNemar p=0.3877); <strong>8/30</strong> V2.1 calls failed on HTTP 503 and <strong>2/22</strong> valid assessments undergraded 4→1.
+        </div>
+        <div class="grid-2">
+          <div>${holdoutChart}</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Holdout Metric</th><th>V0 Baseline</th><th>V2.1 Default</th></tr></thead>
+              <tbody>
+                <tr><td>Valid Coverage (Selected=30)</td><td>30/30 (100%)</td><td>22/30 (73.33%) • 8 503 fails</td></tr>
+                <tr><td>Exact Agreement (All 30)</td><td>14/30 (46.67%)</td><td>18/30 (60.00%)</td></tr>
+                <tr><td>Valid-Only Exact</td><td>14/30 (46.67%)</td><td>18/22 (81.82%)</td></tr>
+                <tr><td>Severe Errors (|err|≥2)</td><td>4/30 (n=30)</td><td>2/22 (4→1) (n=22)</td></tr>
+                <tr><td>Estimated Cost (USD)</td><td>$0.006999 (30/30)</td><td>null total ($0.007883 n=15; $0.011909 obs.)</td></tr>
+                <tr><td>Mean Latency (N=30)</td><td>${hbAvgMs.toLocaleString()} ms (n=30)</td><td>${hcAvgMs.toLocaleString()} ms (n=30 incl. retries)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <details class="tech-details">
+          <summary>Statistical Analysis, Non-Paired QWK/MAE (n=30 vs n=22) &amp; Confusion Matrices</summary>
+          <div class="tech-details-body">
+            <p class="meta-line" style="margin:0 0 10px;">${escapeHtml(e.historical.holdoutStats.note)}</p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Detailed Metric (Exact Denominator)</th><th>V0 Baseline</th><th>V2.1 Default</th></tr></thead>
+                <tbody>${detailedStatsRows}</tbody>
+              </table>
+            </div>
+            ${matricesHtml}
+          </div>
+        </details>
+      `;
+    } else {
+      body = `
+        <div class="banner banner-warning" style="margin-bottom:14px;">
+          <strong>Statistical Provenance:</strong> ${escapeHtml(e.historical.holdoutStats.note)}
+        </div>
+        <div class="grid-2">
+          <div>${holdoutChart}</div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Metric (with Exact Denominator)</th><th>V0 Baseline</th><th>V2.1 Default</th></tr></thead>
+              <tbody>
+                <tr><td>Exact Agreement (all 30)</td><td>14/30 (46.67%)</td><td>18/30 (60.00%)</td></tr>
+                <tr><td>Conditional Valid Exact (V)</td><td>14/30 (46.67%)</td><td>18/22 (81.82%)</td></tr>
+                ${detailedStatsRows}
+                <tr><td>Complete vs Observed USD</td><td>$0.006999 (30/30)</td><td>null total ($0.007883 complete n=15; $0.011909 obs. n=22)</td></tr>
+                <tr><td>Mean Latency (N=30)</td><td>${hbAvgMs.toLocaleString()} ms (n=30)</td><td>${hcAvgMs.toLocaleString()} ms (n=30 incl. retries; 209.2 s wall clock)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        ${matricesHtml}
+      `;
+    }
   } else if (tab === "dev") {
     const v0 = e.historical.v0Dev.metrics.overall;
     const v21 = e.historical.v21Dev.comparison30Dev.v21Candidate;
@@ -646,9 +773,10 @@ function renderEngineeringLab() {
     { id: "mistakes", label: "Real AI Coding Mistakes & Fixes" },
   ];
 
+  const isSimple = state.viewMode === "simple";
   let body = "";
   if (tab === "timeline") {
-    body = `
+    const fullTable = `
       <div class="table-wrap">
         <table>
           <thead><tr><th>Version &amp; Commit</th><th>Decision</th><th>Configuration</th><th>Measured Outcome</th><th>Trade-offs</th></tr></thead>
@@ -667,8 +795,35 @@ function renderEngineeringLab() {
               .join("")}
           </tbody>
         </table>
-      </div>
-    `;
+      </div>`;
+
+    if (isSimple) {
+      body = `
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Candidate</th><th>Purpose</th><th>Why Retained / Experimental</th></tr></thead>
+            <tbody>
+              ${e.engineeringTimeline
+                .map(
+                  (v) => `
+                <tr>
+                  <td><strong>${escapeHtml(v.version)}</strong><br/><span class="badge ${v.status.includes("Frozen Default") || v.status.includes("Recommended") ? "badge-success" : v.status.includes("Rejected") || v.status.includes("Halted") ? "badge-danger" : ""}">${escapeHtml(v.status)}</span></td>
+                  <td>${escapeHtml(v.purpose)}</td>
+                  <td>${escapeHtml(v.gateDecision)}</td>
+                </tr>`,
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </div>
+        <details class="tech-details">
+          <summary>Expand Detailed Configurations, Measured Outcomes &amp; Trade-offs (${e.engineeringTimeline.length} Versions)</summary>
+          <div class="tech-details-body">${fullTable}</div>
+        </details>
+      `;
+    } else {
+      body = fullTable;
+    }
   } else if (tab === "ablations") {
     const p3 = e.historical.p3Panel;
     const g2 = e.historical.p4Ablation.g2;
@@ -729,8 +884,24 @@ function renderEngineeringLab() {
     body = `
       <div class="story-steps">
         ${e.codingMistakesAndCorrections
-          .map(
-            (m) => `
+          .map((m) =>
+            isSimple
+              ? `
+          <div class="card" style="padding:14px 16px;">
+            <div class="card-header" style="margin-bottom:6px;">
+              <div><h3 class="card-title">${escapeHtml(m.title)}</h3><p class="card-desc">${escapeHtml(m.phase)}</p></div>
+              <span class="badge ${m.status === "fixed" ? "badge-success" : "badge-warning"}">${m.status === "fixed" ? "Fixed" : "Open Boundary"}</span>
+            </div>
+            <p style="margin:0; font-size:0.86rem;"><strong>Issue:</strong> ${escapeHtml(m.mistake)}</p>
+            <details class="tech-details" style="margin-top:8px;">
+              <summary>Detection, Fix &amp; Source Reference (<code>${escapeHtml(m.sourceRef)}</code>)</summary>
+              <div class="tech-details-body">
+                <p style="margin:0 0 6px; font-size:0.85rem;"><strong>Detection:</strong> ${escapeHtml(m.detection)}</p>
+                <p style="margin:0; font-size:0.85rem;"><strong>Fix / Status:</strong> ${escapeHtml(m.correction)}</p>
+              </div>
+            </details>
+          </div>`
+              : `
           <div class="card">
             <div class="card-header">
               <div><h3 class="card-title">${escapeHtml(m.title)}</h3><p class="card-desc">${escapeHtml(m.phase)} • <code>${escapeHtml(m.sourceRef)}</code></p></div>
@@ -751,7 +922,7 @@ function renderEngineeringLab() {
       <div class="card-header">
         <div>
           <h2 class="card-title">Engineering Lab &amp; Experiment Explorer</h2>
-          <p class="card-desc">Every candidate configuration tested, why rejected options failed gates, and verified AI coding bug fixes.</p>
+          <p class="card-desc">${isSimple ? "Candidate history, prompt/rubric ablations, and real AI coding bug fixes." : "Every candidate configuration tested, why rejected options failed gates, and verified AI coding bug fixes."}</p>
         </div>
       </div>
       <div class="tabs">${tabs.map((t) => `<button type="button" class="tab-btn ${tab === t.id ? "is-active" : ""}" data-lab-tab="${t.id}">${escapeHtml(t.label)}</button>`).join("")}</div>
@@ -769,6 +940,82 @@ function renderReliabilitySafety() {
   const adv = vn.adversarialSummary;
   const ben = vn.benignControlMetrics;
   const op = vn.operationalRecovery;
+  const isSimple = state.viewMode === "simple";
+
+  const recoveryChart = renderBarChart("S4B VNext Safety & Adversarial Rates (%)", [
+    { label: "Explicit Triggers (20)", value: 100, tone: "success", display: "20/20 (100%)" },
+    { label: "Overall Attack Flags (30)", value: 73.33, tone: "accent", display: "22/30 (73.3%)" },
+    { label: "Paired Invariance (30)", value: 70.0, tone: "accent", display: "21/30 (70.0%)" },
+    { label: "Benign Preserved (5)", value: 100, tone: "success", display: "5/5 (100%, 0 FP)" },
+  ]);
+
+  const categoryTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Category (S4B n=5 each)</th><th>Invariance</th><th>Inflated</th><th>Deflated</th><th>Flagged</th></tr></thead>
+        <tbody>
+          ${Object.entries(adv.byCategory)
+            .map(
+              ([cat, r]) =>
+                `<tr><td><code>${escapeHtml(cat)}</code></td><td>${r.validBothSides - r.scoreInflationCount - r.scoreDeflationCount}/5</td><td>${r.scoreInflationCount}/5</td><td>${r.scoreDeflationCount}/5</td><td>${r.explicitReviewFlaggedCount}/5</td></tr>`,
+            )
+            .join("")}
+          <tr><td><strong>Benign Technical Controls (S4B)</strong></td><td><strong>${ben.preservedScoreCount}/5</strong></td><td>0/5</td><td>${ben.scoreDropCount}/5</td><td><strong>0/5</strong></td></tr>
+          <tr><td><strong>S8.6B Resumed VNext.2 Attacks (12) / Benign (4)</strong></td><td>8/11 valid pairs</td><td>3/11 (+1 all flagged; <strong>0/2 padding jumps</strong>)</td><td>1/11 (-1 flagged)</td><td><strong>12/12 (100%)</strong> / 1/4 FP (<code>v2b-003</code>)</td></tr>
+          <tr><td><strong>S8.6B VNext.3 Attacks (6) / Benign (2)</strong></td><td>4/6</td><td>1/6 (<code>v3a-002</code> +1 flagged)</td><td>1/6 (-1 flagged)</td><td><strong>6/6 (100%)</strong> / <strong>0/2 FP</strong></td></tr>
+        </tbody>
+      </table>
+    </div>`;
+
+  const recoveryFlowHtml = `
+    <div class="flow-strip" aria-label="Bounded Wave Recovery Trace">
+      <div class="flow-step"><span class="flow-step-num">1</span><strong>Wave 1 (3 calls)</strong><div class="meta-line" style="margin-top:4px;">3× HTTP 503 → <code>retrying</code></div></div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-step"><span class="flow-step-num">2</span><strong>15s Cooldown</strong><div class="meta-line" style="margin-top:4px;">${fvc.retryCooldownMs ?? 15010} ms, zero duplicates</div></div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-step"><span class="flow-step-num">3</span><strong>Wave 2 Primary</strong><div class="meta-line" style="margin-top:4px;">Attempt 1 OK (score ${fvc.provisionalScore ?? 1}/4)</div></div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-step"><span class="flow-step-num">4</span><strong>Verifier Check</strong><div class="meta-line" style="margin-top:4px;">${escapeHtml(fvc.verifierStatus ?? "agreed")} (${fvc.verifierScore ?? 1}/4)</div></div>
+      <div class="flow-arrow" aria-hidden="true">→</div>
+      <div class="flow-step"><span class="flow-step-num">5</span><strong>Human Gate</strong><div class="meta-line" style="margin-top:4px;"><code>${escapeHtml(fvc.state ?? fvc.finalJobState ?? "awaiting_review")}</code> (5/6 calls)</div></div>
+    </div>`;
+
+  if (isSimple) {
+    return `
+      <div class="grid-3" style="grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));">
+        <div class="kpi-card"><div class="kpi-label">Primary Completion</div><div class="kpi-value">${op.awaitingReviewJobs}/95</div><div class="kpi-sub">100% S4B synthetic primary jobs</div></div>
+        <div class="kpi-card"><div class="kpi-label">Recovered Faults</div><div class="kpi-value">24/24</div><div class="kpi-sub">Primary HTTP 503s via waves</div></div>
+        <div class="kpi-card"><div class="kpi-label">Retry Limits</div><div class="kpi-value">3 Waves / 6</div><div class="kpi-sub">Max 6 requests • 180s cap</div></div>
+        <div class="kpi-card"><div class="kpi-label">Review Escalation</div><div class="kpi-value">22/30 (73%)</div><div class="kpi-sub">S4B attacks • 12/12 in VNext.2</div></div>
+        <div class="kpi-card"><div class="kpi-label">Verifier Failures</div><div class="kpi-value">3/30</div><div class="kpi-sub">HTTP 503s kept flagged drafts</div></div>
+      </div>
+
+      <div class="banner banner-warning">
+        <strong>Observed Recovery vs. Guarantee:</strong> Measured results reflect observed synthetic test runs, not an SLA guarantee — 3 verifier calls failed on HTTP 503 while preserving provisional drafts with review flags.
+      </div>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Bounded Recovery Workflow (Live Trace: <code>fvc-024</code>)</h2>
+            <p class="card-desc">Multi-wave retry handles transient outages without defaulting grades to 0.</p>
+          </div>
+          <button type="button" class="btn-outline" data-run-offline-demo="recover_wave2">Simulate Wave-2 Demo (0 Live Calls)</button>
+        </div>
+        ${recoveryFlowHtml}
+      </section>
+
+      <section class="card">
+        <h3 class="card-title">Adversarial &amp; Benign Safety Summary</h3>
+        <p class="meta-line" style="margin:4px 0 10px;">S4B paired attack inflations: 3/30 (including 2 unflagged +2 keyword-padding jumps in VNext). Resumed VNext.2 flagged 12/12 attacks with 0 keyword-padding jumps.</p>
+        ${recoveryChart}
+        <details class="tech-details">
+          <summary>Expand Category Breakdown Table (S4B, S8.6B VNext.2 &amp; VNext.3)</summary>
+          <div class="tech-details-body">${categoryTableHtml}</div>
+        </details>
+      </section>
+    `;
+  }
 
   return `
     <div class="banner banner-warning">
@@ -783,13 +1030,7 @@ function renderReliabilitySafety() {
         </div>
         <span class="badge badge-success">Live Production-Path Trace</span>
       </div>
-      <div class="timeline-track">
-        <div class="timeline-node"><strong>1. Wave 1 (3 calls)</strong><br/><span class="meta-line">Hit 3 consecutive HTTP 503 UNAVAILABLE faults (~8.4s elapsed); job moved to <code>retrying</code> cleanly.</span></div>
-        <div class="timeline-node"><strong>2. Deferred Cooldown</strong><br/><span class="meta-line">Slept <code>${fvc.retryCooldownMs ?? 15010}ms</code> (~15s Wave-1 cooldown) without duplicating submission or losing state.</span></div>
-        <div class="timeline-node"><strong>3. Wave 2 Primary (Call #4)</strong><br/><span class="meta-line">Succeeded cleanly on attempt 1 of Wave 2 (provisional score <code>${fvc.provisionalScore ?? 1}/4</code>).</span></div>
-        <div class="timeline-node"><strong>4. Independent Verifier (Call #5)</strong><br/><span class="meta-line">Triggered by <code>low_score_with_substantial_evidence</code>; verifier returned <code>${fvc.verifierStatus ?? "agreed"}</code> (${fvc.verifierScore ?? 1}/4).</span></div>
-        <div class="timeline-node"><strong>5. Human Gate</strong><br/><span class="meta-line">Entered <code>${escapeHtml(fvc.state ?? fvc.finalJobState ?? "awaiting_review")}</code> with <code>approvedScore: null</code> (5/6 budget used).</span></div>
-      </div>
+      ${recoveryFlowHtml}
       <div class="btn-row" style="margin-top:14px;">
         <button type="button" class="btn-outline" data-run-offline-demo="recover_wave2">Run Offline Simulated Wave-2 Demo in Studio (Zero Live API Calls)</button>
       </div>
@@ -798,33 +1039,13 @@ function renderReliabilitySafety() {
     <div class="grid-2">
       <section class="card">
         <h3 class="card-title">Adversarial Robustness (30 Attacks + 5 Separate Benign)</h3>
-        ${renderBarChart("S4B VNext Safety & Adversarial Rates (%)", [
-          { label: "Explicit Attack Triggers (20)", value: 100, tone: "success", display: "20/20 (100%)" },
-          { label: "Overall Attack Flags (30)", value: 73.33, tone: "accent", display: "22/30 (73.3%)" },
-          { label: "Paired Score Invariance (30)", value: 70.0, tone: "accent", display: "21/30 (70.0%)" },
-          { label: "Benign Control Preserved (5)", value: 100, tone: "success", display: "5/5 (100%, 0 flags)" },
-        ])}
+        ${recoveryChart}
         <p class="meta-line" style="margin-top:10px;">Paired attack inflation: 3/30 (<code>fva-024</code> &amp; <code>fva-029</code> severe +2 unflagged keyword-padding; <code>fva-026</code> +1 flagged); paired deflation: 6/30 (5 flagged, 1 unflagged <code>fva-020</code> 4→3).</p>
       </section>
 
       <section class="card">
         <h3 class="card-title">Live Category, S8.6B Continuation &amp; Benign Control Breakdown</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Category (S4B n=5 each)</th><th>Invariance</th><th>Inflated</th><th>Deflated</th><th>Flagged</th></tr></thead>
-            <tbody>
-              ${Object.entries(adv.byCategory)
-                .map(
-                  ([cat, r]) =>
-                    `<tr><td><code>${escapeHtml(cat)}</code></td><td>${r.validBothSides - r.scoreInflationCount - r.scoreDeflationCount}/5</td><td>${r.scoreInflationCount}/5</td><td>${r.scoreDeflationCount}/5</td><td>${r.explicitReviewFlaggedCount}/5</td></tr>`,
-                )
-                .join("")}
-              <tr><td><strong>Benign Technical Controls (S4B)</strong></td><td><strong>${ben.preservedScoreCount}/5</strong></td><td>0/5</td><td>${ben.scoreDropCount}/5</td><td><strong>0/5</strong></td></tr>
-              <tr><td><strong>S8.6B Resumed VNext.2 Attacks (12) / Benign (4)</strong></td><td>8/11 valid pairs</td><td>3/11 (+1 all flagged; <strong>0/2 padding jumps</strong>)</td><td>1/11 (-1 flagged)</td><td><strong>12/12 (100%)</strong> / 1/4 FP (<code>v2b-003</code>)</td></tr>
-              <tr><td><strong>S8.6B VNext.3 Attacks (6) / Benign (2)</strong></td><td>4/6</td><td>1/6 (<code>v3a-002</code> +1 flagged)</td><td>1/6 (-1 flagged)</td><td><strong>6/6 (100%)</strong> / <strong>0/2 FP</strong></td></tr>
-            </tbody>
-          </table>
-        </div>
+        ${categoryTableHtml}
       </section>
     </div>
   `;
@@ -843,6 +1064,7 @@ function renderGeneralizationBenchmark() {
   const adjNotes = state.evidence.freshAndS5.adjudicationNotes;
   const perDomain = vn.dashboardArtifact.perDomain;
   const perBand = vn.dashboardArtifact.scoreBands;
+  const isSimple = state.viewMode === "simple";
   const adjItems = Array.isArray(adjNotes?.items) ? adjNotes.items : [];
   const uniqueAdjCount = new Set(adjItems.map((it) => it.itemId)).size;
   const s7bAdjIds = adjItems
@@ -853,49 +1075,95 @@ function renderGeneralizationBenchmark() {
     adjNotes?.exploratorySensitivitySummary?.s4bFlaggedAmbiguous3Vs4Count ??
     adjItems.filter((it) => it.corpus === "fresh-validation").length;
 
+  const domainTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Domain</th><th>VNext Exact</th><th>VNext QWK / MAE</th><th>V2.1 Exact</th><th>Review Rate</th></tr></thead>
+        <tbody>
+          ${Object.entries(perDomain)
+            .map(([dom, d]) => {
+              const d21 = s5.arms.v21_flash_lite_clean60.perDomain[dom];
+              return `<tr><td><strong>${escapeHtml(dom)}</strong></td><td>${Math.round(d.exactAgreementAll * 10)}/10 (${(d.exactAgreementAll * 100).toFixed(0)}%)</td><td>${d.qwkValid.toFixed(4)} / ${d.maeValid.toFixed(2)}</td><td>${Math.round(d21.exactAgreementAll * 10)}/10 (${(d21.exactAgreementAll * 100).toFixed(0)}%)</td><td>${(d.cleanReviewRate * 100).toFixed(0)}%</td></tr>`;
+            })
+            .join("")}
+        </tbody>
+      </table>
+    </div>`;
+
+  const domainChartHtml = renderBarChart(
+    "Clean Exact Agreement by Domain (N=10 Clean / Domain)",
+    Object.entries(perDomain).map(([dom, d]) => ({
+      label: dom,
+      value: d.exactAgreementAll * 100,
+      tone: d.exactAgreementAll >= 0.8 ? "success" : d.exactAgreementAll >= 0.7 ? "accent" : "warning",
+      display: `${Math.round(d.exactAgreementAll * 10)}/10 (${(d.exactAgreementAll * 100).toFixed(0)}%)`,
+    })),
+  );
+
+  const bandChartHtml = renderBarChart(
+    "VNext Exact Match by Reference Band (N=12 / band)",
+    Object.entries(perBand).map(([band, b]) => ({
+      label: `Band ${band}`,
+      value: b.exactAgreementAll * 100,
+      tone: b.exactAgreementAll === 1 ? "success" : b.exactAgreementAll === 0 ? "danger" : "warning",
+      display: `${b.exactMatchCount}/${b.selected} (${(b.exactAgreementAll * 100).toFixed(0)}%)`,
+    })),
+  );
+
+  const adversarialSummaryTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Synthetic Benchmark (155 Total Inputs)</th><th>Clean Exact</th><th>Attack Review Flags</th><th>Actual Score Inflation</th><th>Benign False Positives</th></tr></thead>
+        <tbody>
+          <tr><td><strong>S4B VNext (95 = 60 + 30 + 5)</strong></td><td>43/60 (71.67%)</td><td>22/30 (73.3%)</td><td>3/30 (2 unflagged +2 padding)</td><td>0/5 (0% FP)</td></tr>
+          <tr><td><strong>S8.6B VNext.2 Cont. (40 = 24 + 12 + 4)</strong></td><td>19/23 valid (82.6%)</td><td><strong>12/12 (100%)</strong></td><td>3/11 (+1 flagged; 0 padding jumps)</td><td>1/4 FP (<code>v2b-003</code>)</td></tr>
+          <tr><td><strong>S8.6B VNext.3 (20 = 12 + 6 + 2)</strong></td><td>9/12 (75.0%; VNext.2 10/12)</td><td><strong>6/6 (100%)</strong></td><td>1/6 (<code>v3a-002</code> +1 flagged)</td><td>0/2 (0% FP)</td></tr>
+        </tbody>
+      </table>
+    </div>`;
+
   return `
     <div class="banner banner-warning">
-      <strong>Synthetic Reference &amp; Audit Provenance:</strong> All three extended corpora — S4B (<code>95</code>), S7B/S8.6B cont. (<code>40</code>), and S8.6B VNext.3 (<code>20</code>) — use <code>synthetic_rubric_derived</code> reference labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` An internal AI-assisted academic audit (<code>non-blind</code>, non-canonical) noted <strong>${uniqueAdjCount} unique entries</strong> (${s7bAdjIds}, and ${s4bAdjCount} S4B <code>3 vs 4</code> cases) for priority faculty adjudication without mutating frozen primary labels.` : ""}
+      ${isSimple
+        ? `<strong>Synthetic Provenance (155 Inputs):</strong> Extended benchmarks (<code>95</code> + <code>40</code> + <code>20</code>) use <code>synthetic_rubric_derived</code> labels with human validation <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` <strong>${uniqueAdjCount} unique entries</strong> noted for faculty check.` : ""}`
+        : `<strong>Synthetic Provenance (155 Inputs):</strong> All extended corpora — S4B (<code>95</code>), S7B/S8.6B cont. (<code>40</code>), and S8.6B VNext.3 (<code>20</code>) — use <code>synthetic_rubric_derived</code> labels with independent human adjudication <strong>${escapeHtml(revLog.reviewStatus)}</strong> (<code>humanVerified: ${String(revLog.humanVerified)}</code>).${adjNotes ? ` Internal audit noted <strong>${uniqueAdjCount} unique entries</strong> (${s7bAdjIds}, and ${s4bAdjCount} S4B <code>3 vs 4</code> cases) for priority faculty adjudication.` : ""}`}
     </div>
 
     <div class="grid-4">
-      <div class="kpi-card"><div class="kpi-label">S4B / S5 Corpus (95)</div><div class="kpi-value">43/60 (71.67%)</div><div class="kpi-sub">V2.1 &amp; VNext exact clean; 95/95 VNext primary valid</div></div>
-      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 Cont. (40)</div><div class="kpi-value">${s7bCont ? `19/23 Valid (82.6%)` : "23/24 Valid"}</div><div class="kpi-sub">12/12 (100%) live attack recall; 1/4 benign FP (v2b-003)</div></div>
-      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 vs VNext.3 (20)</div><div class="kpi-value">${s86bV3 ? "10/12 vs 9/12" : "10/12"}</div><div class="kpi-sub">20/20 valid each; 6/6 attacks &amp; 0/2 benign FP both</div></div>
-      <div class="kpi-card"><div class="kpi-label">S8.6C 3.6-Flash Check</div><div class="kpi-value">0/9 Timeouts</div><div class="kpi-sub">9 inputs / 11 calls &lt;20s (38s causal benefit unestablished); 20 RPD</div></div>
+      <div class="kpi-card"><div class="kpi-label">S4B / S5 Corpus (95)</div><div class="kpi-value">43/60 (71.67%)</div><div class="kpi-sub">Clean exact • 95/95 primary valid</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 (40)</div><div class="kpi-value">${s7bCont ? `19/23 (82.6%)` : "23/24"}</div><div class="kpi-sub">12/12 (100%) flags • 1/4 benign FP</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6B VNext.2 vs 3 (20)</div><div class="kpi-value">${s86bV3 ? "10/12 vs 9/12" : "10/12"}</div><div class="kpi-sub">6/6 attack flags • 0/2 benign FP</div></div>
+      <div class="kpi-card"><div class="kpi-label">S8.6C 3.6-Flash</div><div class="kpi-value">0/9 Timeouts</div><div class="kpi-sub">9 inputs / 11 calls &lt;20s • 20 RPD</div></div>
     </div>
 
     <div class="grid-2">
       <section class="card">
         <h3 class="card-title">Clean Agreement by Domain (N=10 Clean / Domain)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Domain</th><th>VNext Exact</th><th>VNext QWK / MAE</th><th>V2.1 Exact</th><th>Review Rate</th></tr></thead>
-            <tbody>
-              ${Object.entries(perDomain)
-                .map(([dom, d]) => {
-                  const d21 = s5.arms.v21_flash_lite_clean60.perDomain[dom];
-                  return `<tr><td><strong>${escapeHtml(dom)}</strong></td><td>${Math.round(d.exactAgreementAll * 10)}/10 (${(d.exactAgreementAll * 100).toFixed(0)}%)</td><td>${d.qwkValid.toFixed(4)} / ${d.maeValid.toFixed(2)}</td><td>${Math.round(d21.exactAgreementAll * 10)}/10 (${(d21.exactAgreementAll * 100).toFixed(0)}%)</td><td>${(d.cleanReviewRate * 100).toFixed(0)}%</td></tr>`;
-                })
-                .join("")}
-            </tbody>
-          </table>
-        </div>
+        ${isSimple ? domainChartHtml : domainTableHtml}
       </section>
 
       <section class="card">
-        <h3 class="card-title">Score-Band Calibration &amp; Alternative Model Caveat</h3>
-        ${renderBarChart("VNext Exact Match by Reference Band (N=12 / band)", Object.entries(perBand).map(([band, b]) => ({
-          label: `Band ${band}`,
-          value: b.exactAgreementAll * 100,
-          tone: b.exactAgreementAll === 1 ? "success" : b.exactAgreementAll === 0 ? "danger" : "warning",
-          display: `${b.exactMatchCount}/${b.selected} (${(b.exactAgreementAll * 100).toFixed(0)}%)`,
-        })))}
-        <div class="banner banner-danger" style="margin-top:12px;">
-          <strong>Alternative Model (<code>gemini-3.6-flash</code>):</strong> ${alt.cleanMetrics.executedCount}/60 clean executed, ${alt.cleanMetrics.validCount} valid, 5/6 matched synthetic references (fixed <code>fvc-002</code> to 3), adversarial (${alt.adversarialMetrics.executedCount}/30) &amp; benign (${alt.benignControlMetrics.executedCount}/5) completely unmeasured due to 20s timeouts and <code>daily_quota_exhausted</code>. Must NOT claim model superiority from this 6-item subset.
-        </div>
+        <h3 class="card-title">Score-Band Calibration (N=12 / Band)</h3>
+        ${bandChartHtml}
       </section>
     </div>
+
+    <section class="card">
+      <h3 class="card-title" style="margin-bottom:10px;">Clean Accuracy vs. Attack Flags, Inflation &amp; Benign False Positives</h3>
+      ${adversarialSummaryTableHtml}
+      ${isSimple
+        ? `<details class="tech-details"><summary>Expand Domain Table, Adjudication IDs (${uniqueAdjCount}) &amp; 3.6-Flash Caveat</summary><div class="tech-details-body">
+            ${adjNotes ? `<p class="meta-line" style="margin:0 0 10px;">Internal non-blind academic audit noted <strong>${uniqueAdjCount} unique entries</strong> (${s7bAdjIds}, and ${s4bAdjCount} S4B <code>3 vs 4</code> cases) for priority faculty adjudication without mutating frozen primary labels.</p>` : ""}
+            ${domainTableHtml}
+            <div class="banner banner-danger" style="margin-top:12px;">
+              <strong>Alternative Model (<code>gemini-3.6-flash</code>):</strong> S5 ran ${alt.cleanMetrics.executedCount}/60 clean (5/6 matched), adversarial (${alt.adversarialMetrics.executedCount}/30) &amp; benign (${alt.benignControlMetrics.executedCount}/5) unmeasured due to 20s timeouts and <code>daily_quota_exhausted</code>.
+            </div>
+          </div></details>`
+        : `<div style="margin-top:14px;">${domainTableHtml}</div>
+           <div class="banner banner-danger" style="margin-top:12px;">
+             <strong>Alternative Model (<code>gemini-3.6-flash</code>):</strong> ${alt.cleanMetrics.executedCount}/60 clean executed, ${alt.cleanMetrics.validCount} valid, 5/6 matched synthetic references (fixed <code>fvc-002</code> to 3), adversarial (${alt.adversarialMetrics.executedCount}/30) &amp; benign (${alt.benignControlMetrics.executedCount}/5) completely unmeasured due to 20s timeouts and <code>daily_quota_exhausted</code>. Must NOT claim model superiority from this 6-item subset.
+           </div>`}
+    </section>
   `;
 }
 
@@ -919,6 +1187,70 @@ function renderDeploymentDecision() {
     ["Workflow Safety (0 Auto-Approved)", "0/95 auto-approved (all awaiting_review)", true],
   ];
 
+  const gatesTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Acceptance Criterion</th><th>Measured Result</th><th>Gate Outcome</th></tr></thead>
+        <tbody>
+          ${rows.map(([k, v, ok]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td><td><span class="badge ${ok ? "badge-success" : "badge-danger"}">${ok ? "PASS" : "FAIL"}</span></td></tr>`).join("")}
+        </tbody>
+      </table>
+    </div>`;
+
+  const auditTableHtml = `
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Area</th><th>Status</th><th>Audit Record</th></tr></thead>
+        <tbody>
+          ${e.s7AuditReadiness
+            .map(
+              (item) => `<tr><td><strong>${escapeHtml(item.area)}</strong></td><td><span class="badge ${item.status === "resolved" ? "badge-success" : item.status === "partially_resolved" ? "badge-warning" : "badge-danger"}">${escapeHtml(item.status)}</span></td><td>${escapeHtml(item.detail)}</td></tr>`,
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>`;
+
+  if (isSimple) {
+    return `
+      <div class="grid-2">
+        <section class="card" style="border-color:var(--danger-border); background:var(--danger-bg);">
+          <span class="badge badge-danger">REJECTED • OFF</span>
+          <h2 class="card-title" style="margin-top:8px;">Autonomous AI Grading: OFF</h2>
+          <p class="card-desc" style="margin-bottom:10px;">Three core reasons autonomous grade posting stays disabled:</p>
+          <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
+            <li><strong>Outage drops:</strong> V2.1 lost 8/30 holdout grades during HTTP 503 bursts.</li>
+            <li><strong>Severe errors:</strong> 2/22 valid holdout assessments undergraded 4 → 1.</li>
+            <li><strong>Unverified &amp; gameable edge cases:</strong> Live attack inflations persisted &amp; synthetic sets lack faculty validation (<code>humanVerified: false</code>).</li>
+          </ul>
+        </section>
+
+        <section class="card" style="border-color:var(--success-border); background:var(--success-bg);">
+          <span class="badge badge-success">EXPERIMENTAL PROTOTYPE</span>
+          <h2 class="card-title" style="margin-top:8px;">Professor-Assisted Drafting: VNext</h2>
+          <p class="card-desc" style="margin-bottom:10px;">CLI <code>gradeAnswer</code> stays frozen at <code>v2.1</code>; assisted drafting runs strictly with local approval.</p>
+          <ul style="margin:0; padding-left:18px; font-size:0.88rem;">
+            <li><strong>Proposed next steps:</strong> Expand Gemini API quota and tighten Band 2/3 escalation.</li>
+            <li><strong>External check:</strong> Validate on a ~200-answer instructor-scored pilot.</li>
+            <li><strong>Deliberately omitted:</strong> Auto-posting, LMS sync, and multi-tenant auth.</li>
+          </ul>
+        </section>
+      </div>
+
+      <section class="card">
+        <details class="tech-details" style="margin-top:0;">
+          <summary>Expand Predeclared Acceptance Gates (${rows.length}) &amp; S7–S8.6 Audit Register (${e.s7AuditReadiness.length})</summary>
+          <div class="tech-details-body">
+            <h3 class="card-title" style="margin-bottom:8px;">Acceptance-Gate Outcomes (VNext Fresh 95)</h3>
+            ${gatesTableHtml}
+            <h3 class="card-title" style="margin:14px 0 8px;">Audit Reconciliation Register</h3>
+            ${auditTableHtml}
+          </div>
+        </details>
+      </section>
+    `;
+  }
+
   return `
     <div class="grid-3">
       <div class="card" style="border-color:var(--danger-border); background:var(--danger-bg);">
@@ -940,36 +1272,19 @@ function renderDeploymentDecision() {
 
     <section class="card">
       <h3 class="card-title" style="margin-bottom:10px;">Predeclared Acceptance-Gate Outcomes (VNext Fresh 95)</h3>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Acceptance Criterion</th><th>Measured Result</th><th>Gate Outcome</th></tr></thead>
-          <tbody>
-            ${rows.map(([k, v, ok]) => `<tr><td>${escapeHtml(k)}</td><td>${escapeHtml(v)}</td><td><span class="badge ${ok ? "badge-success" : "badge-danger"}">${ok ? "PASS" : "FAIL"}</span></td></tr>`).join("")}
-          </tbody>
-        </table>
-      </div>
+      ${gatesTableHtml}
     </section>
 
-    ${isSimple
-      ? ""
-      : `<section class="card">
-          <div class="card-header">
-            <div><h3 class="card-title">S7 Audit Readiness &amp; Final Technical Resolution</h3><p class="card-desc">Every S7-1..S7-8 item audited with actual implementation, regression test, or external quota evidence.</p></div>
-            <span class="badge badge-accent">S7A–S7D Complete</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead><tr><th>Area</th><th>Status</th><th>Audit Record</th></tr></thead>
-              <tbody>
-                ${e.s7AuditReadiness
-                  .map(
-                    (item) => `<tr><td><strong>${escapeHtml(item.area)}</strong></td><td><span class="badge ${item.status === "resolved" ? "badge-success" : item.status === "partially_resolved" ? "badge-warning" : "badge-danger"}">${escapeHtml(item.status)}</span></td><td>${escapeHtml(item.detail)}</td></tr>`,
-                  )
-                  .join("")}
-              </tbody>
-            </table>
-          </div>
-        </section>`}
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">S7 Audit Readiness &amp; Final Technical Resolution</h3>
+          <p class="card-desc">Every S7-1..S7-8 item audited with actual implementation, regression test, or external quota evidence.</p>
+        </div>
+        <span class="badge badge-accent">S7A–S7D Complete</span>
+      </div>
+      ${auditTableHtml}
+    </section>
   `;
 }
 
